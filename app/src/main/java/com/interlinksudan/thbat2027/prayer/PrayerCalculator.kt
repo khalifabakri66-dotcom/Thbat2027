@@ -24,8 +24,11 @@ object PrayerCalculator {
     fun calculate(city: City, date: LocalDate = LocalDate.now(zoneId), context: Context? = null): DailyPrayerTimes {
         val today = calculateForDate(city, date, context)
         val now = Date()
-        val next = today.firstOrNull { it.prayer != Prayer.SUNRISE && it.time.after(now) }
-            ?: calculateForDate(city, date.plusDays(1), context).first { it.prayer != Prayer.SUNRISE }
+        val next = today.filter { it.prayer != Prayer.SUNRISE && it.time.after(now) }
+            .minByOrNull { it.time.time }
+            ?: calculateForDate(city, date.plusDays(1), context)
+                .filter { it.prayer != Prayer.SUNRISE }
+                .minBy { it.time.time }
         return DailyPrayerTimes(today, next)
     }
 
