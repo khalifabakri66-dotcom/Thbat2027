@@ -1440,46 +1440,18 @@ private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean,
             }
             .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
-        Text("القمر اليوم", Modifier.fillMaxWidth(), color = Color(0xFFD9B968),
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
-            style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Rtl))
-        Spacer(Modifier.height(8.dp))
-        Row(
+        Text(
+            "القمر اليوم",
             Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.End
-            ) {
-                Text(
-                    if (waxing) "في طور التزايد" else "في طور التناقص",
-                    color = Color(0xFFFFF8E8),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.End
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    phaseName,
-                    color = Color(0xFFFFF8E8),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.End
-                )
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    "الإضاءة $illumination%",
-                    color = Color(0xFFD9B968),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.End,
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
-                )
-            }
-            Spacer(Modifier.width(18.dp))
-            Canvas(Modifier.size(76.dp)) {
+            color = Color(0xFFD9B968),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Rtl)
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(112.dp)) {
+            Canvas(Modifier.size(88.dp).align(Alignment.Center)) {
                 val radius = size.minDimension * .43f
                 val centerX = size.width / 2f
                 val centerY = size.height / 2f
@@ -1499,6 +1471,36 @@ private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean,
                 drawPath(path, Color(0xFFF6E7B8))
                 drawCircle(Color(0xFFD9B968).copy(alpha = .55f), radius, Offset(centerX, centerY),
                     style = Stroke(1.dp.toPx()))
+            }
+            Column(
+                Modifier.align(Alignment.CenterEnd).fillMaxWidth(.36f),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (waxing) "في طور التزايد" else "في طور التناقص",
+                    color = Color(0xFFFFF8E8),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    maxLines = 1
+                )
+                Text(
+                    phaseName,
+                    color = Color(0xFFFFF8E8),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    maxLines = 2
+                )
+                Text(
+                    "الإضاءة $illumination%",
+                    color = Color(0xFFD9B968),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                )
             }
         }
     }
