@@ -105,6 +105,8 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.cos
 import com.interlinksudan.thbat2027.*
+import com.interlinksudan.thbat2027.ui.screens.adhan.AdhanScreen
+import com.interlinksudan.thbat2027.R
 import com.interlinksudan.thbat2027.ui.theme.fontFamilyFor
 import com.interlinksudan.thbat2027.ui.theme.fontLabelFor
 
@@ -223,56 +225,7 @@ private fun MoonPhaseCard(
 }
 
 
-private fun nearestSudaneseCity(latitude: Double, longitude: Double): City =
-    SudanCities.nearestCity(latitude, longitude)
-
-private fun Address.toArabicAreaLabel(): String? {
-    val neighborhood = subLocality?.trim()?.takeIf { it.isNotEmpty() }
-    val localityName = locality?.trim()?.takeIf { it.isNotEmpty() }
-    val subDistrict = subAdminArea?.trim()?.takeIf { it.isNotEmpty() }
-    val stateName = adminArea?.trim()?.takeIf { it.isNotEmpty() }
-    val primary = neighborhood ?: localityName ?: subDistrict ?: stateName
-        ?: featureName?.trim()?.takeIf { it.isNotEmpty() }
-        ?: return null
-    val secondary = when {
-        neighborhood != null && localityName != null -> localityName
-        primary != stateName && stateName != null -> stateName
-        else -> null
-    }
-    return listOfNotNull(primary, secondary).distinct().joinToString("، ")
-}
-
-private suspend fun reverseGeocodeArea(context: android.content.Context, latitude: Double, longitude: Double): String? {
-    if (!Geocoder.isPresent()) return null
-    val geocoder = Geocoder(context, Locale("ar"))
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        suspendCancellableCoroutine { continuation ->
-            try {
-                geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
-                    override fun onGeocode(addresses: MutableList<Address>) {
-                        if (continuation.isActive) continuation.resume(addresses.firstOrNull()?.toArabicAreaLabel())
-                    }
-                    override fun onError(errorMessage: String?) {
-                        if (continuation.isActive) continuation.resume(null)
-                    }
-                })
-            } catch (_: Exception) {
-                if (continuation.isActive) continuation.resume(null)
-            }
-        }
-    } else {
-        withContext(Dispatchers.IO) {
-            try {
-                @Suppress("DEPRECATION")
-                geocoder.getFromLocation(latitude, longitude, 1)?.firstOrNull()?.toArabicAreaLabel()
-            } catch (_: Exception) {
-                null
-            }
-        }
-    }
-}
-
-
+@Composable
 internal fun SettingsScreen(
     city: City,
     onCity: (City) -> Unit,
