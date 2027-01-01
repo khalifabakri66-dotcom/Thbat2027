@@ -12,6 +12,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -222,9 +223,9 @@ object PrayerAlerts {
         val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
         val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
         val shariaDate = if (now >= maghribMillis) today.plusDays(1) else today
-        val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
-        val shariaHijri = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
+        val shariaHijri = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ar"))
             .withDecimalStyle(DecimalStyle.STANDARD).format(HijrahDate.from(shariaDate))
+        val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
         val previous = schedule.moments
             .filter { it.prayer != Prayer.SUNRISE && it.time.before(next.time) }
             .lastOrNull()?.time
@@ -234,22 +235,30 @@ object PrayerAlerts {
             setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        // Android limits the collapsed custom notification height; keep its two key rows concise.
+        val compact = RemoteViews(context.packageName, R.layout.notification_prayer_status_compact).apply {
+            setTextViewText(R.id.status_date, "$shariaDayName $shariaHijri")
+            setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
+            setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
+            setProgressBar(R.id.status_progress, 100, progress, false)
+        }
+        val expanded = RemoteViews(context.packageName, R.layout.notification_prayer_status_expanded).apply {
+            setTextViewText(R.id.status_date, "$shariaDayName $shariaHijri")
+            setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
+            setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
+            setTextViewText(R.id.status_remaining_label, "متبقي")
+            setChronometer(R.id.status_countdown, next.time.time, null, true)
+            setProgressBar(R.id.status_progress, 100, progress, false)
+        }
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
-            .setContentTitle("ثبات")
-            .setContentText("الصلاة القادمة: ${next.name} · ${city.locationLabel} · ${PrayerCalculator.formatTime(next.time)}")
-            .setSubText("${shariaDayName} · ${shariaHijri} هـ")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "الصلاة القادمة: ${next.name}\n${city.locationLabel} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
-            ))
-            .setWhen(next.time.time)
-            .setUsesChronometer(true)
-            .setChronometerCountDown(true)
-            .setProgress(100, progress, false)
+            .setCustomContentView(compact)
+            .setCustomBigContentView(expanded)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setShowWhen(true)
+            .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .build()
         NotificationManagerCompat.from(context).notify(STATUS_ID, notification)
