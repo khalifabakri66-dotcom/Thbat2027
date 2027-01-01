@@ -233,6 +233,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         onFontSelected = { value ->
                             selectedFontName = value
                             preferences.edit().putString("app_font", value).apply()
+                            PrayerAlerts.configure(context, city)
                         },
                         fontScale = appFontScale,
                         onFontScale = { value ->
