@@ -1497,6 +1497,7 @@ private fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
+                    modifier = Modifier.weight(1f),
                     onClick = {
                         val player = audioPlayer
                         if (player != null) {
@@ -1517,10 +1518,15 @@ private fun SettingsScreen(
                 ) {
                     Text(if (audioIsPlaying) "إيقاف" else "تشغيل", color = Gold)
                 }
-                OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) {
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = { audioPicker.launch(arrayOf("audio/*")) }
+                ) {
                     Text("اختيار ملف صوتي", color = Gold)
                 }
-                OutlinedButton(onClick = {
+            }
+            OutlinedButton(
+                onClick = {
                     if (audioIsPlaying) {
                         runCatching { audioPlayer?.pause() }
                         audioIsPlaying = false
@@ -1529,8 +1535,9 @@ private fun SettingsScreen(
                     selectedAudioUri = null
                     audioPositionMs = 0
                     audioMessage = "تمت استعادة صوت الأذان الافتراضي."
-                }) { Text("استعادة الافتراضي", color = Gold) }
-            }
+                },
+                modifier = Modifier.align(Alignment.Start)
+            ) { Text("استعادة الصوت الافتراضي", color = Gold) }
             Slider(
                 value = audioPositionMs.toFloat().coerceIn(0f, audioDurationMs.coerceAtLeast(1).toFloat()),
                 onValueChange = { audioPositionMs = it.toInt() },
