@@ -232,6 +232,15 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val ink = Color(0xFF123B30)
 
     val weekFriday = remember(today) { today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
+    val nextFriday = remember(today) { today.with(TemporalAdjusters.next(DayOfWeek.FRIDAY)) }
+    val fridayTargetMillis = remember(nextFriday) { nextFriday.atStartOfDay(Khartoum).toInstant().toEpochMilli() }
+    val fridayRemaining = (fridayTargetMillis - now).coerceAtLeast(0L)
+    val fridayDays = fridayRemaining / 86_400_000L
+    val fridayHours = (fridayRemaining % 86_400_000L) / 3_600_000L
+    val fridayMinutes = (fridayRemaining % 3_600_000L) / 60_000L
+    val fridayPeriodStart = nextFriday.minusWeeks(1).atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val fridayProgress = ((now - fridayPeriodStart).toFloat() /
+        (fridayTargetMillis - fridayPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
     var selectedPrayerDate by remember(today) { mutableStateOf(today) }
     val selectedDayMoments = remember(city, selectedPrayerDate) {
         PrayerCalculator.calculateForDate(city, selectedPrayerDate)
@@ -419,6 +428,57 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             Spacer(Modifier.height(8.dp))
             Text("قد يختلف الموعد بحسب رؤية الهلال.", Modifier.fillMaxWidth(),
                 color = cream.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
+        }
+
+        // Friday card: calendar dates, live countdown and weekly progress.
+        val fridayHijri = HijrahDate.from(nextFriday)
+        Column(Modifier.fillMaxWidth()
+            .background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
+            .drawBehind {
+                drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
+                drawRoundRect(gold.copy(alpha = .3f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()),
+                    style = Stroke(.6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
+                val y = size.height * .12f
+                listOf(.18f, .82f).forEach { x ->
+                    drawLine(gold.copy(alpha = .65f), Offset(size.width * x, 0f), Offset(size.width * x, y), 1.dp.toPx())
+                    drawCircle(gold, 3.5.dp.toPx(), Offset(size.width * x, y + 3.dp.toPx()), style = Stroke(1.dp.toPx()))
+                }
+            }.padding(18.dp)) {
+            Text("الجمعة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 15.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("بالتقويم الهجري", color = cream.copy(alpha = .9f), fontSize = 12.sp)
+                Text(dateFormat.format(fridayHijri) + " هـ", color = gold, fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("بالتقويم الميلادي", color = cream.copy(alpha = .9f), fontSize = 12.sp)
+                Text(dateFormat.format(nextFriday) + " م", color = cream, fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+            }
+            Spacer(Modifier.height(11.dp))
+            HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
+            Spacer(Modifier.height(11.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("متبقي", color = cream.copy(alpha = .9f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text("$fridayDays يوم و $fridayHours ساعة و $fridayMinutes دقيقة", color = gold,
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+            }
+            Spacer(Modifier.height(13.dp))
+            Box(Modifier.fillMaxWidth().height(7.dp)
+                .background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
+                Box(Modifier.fillMaxWidth(fridayProgress).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
+            }
         }
         Spacer(Modifier.height(10.dp))
     }
