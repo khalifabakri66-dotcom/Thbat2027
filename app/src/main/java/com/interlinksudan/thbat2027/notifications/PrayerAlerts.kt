@@ -39,6 +39,7 @@ object PrayerAlerts {
     private const val KEY_LEGACY_ENABLED = "prayer_alerts_enabled"
     private const val KEY_STATUS_ENABLED = "status_notification_enabled"
     private const val KEY_ADHAN_ENABLED = "adhan_sound_enabled"
+    private const val KEY_PRAYER_SCREEN_PREFIX = "adhan_screen_enabled_"
     private const val KEY_ADHAN_AUDIO_URI = "adhan_audio_uri"
     private const val KEY_ADHAN_SCREEN_MEDIA_URI = "adhan_screen_media_uri"
     private const val KEY_ADHAN_SCREEN_MEDIA_TYPE = "adhan_screen_media_type"
@@ -48,11 +49,15 @@ object PrayerAlerts {
     private const val KEY_DEVICE_AREA_LABEL = "device_location_area_label"
     const val STATUS_CHANNEL = "thbat_prayer_status_v2"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
+    const val SCREEN_CHANNEL = "thbat_adhan_screen_v1"
     const val STATUS_ID = 7001
     const val PLAYBACK_ID = 7002
+    const val SCREEN_ID = 7003
     const val ACTION_REFRESH = "com.interlinksudan.thbat2027.REFRESH_STATUS"
     private const val NEXT_ALARM_REQUEST = 7010
     private const val REFRESH_REQUEST = 7011
+    const val EXTRA_PRAYER_NAME = "com.interlinksudan.thbat2027.PRAYER_NAME"
+    private val screenPrayerNames = listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA")
 
     fun saveCity(context: Context, city: City) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -115,6 +120,50 @@ object PrayerAlerts {
     fun setAdhanEnabled(context: Context, enabled: Boolean) {
         migrateLegacySettings(context)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ADHAN_ENABLED, enabled).apply()
+    }
+
+    fun isPrayerScreenEnabled(context: Context, prayerName: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, false)
+
+    fun setPrayerScreenEnabled(context: Context, prayerName: String, enabled: Boolean) {
+        if (prayerName !in screenPrayerNames) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, enabled).apply()
+    }
+
+    fun isAnyPrayerScreenEnabled(context: Context): Boolean =
+        screenPrayerNames.any { isPrayerScreenEnabled(context, it) }
+
+    fun showPrayerScreenAlert(context: Context, prayerName: String, prayerLabel: String) {
+        if (!isPrayerScreenEnabled(context, prayerName)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        createChannels(context)
+        val requestCode = SCREEN_ID + prayerName.hashCode().and(0x0fff)
+        val openScreen = Intent(context, MainActivity::class.java).apply {
+            setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(MainActivity.EXTRA_OPEN_ADHAN_SCREEN, true)
+        }
+        val screenIntent = PendingIntent.getActivity(
+            context, requestCode, openScreen,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, SCREEN_CHANNEL)
+            .setSmallIcon(R.drawable.ic_status_thbat)
+            .setContentTitle("حان وقت صلاة $prayerLabel")
+            .setContentText("شاشة الأذان")
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(screenIntent)
+            .setFullScreenIntent(screenIntent, true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(60_000L)
+            .setOngoing(false)
+            .build()
+        NotificationManagerCompat.from(context).notify(requestCode, notification)
     }
 
     fun adhanAudioUri(context: Context): String? =
@@ -190,8 +239,8 @@ object PrayerAlerts {
             NotificationManagerCompat.from(context).cancel(STATUS_ID)
         }
 
-        if (isAdhanEnabled(context) || isStatusEnabled(context)) {
-            // Keep the next-prayer alarm for status refresh even when adhan audio is off.
+        if (isAdhanEnabled(context) || isStatusEnabled(context) || isAnyPrayerScreenEnabled(context)) {
+            // Keep the next-prayer alarm for enabled prayer features, even when adhan audio is off.
             scheduleNext(context, city)
         } else {
             alarms.cancel(nextPendingIntent(context))
@@ -209,6 +258,12 @@ object PrayerAlerts {
                 setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
                 enableVibration(false)
                 setShowBadge(false)
+            })
+            manager.createNotificationChannel(NotificationChannel(SCREEN_CHANNEL, "شاشة الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "تنبيه بارز عند دخول وقت الصلاة لعرض شاشة الأذان"
+                enableVibration(true)
+                setShowBadge(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             })
             manager.createNotificationChannel(NotificationChannel(PLAYBACK_CHANNEL, "صوت الأذان", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "إشعار تشغيل الأذان"
@@ -278,9 +333,9 @@ object PrayerAlerts {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = next.time.time.coerceAtLeast(System.currentTimeMillis() + 1000)
         if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, nextPendingIntent(context))
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, nextPendingIntent(context, next.prayer.name))
         } else {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, nextPendingIntent(context))
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, nextPendingIntent(context, next.prayer.name))
         }
     }
 
@@ -292,8 +347,12 @@ object PrayerAlerts {
         )
     }
 
-    private fun nextPendingIntent(context: Context): PendingIntent =
-        PendingIntent.getBroadcast(context, NEXT_ALARM_REQUEST, Intent(context, PrayerAlarmReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun nextPendingIntent(context: Context, prayerName: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, NEXT_ALARM_REQUEST,
+            Intent(context, PrayerAlarmReceiver::class.java).putExtra(EXTRA_PRAYER_NAME, prayerName),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     private fun refreshPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(context, REFRESH_REQUEST, Intent(context, PrayerAlarmReceiver::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -309,6 +368,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         val adhanEnabled = PrayerAlerts.isAdhanEnabled(context)
         val statusEnabled = PrayerAlerts.isStatusEnabled(context)
+        val prayerName = intent?.getStringExtra(PrayerAlerts.EXTRA_PRAYER_NAME)
+        if (prayerName != null) {
+            val prayerLabel = PrayerCalculator.calculate(city).moments
+                .firstOrNull { it.prayer.name == prayerName }?.name ?: prayerName
+            PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
+        }
         if (adhanEnabled) {
             ContextCompat.startForegroundService(
                 context, Intent(context, AdhanPlaybackService::class.java)
