@@ -250,8 +250,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             runCatching { LocalDate.parse(it) }.getOrNull()
         })
     }
-    var birthdayDay by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.dayOfMonth ?: 1) }
-    var birthdayMonth by remember(birthdayDate) { mutableStateOf(birthdayDate?.month ?: Month.JANUARY) }
+    var birthdayDay by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.dayOfMonth ?: today.dayOfMonth) }
+    var birthdayMonth by remember(birthdayDate) { mutableStateOf(birthdayDate?.month ?: today.month) }
     var birthdayYear by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.year ?: today.year) }
     var birthdayDayMenu by remember { mutableStateOf(false) }
     var birthdayMonthMenu by remember { mutableStateOf(false) }
@@ -597,7 +597,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("متبقي", color = cream.copy(alpha = .9f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text("$birthdayMonths شهر و $birthdayDays يوم و $birthdayHours ساعة",
+                Text(if (birthdayDate == null) "حدد تاريخ ميلادك" else "$birthdayMonths شهر و $birthdayDays يوم و $birthdayHours ساعة",
                     color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             if (birthdayDate == null) {
