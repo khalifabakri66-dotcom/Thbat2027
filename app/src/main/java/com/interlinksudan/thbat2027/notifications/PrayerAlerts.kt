@@ -68,6 +68,7 @@ object PrayerAlerts {
     private const val KEY_DEVICE_AREA_LABEL = "device_location_area_label"
     const val STATUS_CHANNEL = "thbat_prayer_status_v3"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
+    const val ADHAN_FALLBACK_CHANNEL = "thbat_adhan_fallback_v1"
     const val SCREEN_CHANNEL = "thbat_adhan_screen_v1"
     const val STATUS_ID = 7001
     const val PLAYBACK_ID = 7002
@@ -303,6 +304,31 @@ object PrayerAlerts {
         NotificationManagerCompat.from(context).notify(requestCode, notificationBuilder.build())
     }
 
+    fun showApproximateAdhanFallback(context: Context, prayerLabel: String) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        createChannels(context)
+        val openApp = Intent(context, MainActivity::class.java).apply {
+            setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val contentIntent = PendingIntent.getActivity(
+            context, STATUS_ID + prayerLabel.hashCode().and(0x0fff), openApp,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, ADHAN_FALLBACK_CHANNEL)
+            .setSmallIcon(R.drawable.ic_status_thbat)
+            .setCustomContentView(messageViews(context, "حان وقت صلاة $prayerLabel", "تعذّر تشغيل ملف الأذان في الخلفية. اسمح بالتنبيهات الدقيقة لتشغيله في موعده."))
+            .setCustomBigContentView(messageViews(context, "حان وقت صلاة $prayerLabel", "تعذّر تشغيل ملف الأذان في الخلفية. اسمح بالتنبيهات الدقيقة لتشغيله في موعده."))
+            .setContentIntent(contentIntent)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setTimeoutAfter(120_000L)
+            .build()
+        NotificationManagerCompat.from(context).notify(7100 + prayerLabel.hashCode().and(0x0fff), notification)
+    }
+
     fun adhanAudioUri(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ADHAN_AUDIO_URI, null)
 
@@ -408,6 +434,11 @@ object PrayerAlerts {
                 description = "إشعار تشغيل الأذان"
                 setSound(null, null)
                 enableVibration(false)
+            })
+            manager.createNotificationChannel(NotificationChannel(ADHAN_FALLBACK_CHANNEL, "تنبيه الصلاة عند تعذّر تشغيل الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "تنبيه صوتي بديل عندما يمنع النظام تشغيل خدمة الأذان من الخلفية"
+                setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+                enableVibration(true)
             })
         }
     }
@@ -524,15 +555,24 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 .firstOrNull { it.prayer.name == prayerName }?.name ?: prayerName
             PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
         }
-        if (adhanEnabled || (prayerName != null && PrayerAlerts.isPrayerAdhanEnabled(context, prayerName))) {
-            val playbackIntent = Intent(context, AdhanPlaybackService::class.java)
-                .putExtra(PrayerAlerts.EXTRA_PRAYER_NAME, prayerName)
-            try {
-                ContextCompat.startForegroundService(context, playbackIntent)
-            } catch (_: IllegalStateException) {
-                // An inexact alarm is not exempt from Android's background foreground-service restrictions.
-            } catch (_: SecurityException) {
-                // Keep the receiver alive if Android rejects the media-playback service.
+        val shouldPlayAdhan = adhanEnabled ||
+            (prayerName != null && PrayerAlerts.isPrayerAdhanEnabled(context, prayerName))
+        if (shouldPlayAdhan) {
+            val alarmManager = context.getSystemService(AlarmManager::class.java)
+            val exactAlarmAllowed = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
+            if (exactAlarmAllowed) {
+                val playbackIntent = Intent(context, AdhanPlaybackService::class.java)
+                    .putExtra(PrayerAlerts.EXTRA_PRAYER_NAME, prayerName)
+                try {
+                    ContextCompat.startForegroundService(context, playbackIntent)
+                } catch (_: IllegalStateException) {
+                    PrayerAlerts.showApproximateAdhanFallback(context, prayerLabel)
+                } catch (_: SecurityException) {
+                    PrayerAlerts.showApproximateAdhanFallback(context, prayerLabel)
+                }
+            } else {
+                // Inexact alarms cannot reliably launch a media-playback foreground service from background.
+                PrayerAlerts.showApproximateAdhanFallback(context, prayerLabel)
             }
         }
         if (statusEnabled) {
