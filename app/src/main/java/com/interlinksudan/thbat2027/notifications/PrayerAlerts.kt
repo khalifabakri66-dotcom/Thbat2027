@@ -336,6 +336,7 @@ class AdhanPlaybackService : Service() {
         PrayerAlerts.createChannels(this)
         val openApp = Intent(this, MainActivity::class.java).apply {
             setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(MainActivity.EXTRA_OPEN_ADHAN_SCREEN, true)
         }
         val contentIntent = PendingIntent.getActivity(this, PrayerAlerts.PLAYBACK_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val stopIntent = Intent(this, AdhanPlaybackService::class.java).setAction(ACTION_STOP)
