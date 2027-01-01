@@ -600,7 +600,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         }
 
         val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
-        MoonPhaseCard(moonPhase.name, moonPhase.illumination, moonPhase.fraction < 0.5)
+        MoonPhaseCard(moonPhase.name, moonPhase.illumination, moonPhase.waxing, moonPhase.fraction)
 
         // Secondary information cards: compact, balanced, and less decorative than the primary cards.
         val fridayHijri = HijrahDate.from(nextFriday)
@@ -882,7 +882,7 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
 }
 
 @Composable
-private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean) {
+private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean, fraction: Double) {
     Column(
         Modifier.fillMaxWidth()
             .background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(20.dp))
@@ -902,11 +902,8 @@ private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean)
                 val centerX = size.width / 2f
                 val centerY = size.height / 2f
                 drawCircle(Color(0xFF172B27), radius, Offset(centerX, centerY))
-                val phase = MoonPhaseCalculator.calculate()
-                val waxingNow = phase.waxing
-                val fraction = phase.fraction
                 val terminator = cos(2.0 * Math.PI * fraction).toFloat()
-                val direction = if (waxingNow) 1f else -1f
+                val direction = if (waxing) 1f else -1f
                 val path = Path().apply {
                     moveTo(centerX, centerY - radius)
                     cubicTo(centerX + direction * radius * 1.35f, centerY - radius * .55f,
