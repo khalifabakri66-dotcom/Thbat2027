@@ -41,7 +41,7 @@ object PrayerAlerts {
 
         companion object {
             fun fromStoredValue(value: String?): PrayerAlertMode =
-                entries.firstOrNull { it.name == value } ?: OFF
+                values().firstOrNull { it.name == value } ?: OFF
         }
     }
 
@@ -286,6 +286,7 @@ object PrayerAlerts {
 
     // Configure each feature independently; neither switch controls the other.
     fun configure(context: Context, city: City) {
+        migrateLegacySettings(context)
         migratePrayerAlertModes(context)
         createChannels(context)
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
