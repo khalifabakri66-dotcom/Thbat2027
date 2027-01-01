@@ -390,3 +390,5 @@ internal fun AdhanScreen(
 }
 
 
+
+import com.interlinksudan.thbat2027.R
