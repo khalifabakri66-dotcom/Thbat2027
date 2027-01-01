@@ -1189,7 +1189,8 @@ private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean,
             .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         Text("القمر اليوم", Modifier.fillMaxWidth(), color = Color(0xFFD9B968),
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
+            style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Rtl))
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier.fillMaxWidth(),
