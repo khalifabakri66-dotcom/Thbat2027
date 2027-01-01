@@ -1239,7 +1239,9 @@ private fun SettingsScreen(
                     }
                 }
             }
-            if (Build.VERSION.SDK_INT >= 31 && (adhanEnabled || statusNotificationsEnabled)) {
+            if (Build.VERSION.SDK_INT >= 31 &&
+                (PrayerAlerts.isAnyPrayerAdhanEnabled(context) || statusNotificationsEnabled)
+            ) {
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 if (!alarmManager.canScheduleExactAlarms()) {
                     Spacer(Modifier.height(8.dp))
