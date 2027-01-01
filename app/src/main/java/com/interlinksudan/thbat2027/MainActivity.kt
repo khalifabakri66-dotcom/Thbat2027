@@ -569,7 +569,11 @@ private fun SettingsScreen(
         SectionCard("الموقع ومواقيت الصلاة", dark) {
             Text(if (city.isDeviceLocation) "الموقع المعتمد: ${city.locationLabel}" else "المدينة الحالية: ${city.name} – ${city.state}", color = foreground)
             if (city.isDeviceLocation) {
-                Text("تُحسب المواقيت على إحداثيات هاتفك الفعلية، والمدينة المعروضة للتعريف التقريبي فقط.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
+                Text(
+                    if (city.state.isBlank()) "تُحسب المواقيت مباشرةً على إحداثيات هاتفك."
+                    else "تُحسب المواقيت على إحداثيات هاتفك الفعلية، والمدينة المعروضة للتعريف التقريبي فقط.",
+                    color = foreground.copy(alpha = .72f), fontSize = 11.sp
+                )
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = {
