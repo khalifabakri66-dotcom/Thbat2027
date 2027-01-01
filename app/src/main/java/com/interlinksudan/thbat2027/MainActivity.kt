@@ -271,7 +271,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     var manualTimesRevision by remember { mutableIntStateOf(0) }
     val schedule = remember(city, now / 60_000L, manualTimesRevision) { PrayerCalculator.calculate(city, context = context) }
     val today = LocalDate.now(Khartoum)
-    val shariaDate = PrayerCalculator.currentShariaDate(city, now, context)
+    val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
+    val shariaDate = PrayerCalculator.shariaDate(today, now, maghribMillis)
     val hijri = HijrahDate.from(shariaDate)
     val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
     val dayName = shariaDate.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
