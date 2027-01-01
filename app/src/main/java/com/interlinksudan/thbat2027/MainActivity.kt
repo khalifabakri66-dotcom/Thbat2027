@@ -104,7 +104,20 @@ private val Ivory = Color(0xFFF5F0E4)
 private val Ink = Color(0xFF173B32)
 private val Khartoum = ZoneId.of("Africa/Khartoum")
 private val Kufi = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
-private val Naskh = FontFamily(Font(R.font.noto_naskh_arabic, FontWeight.Normal))
+private val Amiri = FontFamily(Font(R.font.amiri_regular, FontWeight.Normal))
+private val Katibeh = FontFamily(Font(R.font.katibeh_regular, FontWeight.Normal))
+
+private fun fontFamilyFor(name: String): FontFamily = when (name) {
+    "amiri", "naskh" -> Amiri // Migrate the previous Naskh choice to the classical Amiri Naskh face.
+    "katibeh" -> Katibeh
+    else -> Kufi
+}
+
+private fun fontLabelFor(name: String): String = when (name) {
+    "amiri", "naskh" -> "أميري (نسخ)"
+    "katibeh" -> "كتيبة (نسخ وثلث)"
+    else -> "الكوفي"
+}
 
 class MainActivity : ComponentActivity() {
     private val adhanScreenRequest = mutableIntStateOf(0)
@@ -166,7 +179,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     }
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
     var selectedFontName by remember { mutableStateOf(preferences.getString("app_font", "kufi") ?: "kufi") }
-    val selectedFont = if (selectedFontName == "naskh") Naskh else Kufi
+    val selectedFont = fontFamilyFor(selectedFontName)
     var appFontScale by remember {
         mutableFloatStateOf(preferences.getFloat("app_font_scale", 1.0f).coerceIn(0.8f, 1.4f))
     }
@@ -1720,7 +1733,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     pendingFontName = selectedFontName
                     showFontConfirmation = true
                 }) {
-                    Text(if (selectedFontName == "naskh") "النسخ" else "الكوفي", color = Gold)
+                    Text(fontLabelFor(selectedFontName), color = Gold)
                 }
             }
             Text(
@@ -1773,26 +1786,35 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                             Spacer(Modifier.height(8.dp))
                             Row(
                                 Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                TextButton(onClick = { pendingFontName = "kufi" }) {
-                                    Text(
-                                        if (pendingFontName == "kufi") "✓ الكوفي" else "الكوفي",
-                                        fontFamily = Kufi
-                                    )
+                                TextButton(
+                                    onClick = { pendingFontName = "kufi" },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 2.dp)
+                                ) {
+                                    Text(if (pendingFontName == "kufi") "✓ الكوفي" else "الكوفي", fontFamily = Kufi)
                                 }
-                                TextButton(onClick = { pendingFontName = "naskh" }) {
-                                    Text(
-                                        if (pendingFontName == "naskh") "✓ النسخ" else "النسخ",
-                                        fontFamily = Naskh
-                                    )
+                                TextButton(
+                                    onClick = { pendingFontName = "amiri" },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 2.dp)
+                                ) {
+                                    Text(if (pendingFontName == "amiri") "✓ أميري" else "أميري", fontFamily = Amiri)
+                                }
+                                TextButton(
+                                    onClick = { pendingFontName = "katibeh" },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 2.dp)
+                                ) {
+                                    Text(if (pendingFontName == "katibeh") "✓ كتيبة" else "كتيبة", fontFamily = Katibeh)
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 "ثبات • الصلاة القادمة • اللهم بارك لنا",
-                                fontFamily = if (pendingFontName == "naskh") Naskh else Kufi,
+                                fontFamily = fontFamilyFor(pendingFontName),
                                 fontSize = 17.sp,
                                 color = foreground
                             )
