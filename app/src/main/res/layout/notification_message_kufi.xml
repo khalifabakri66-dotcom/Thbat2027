@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fontFamily="@font/noto_kufi_arabic"
-        android:textColor="#FFFFFFFF"
+        android:textColor="?android:attr/textColorPrimary"
         android:textStyle="bold"
         android:textSize="16sp"
         android:maxLines="2" />
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:fontFamily="@font/noto_kufi_arabic"
-        android:textColor="#FFEFEFEF"
+        android:textColor="?android:attr/textColorSecondary"
         android:textSize="14sp"
         android:maxLines="3" />
     <TextView
