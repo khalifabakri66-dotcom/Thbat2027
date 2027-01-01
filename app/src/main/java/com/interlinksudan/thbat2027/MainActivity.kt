@@ -788,64 +788,69 @@ private fun HomeScreen(
         val renderHomeCard: @Composable (String) -> Unit = { cardKey ->
             when (cardKey) {
                 "prayer" -> {
-        // Hero prayer panel: layered emerald, double frame and a drawn mihrab silhouette.
-        Box(Modifier.fillMaxWidth().clickable { onAdhanDetails() }.background(Brush.linearGradient(listOf(Color(0xFF14513F), Color(0xFF092E25))), RoundedCornerShape(27.dp))
+        // Hero prayer panel adapts its surface and contrast to the selected app theme.
+        val prayerCardText = if (dark) cream else ink
+        val prayerCardAccent = if (dark) gold else Color(0xFF8C6B2C)
+        val prayerCardMuted = if (dark) prayerCardMuted else ink.copy(alpha = .72f)
+        val prayerCardBackground = if (dark) {
+            Brush.linearGradient(listOf(Color(0xFF14513F), Color(0xFF092E25)))
+        } else {
+            Brush.linearGradient(listOf(Color(0xFFFFFCF5), Color(0xFFEFE7D8)))
+        }
+        Box(Modifier.fillMaxWidth().clickable { onAdhanDetails() }.background(prayerCardBackground, RoundedCornerShape(27.dp))
             .drawBehind {
-                drawRoundRect(gold, style = Stroke(1.25.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx()))
-                drawRoundRect(gold.copy(alpha = .34f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
+                drawRoundRect(prayerCardAccent, style = Stroke(1.25.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx()))
+                drawRoundRect(prayerCardAccent.copy(alpha = .34f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
                 val arch = Path().apply { moveTo(size.width * .16f, size.height * .78f); lineTo(size.width * .16f, size.height * .38f); quadraticTo(size.width * .5f, -size.height * .22f, size.width * .84f, size.height * .38f); lineTo(size.width * .84f, size.height * .78f) }
-                drawPath(arch, gold.copy(alpha = .13f), style = Stroke(1.dp.toPx()))
-                for (i in 0..6) drawCircle(gold.copy(alpha = .12f), 2.dp.toPx(), Offset(size.width * (.16f + i * .113f), size.height * .14f))
+                drawPath(arch, prayerCardAccent.copy(alpha = .13f), style = Stroke(1.dp.toPx()))
+                for (i in 0..6) drawCircle(prayerCardAccent.copy(alpha = .12f), 2.dp.toPx(), Offset(size.width * (.16f + i * .113f), size.height * .14f))
             }.padding(14.dp)) {
             Column(Modifier.fillMaxWidth()) {
-                // اليوم إلى اليمين، والتاريخ الهجري إلى أقصى اليسار.
+                // اسم المنطقة في أعلى يمين البطاقة، والتاريخ الهجري في الجهة المقابلة.
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(dayName, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(15.dp)) {
+                            val cx = size.width / 2f
+                            val pin = Path().apply {
+                                moveTo(cx, size.height * .96f)
+                                cubicTo(size.width * .42f, size.height * .72f, size.width * .12f, size.height * .43f, size.width * .12f, size.height * .30f)
+                                cubicTo(size.width * .12f, -size.height * .02f, size.width * .88f, -size.height * .02f, size.width * .88f, size.height * .30f)
+                                cubicTo(size.width * .88f, size.height * .43f, size.width * .58f, size.height * .72f, cx, size.height * .96f)
+                                close()
+                            }
+                            drawPath(pin, prayerCardAccent)
+                            drawCircle(if (dark) Color(0xFF124B3D) else Color(0xFFFFFCF5), size.width * .13f, Offset(cx, size.height * .30f))
+                        }
+                        Spacer(Modifier.width(5.dp))
+                        Text(city.locationLabel, color = prayerCardText, fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 1)
+                    }
                     Text(
                         DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
                             .withDecimalStyle(DecimalStyle.STANDARD).format(hijri) + " هـ",
-                        color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        color = prayerCardAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl)
                     )
                 }
                 Spacer(Modifier.height(5.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Canvas(Modifier.size(15.dp)) {
-                        val cx = size.width / 2f
-                        val pin = Path().apply {
-                            moveTo(cx, size.height * .96f)
-                            cubicTo(size.width * .42f, size.height * .72f, size.width * .12f, size.height * .43f, size.width * .12f, size.height * .30f)
-                            cubicTo(size.width * .12f, -size.height * .02f, size.width * .88f, -size.height * .02f, size.width * .88f, size.height * .30f)
-                            cubicTo(size.width * .88f, size.height * .43f, size.width * .58f, size.height * .72f, cx, size.height * .96f)
-                            close()
-                        }
-                        drawPath(pin, gold)
-                        drawCircle(Color(0xFF124B3D), size.width * .13f, Offset(cx, size.height * .30f))
-                    }
-                    Spacer(Modifier.width(5.dp))
-                    Text(city.locationLabel, color = cream.copy(alpha = .88f), fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium, textAlign = TextAlign.Start)
-                }
+                Text(dayName, Modifier.fillMaxWidth(), color = prayerCardMuted,
+                    fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
                 Spacer(Modifier.height(9.dp))
                 // فاصل بصري يتوسطه عنوان الصلاة القادمة.
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        HorizontalDivider(Modifier.weight(1f), color = gold.copy(alpha = .55f), thickness = 1.dp)
+                        HorizontalDivider(Modifier.weight(1f), color = prayerCardAccent.copy(alpha = .55f), thickness = 1.dp)
                         Spacer(Modifier.width(9.dp))
-                        HorizontalDivider(Modifier.weight(1f), color = gold.copy(alpha = .55f), thickness = 1.dp)
+                        HorizontalDivider(Modifier.weight(1f), color = prayerCardAccent.copy(alpha = .55f), thickness = 1.dp)
                     }
                     Text(
                         "الصلاة القادمة",
-                        Modifier.background(Color(0xFF17483C)).padding(horizontal = 9.dp),
-                        color = gold,
+                        Modifier.background(if (dark) Color(0xFF17483C) else Color(0xFFE8E2D6)).padding(horizontal = 9.dp),
+                        color = prayerCardAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -858,8 +863,8 @@ private fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(schedule.next.name, color = cream, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                    Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .95f), fontSize = 18.sp,
+                    Text(schedule.next.name, color = prayerCardText, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    Text(PrayerCalculator.formatTime(schedule.next.time), color = prayerCardText.copy(alpha = .95f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
                 }
                 Spacer(Modifier.height(12.dp))
@@ -867,16 +872,16 @@ private fun HomeScreen(
                 Text(
                     String.format(Locale.US, "%02d:%02d:%02d", h, m, s),
                     Modifier.fillMaxWidth(),
-                    color = gold, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    color = prayerCardAccent, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr)
                 )
                 Spacer(Modifier.height(3.dp))
-                Text("متبقي على الأذان", Modifier.fillMaxWidth(), color = cream.copy(alpha = .78f),
+                Text("متبقي على الأذان", Modifier.fillMaxWidth(), color = prayerCardText.copy(alpha = .78f),
                     fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(9.dp))
-                Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = .16f), RoundedCornerShape(50))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
+                Box(Modifier.fillMaxWidth().height(6.dp).background((if (dark) Color.White else ink).copy(alpha = .16f), RoundedCornerShape(50))) {
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), prayerCardAccent, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
                 }
             }
         }
