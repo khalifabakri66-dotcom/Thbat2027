@@ -6,4 +6,10 @@
         <item name="android:navigationBarColor">#092D27</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
+    <style name="Theme.Thbat.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#072720</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.Thbat</item>
+    </style>
 </resources>
