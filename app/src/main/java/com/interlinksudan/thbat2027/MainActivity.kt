@@ -342,7 +342,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 Spacer(Modifier.width(9.dp))
-                VerticalDivider(Modifier.height(7 * 37.dp), color = Color(0xFFB99A5A).copy(alpha = .55f), thickness = 1.dp)
+                VerticalDivider(Modifier.height(289.dp), color = Color(0xFFB99A5A).copy(alpha = .55f), thickness = 1.dp)
                 Spacer(Modifier.width(9.dp))
                 // Left column: times refresh immediately when a weekday is selected.
                 Column(Modifier.weight(1.18f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
