@@ -1289,10 +1289,8 @@ private fun AdhanScreen(
                         setOnErrorListener { _, _, _ ->
                             videoPrepared = false
                             videoFailed = true
-                            // A missing or revoked media URI must not leave a video-mode
-                            // prayer alert completely silent. The settings preview remains
-                            // silent; only a live prayer alert falls back to the adhan audio.
-                            if (playAudioOnVideoFailure) PrayerAlerts.previewAdhan(context)
+                            // The lifecycle effect below switches a live alert to the
+                            // bundled soundtrack. Keep settings previews silent on failure.
                             true
                         }
                     }
