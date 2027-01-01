@@ -393,10 +393,10 @@ object PrayerAlerts {
         val candidates = PrayerCalculator.calculateForDate(city, today, context) +
             PrayerCalculator.calculateForDate(city, today.plusDays(1), context)
         val scheduleEveryPrayer = isAdhanEnabled(context) || isStatusEnabled(context)
-        val next = candidates.firstOrNull { moment ->
+        val next = candidates.filter { moment ->
             moment.prayer != Prayer.SUNRISE && moment.time.after(now) &&
                 (scheduleEveryPrayer || isPrayerFeatureEnabled(context, moment.prayer.name))
-        } ?: return
+        }.minByOrNull { it.time.time } ?: return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = next.time.time.coerceAtLeast(System.currentTimeMillis() + 1000)
         if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
