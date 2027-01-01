@@ -461,8 +461,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
-            PrayerAlerts.configure(context, PrayerAlerts.selectedCity(context))
+        when (intent?.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                // Rebuild prayer alarms from the current wall clock, date and permission state.
+                PrayerAlerts.configure(context, PrayerAlerts.selectedCity(context))
+            }
         }
     }
 }
