@@ -1185,18 +1185,55 @@ private fun AdhanScreen(
         val soundtrack = if (useBundledSoundtrack) {
             runCatching { MediaPlayer.create(context, R.raw.adhan) }.getOrNull()
         } else null
-        soundtrack?.let { player ->
-            runCatching {
-                player.setAudioAttributes(
-                    android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                player.start()
+        var resumeSoundtrack = false
+        var focusHeld = false
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val audioAttributes = android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val focusListener = android.media.AudioManager.OnAudioFocusChangeListener { change ->
+            when (change) {
+                android.media.AudioManager.AUDIOFOCUS_LOSS -> {
+                    runCatching { if (soundtrack?.isPlaying == true) soundtrack.pause() }
+                    resumeSoundtrack = false
+                }
+                android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    runCatching { if (soundtrack?.isPlaying == true) soundtrack.pause() }
+                    resumeSoundtrack = true
+                }
+                android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK ->
+                    runCatching { soundtrack?.setVolume(.2f, .2f) }
+                android.media.AudioManager.AUDIOFOCUS_GAIN -> {
+                    runCatching { soundtrack?.setVolume(1f, 1f) }
+                    if (resumeSoundtrack) {
+                        runCatching { soundtrack?.start() }
+                        resumeSoundtrack = false
+                    }
+                }
             }
         }
-        var resumeSoundtrack = false
+        val focusRequest = android.media.AudioFocusRequest.Builder(
+            android.media.AudioManager.AUDIOFOCUS_GAIN
+        )
+            .setAudioAttributes(audioAttributes)
+            .setOnAudioFocusChangeListener(focusListener)
+            .setWillPauseWhenDucked(true)
+            .build()
+        soundtrack?.let { player ->
+            runCatching { player.setAudioAttributes(audioAttributes) }
+            focusHeld = audioManager.requestAudioFocus(focusRequest) ==
+                android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            if (focusHeld) {
+                runCatching { player.start() }
+                player.setOnCompletionListener {
+                    if (focusHeld) {
+                        audioManager.abandonAudioFocusRequest(focusRequest)
+                        focusHeld = false
+                    }
+                }
+            }
+        }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
@@ -1224,6 +1261,10 @@ private fun AdhanScreen(
             videoPrepared = false
             runCatching { soundtrack?.stop() }
             runCatching { soundtrack?.release() }
+            if (focusHeld) {
+                runCatching { audioManager.abandonAudioFocusRequest(focusRequest) }
+                focusHeld = false
+            }
         }
     }
 
