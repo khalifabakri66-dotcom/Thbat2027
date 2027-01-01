@@ -20,6 +20,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -255,6 +258,18 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         if (Build.VERSION.SDK_INT >= 27) {
             (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
             (context as? ComponentActivity)?.setTurnScreenOn(showAdhanDetails)
+        }
+        val activity = context as? ComponentActivity
+        val window = activity?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (showAdhanDetails) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
     LaunchedEffect(adhanScreenRequest) {
