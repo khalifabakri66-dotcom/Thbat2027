@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.widget.RemoteViews
+import android.view.View
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -72,6 +73,49 @@ object PrayerAlerts {
     const val PLAYBACK_ID = 7002
     const val SCREEN_ID = 7003
     const val ACTION_REFRESH = "com.interlinksudan.thbat2027.REFRESH_STATUS"
+
+    private fun selectedFontKey(context: Context): String =
+        when (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("app_font", "kufi")) {
+            "amiri", "naskh" -> "amiri"
+            "katibeh" -> "katibeh"
+            else -> "kufi"
+        }
+
+    private fun compactStatusLayout(context: Context): Int = when (selectedFontKey(context)) {
+        "amiri" -> R.layout.notification_prayer_status_compact_amiri
+        "katibeh" -> R.layout.notification_prayer_status_compact_katibeh
+        else -> R.layout.notification_prayer_status_compact
+    }
+
+    private fun expandedStatusLayout(context: Context): Int = when (selectedFontKey(context)) {
+        "amiri" -> R.layout.notification_prayer_status_expanded_amiri
+        "katibeh" -> R.layout.notification_prayer_status_expanded_katibeh
+        else -> R.layout.notification_prayer_status_expanded
+    }
+
+    private fun messageLayout(context: Context): Int = when (selectedFontKey(context)) {
+        "amiri" -> R.layout.notification_message_amiri
+        "katibeh" -> R.layout.notification_message_katibeh
+        else -> R.layout.notification_message_kufi
+    }
+
+    fun messageViews(
+        context: Context,
+        title: String,
+        message: String,
+        actionLabel: String? = null,
+        actionIntent: PendingIntent? = null
+    ): RemoteViews = RemoteViews(context.packageName, messageLayout(context)).apply {
+        setTextViewText(R.id.notification_message_title, title)
+        setTextViewText(R.id.notification_message_text, message)
+        if (actionLabel != null && actionIntent != null) {
+            setTextViewText(R.id.notification_message_action, actionLabel)
+            setOnClickPendingIntent(R.id.notification_message_action, actionIntent)
+            setViewVisibility(R.id.notification_message_action, View.VISIBLE)
+        } else {
+            setViewVisibility(R.id.notification_message_action, View.GONE)
+        }
+    }
     private const val NEXT_ALARM_REQUEST = 7010
     private const val REFRESH_REQUEST = 7011
     const val EXTRA_PRAYER_NAME = "com.interlinksudan.thbat2027.PRAYER_NAME"
@@ -240,8 +284,8 @@ object PrayerAlerts {
         )
         val notificationBuilder = NotificationCompat.Builder(context, SCREEN_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
-            .setContentTitle("حان وقت صلاة $prayerLabel")
-            .setContentText("شاشة الأذان")
+            .setCustomContentView(messageViews(context, "حان وقت صلاة $prayerLabel", "شاشة الأذان"))
+            .setCustomBigContentView(messageViews(context, "حان وقت صلاة $prayerLabel", "شاشة الأذان"))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -411,8 +455,8 @@ object PrayerAlerts {
                 setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
                 setTextViewText(R.id.status_temperature_value, temperatureText)
             }
-        val compact = statusViews(R.layout.notification_prayer_status_compact)
-        val expanded = statusViews(R.layout.notification_prayer_status_expanded)
+        val compact = statusViews(compactStatusLayout(context))
+        val expanded = statusViews(expandedStatusLayout(context))
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setCustomContentView(compact)
@@ -550,8 +594,8 @@ class AdhanPlaybackService : Service() {
         val stopPendingIntent = PendingIntent.getService(this, PrayerAlerts.PLAYBACK_ID + 1, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, PrayerAlerts.PLAYBACK_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
-            .setContentTitle("ثبات")
-            .setContentText("جاري تشغيل الأذان")
+            .setCustomContentView(PrayerAlerts.messageViews(this, "ثبات", "جاري تشغيل الأذان", "إيقاف الأذان", stopPendingIntent))
+            .setCustomBigContentView(PrayerAlerts.messageViews(this, "ثبات", "جاري تشغيل الأذان", "إيقاف الأذان", stopPendingIntent))
             .setContentIntent(contentIntent)
             .addAction(android.R.drawable.ic_media_pause, "إيقاف الأذان", stopPendingIntent)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
