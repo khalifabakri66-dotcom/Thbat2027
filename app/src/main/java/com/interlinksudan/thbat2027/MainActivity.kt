@@ -76,9 +76,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (PrayerAlerts.isEnabled(this)) {
-            PrayerAlerts.enable(this, PrayerAlerts.selectedCity(this))
-        }
+        PrayerAlerts.configure(this, PrayerAlerts.selectedCity(this))
     }
 }
 
@@ -90,18 +88,15 @@ private fun ThbatApp() {
     var showSettings by remember { mutableStateOf(false) }
     var showAdhanDetails by remember { mutableStateOf(false) }
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
-    var alertsEnabled by remember { mutableStateOf(PrayerAlerts.isEnabled(context)) }
+    var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
+    var adhanEnabled by remember { mutableStateOf(PrayerAlerts.isAdhanEnabled(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            alertsEnabled = true
-            PrayerAlerts.enable(context, city)
-        } else {
-            alertsEnabled = false
-            PrayerAlerts.disable(context)
-        }
+        statusNotificationsEnabled = granted
+        PrayerAlerts.setStatusEnabled(context, granted)
+        PrayerAlerts.configure(context, city)
     }
-    LaunchedEffect(city, alertsEnabled) {
-        if (alertsEnabled) PrayerAlerts.enable(context, city)
+    LaunchedEffect(city, statusNotificationsEnabled, adhanEnabled) {
+        PrayerAlerts.configure(context, city)
     }
     val background = if (dark) Deep else Ivory
     val foreground = if (dark) Ivory else Ink
@@ -139,19 +134,23 @@ private fun ThbatApp() {
                     dark = dark,
                     onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
                     foreground = foreground,
-                    alertsEnabled = alertsEnabled,
-                    onAlerts = { enabled ->
-                        if (enabled) {
-                            if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                alertsEnabled = true
-                                PrayerAlerts.enable(context, city)
-                            }
+                    statusNotificationsEnabled = statusNotificationsEnabled,
+                    adhanEnabled = adhanEnabled,
+                    onStatusNotifications = { enabled ->
+                        if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
-                            alertsEnabled = false
-                            PrayerAlerts.disable(context)
+                            statusNotificationsEnabled = enabled
+                            PrayerAlerts.setStatusEnabled(context, enabled)
+                            PrayerAlerts.configure(context, city)
                         }
+                    },
+                    onAdhan = { enabled ->
+                        adhanEnabled = enabled
+                        PrayerAlerts.setAdhanEnabled(context, enabled)
+                        PrayerAlerts.configure(context, city)
                     }
                 ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
                 else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
@@ -313,10 +312,18 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
             }
         }
         SectionCard("حالة التنبيهات", dark) {
-            val enabled = PrayerAlerts.isEnabled(LocalContext.current)
-            Text(if (enabled) "التنبيهات مفعّلة. سيعمل الأذان عند حلول الصلاة." else "التنبيهات غير مفعّلة. فعّلها من الإعدادات لتلقي الأذان والإشعار الدائم.", color = foreground, fontSize = 12.sp)
+            val context = LocalContext.current
+            val statusOn = PrayerAlerts.isStatusEnabled(context)
+            val adhanOn = PrayerAlerts.isAdhanEnabled(context)
+            Text(
+                if (statusOn && adhanOn) "الإشعار الدائم وصوت الأذان مفعّلان."
+                else if (statusOn) "الإشعار الدائم مفعّل، وصوت الأذان متوقف."
+                else if (adhanOn) "صوت الأذان مفعّل، والإشعار الدائم متوقف."
+                else "الإشعار الدائم وصوت الأذان متوقفان.",
+                color = foreground, fontSize = 12.sp
+            )
             Spacer(Modifier.height(5.dp))
-            Text("يُشغَّل صوت الأذان تلقائياً عند حلول وقت الصلاة، ويمكن إيقافه من إشعار تشغيل الأذان.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
+            Text("يمكن التحكم في كل ميزة بصورة مستقلة من الإعدادات.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -390,8 +397,10 @@ private fun SettingsScreen(
     dark: Boolean,
     onDark: (Boolean) -> Unit,
     foreground: Color,
-    alertsEnabled: Boolean,
-    onAlerts: (Boolean) -> Unit
+    statusNotificationsEnabled: Boolean,
+    adhanEnabled: Boolean,
+    onStatusNotifications: (Boolean) -> Unit,
+    onAdhan: (Boolean) -> Unit
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
@@ -476,20 +485,26 @@ private fun SettingsScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("الإشعار الدائم والعد التنازلي", color = foreground)
-                    Text("يُحدَّث شريط التقدم دورياً، ويُفتح التطبيق عند الضغط على الإشعار.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+                    Text("يعرض الصلاة القادمة والوقت المتبقي، ويُفتح التطبيق عند الضغط عليه.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
                 }
-                Switch(checked = alertsEnabled, onCheckedChange = onAlerts)
+                Switch(checked = statusNotificationsEnabled, onCheckedChange = onStatusNotifications)
             }
-            Spacer(Modifier.height(8.dp))
-            Text("تنبيه الأذان الصوتي يعمل عند حلول الصلاة بعد تفعيل الإشعارات والسماح بالتنبيهات.", color = foreground.copy(alpha = .78f), fontSize = 12.sp)
-            if (Build.VERSION.SDK_INT >= 31) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("صوت الأذان", color = foreground)
+                    Text("يشغّل صوت الأذان عند دخول وقت الصلاة، بصورة مستقلة عن الإشعار الدائم.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+                }
+                Switch(checked = adhanEnabled, onCheckedChange = onAdhan)
+            }
+            if (Build.VERSION.SDK_INT >= 31 && adhanEnabled) {
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 if (!alarmManager.canScheduleExactAlarms()) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = {
                         context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                     }) { Text("السماح بالتنبيهات الدقيقة", color = Gold) }
-                    Text("بدون هذا الإذن قد يتأخر الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 11.sp)
+                    Text("بدون هذا الإذن قد يتأخر صوت الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 11.sp)
                 }
             }
         }

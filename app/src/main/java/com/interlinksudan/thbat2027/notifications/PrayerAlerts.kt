@@ -33,7 +33,9 @@ object PrayerAlerts {
     private const val PREFS = "thbat_preferences"
     private const val KEY_CITY = "city_name"
     private const val KEY_STATE = "state_name"
-    private const val KEY_ENABLED = "prayer_alerts_enabled"
+    private const val KEY_LEGACY_ENABLED = "prayer_alerts_enabled"
+    private const val KEY_STATUS_ENABLED = "status_notification_enabled"
+    private const val KEY_ADHAN_ENABLED = "adhan_sound_enabled"
     private const val KEY_DEVICE_LOCATION = "device_location_enabled"
     private const val KEY_LATITUDE = "device_location_latitude"
     private const val KEY_LONGITUDE = "device_location_longitude"
@@ -70,24 +72,56 @@ object PrayerAlerts {
             nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true) else nearest
     }
 
-    fun isEnabled(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
-
-    fun enable(context: Context, city: City) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, true).apply()
-        createChannels(context)
-        showStatus(context, city)
-        scheduleNext(context, city)
-        scheduleRefresh(context)
+    // Migrate the old combined switch once, preserving the user's previous behaviour.
+    private fun migrateLegacySettings(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY_STATUS_ENABLED) || !prefs.contains(KEY_ADHAN_ENABLED)) {
+            val legacyValue = prefs.getBoolean(KEY_LEGACY_ENABLED, false)
+            prefs.edit()
+                .putBoolean(KEY_STATUS_ENABLED, prefs.getBoolean(KEY_STATUS_ENABLED, legacyValue))
+                .putBoolean(KEY_ADHAN_ENABLED, prefs.getBoolean(KEY_ADHAN_ENABLED, legacyValue))
+                .apply()
+        }
     }
 
-    fun disable(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply()
+    fun isStatusEnabled(context: Context): Boolean {
+        migrateLegacySettings(context)
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_STATUS_ENABLED, false)
+    }
+
+    fun isAdhanEnabled(context: Context): Boolean {
+        migrateLegacySettings(context)
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ADHAN_ENABLED, false)
+    }
+
+    fun setStatusEnabled(context: Context, enabled: Boolean) {
+        migrateLegacySettings(context)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STATUS_ENABLED, enabled).apply()
+    }
+
+    fun setAdhanEnabled(context: Context, enabled: Boolean) {
+        migrateLegacySettings(context)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ADHAN_ENABLED, enabled).apply()
+    }
+
+    // Configure each feature independently; neither switch controls the other.
+    fun configure(context: Context, city: City) {
+        createChannels(context)
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarms.cancel(nextPendingIntent(context))
-        alarms.cancel(refreshPendingIntent(context))
-        context.stopService(Intent(context, AdhanPlaybackService::class.java))
-        NotificationManagerCompat.from(context).cancel(STATUS_ID)
+        if (isStatusEnabled(context)) {
+            showStatus(context, city)
+            scheduleRefresh(context)
+        } else {
+            alarms.cancel(refreshPendingIntent(context))
+            NotificationManagerCompat.from(context).cancel(STATUS_ID)
+        }
+
+        if (isAdhanEnabled(context)) {
+            scheduleNext(context, city)
+        } else {
+            alarms.cancel(nextPendingIntent(context))
+            context.stopService(Intent(context, AdhanPlaybackService::class.java))
+        }
     }
 
     fun createChannels(context: Context) {
@@ -108,7 +142,7 @@ object PrayerAlerts {
     }
 
     fun showStatus(context: Context, city: City) {
-        if (!isEnabled(context)) return
+        if (!isStatusEnabled(context)) return
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         createChannels(context)
         val schedule = PrayerCalculator.calculate(city)
@@ -178,23 +212,29 @@ object PrayerAlerts {
 
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (!PrayerAlerts.isEnabled(context)) return
         val city = PrayerAlerts.selectedCity(context)
         if (intent?.action == PrayerAlerts.ACTION_REFRESH) {
-            PrayerAlerts.showStatus(context, city)
+            if (PrayerAlerts.isStatusEnabled(context)) PrayerAlerts.showStatus(context, city)
             return
         }
-        val playback = Intent(context, AdhanPlaybackService::class.java)
-        ContextCompat.startForegroundService(context, playback)
-        PrayerAlerts.showStatus(context, city)
-        PrayerAlerts.scheduleNext(context, city)
+
+        // This alarm is only scheduled while sound is enabled, but re-check at delivery.
+        if (PrayerAlerts.isAdhanEnabled(context)) {
+            ContextCompat.startForegroundService(
+                context, Intent(context, AdhanPlaybackService::class.java)
+            )
+            PrayerAlerts.scheduleNext(context, city)
+        }
+        if (PrayerAlerts.isStatusEnabled(context)) {
+            PrayerAlerts.showStatus(context, city)
+        }
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED && PrayerAlerts.isEnabled(context)) {
-            PrayerAlerts.enable(context, PrayerAlerts.selectedCity(context))
+        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
+            PrayerAlerts.configure(context, PrayerAlerts.selectedCity(context))
         }
     }
 }
@@ -214,6 +254,10 @@ class AdhanPlaybackService : Service() {
             }
             player = null
             stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (!PrayerAlerts.isAdhanEnabled(this)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
