@@ -472,7 +472,7 @@ object PrayerAlerts {
         }
     }
 
-    // Keep the persistent notification focused on prayer time, countdown and date.
+    // Keep the persistent notification focused on prayer time and countdown.
     fun showStatus(context: Context, city: City) {
         if (!isStatusEnabled(context)) return
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
@@ -485,12 +485,6 @@ object PrayerAlerts {
         val schedule = PrayerCalculator.calculate(city, context = context)
         val next = schedule.next
         val now = System.currentTimeMillis()
-        val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
-        val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
-        val shariaDate = PrayerCalculator.shariaDate(today, now, maghribMillis)
-        val shariaHijri = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ar"))
-            .withDecimalStyle(DecimalStyle.STANDARD).format(HijrahDate.from(shariaDate))
-        val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
         val previous = schedule.moments
             .filter { it.prayer != Prayer.SUNRISE && it.time.before(next.time) }
             .lastOrNull()?.time
@@ -501,7 +495,7 @@ object PrayerAlerts {
         }
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        fun statusViews(layoutId: Int, expanded: Boolean): RemoteViews =
+        fun statusViews(layoutId: Int): RemoteViews =
             RemoteViews(context.packageName, layoutId).apply {
                 setTextViewText(R.id.status_remaining_label, "متبقي")
                 setChronometer(
@@ -514,11 +508,9 @@ object PrayerAlerts {
                 setProgressBar(R.id.status_progress, 100, progress, false)
                 setTextViewText(R.id.status_prayer, next.name)
                 setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
-                setTextViewText(R.id.status_day, shariaDayName)
-                setTextViewText(R.id.status_hijri, shariaHijri)
             }
-        val compact = statusViews(compactStatusLayout(context), expanded = false)
-        val expanded = statusViews(expandedStatusLayout(context), expanded = true)
+        val compact = statusViews(compactStatusLayout(context))
+        val expanded = statusViews(expandedStatusLayout(context))
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
