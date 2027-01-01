@@ -327,26 +327,26 @@ private fun WeatherEventRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(horizontalAlignment = Alignment.Start) {
-                Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(event.title, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl))
+                    Text(event.icon, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Column(
+                modifier = Modifier,
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start)
                 Text(
                     if (beforeStart) "موعد البداية ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}"
                     else "بدأت ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}",
                     color = foreground.copy(alpha = .7f),
-                    fontSize = 8.sp
+                    fontSize = 8.sp,
+                    textAlign = TextAlign.Start
                 )
-            }
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(event.icon, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        event.title,
-                        color = foreground,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
-                    )
-                }
             }
         }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
