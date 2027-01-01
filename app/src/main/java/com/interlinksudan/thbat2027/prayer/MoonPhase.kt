@@ -1,6 +1,5 @@
 package com.interlinksudan.thbat2027.prayer
 
-import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.cos
 
