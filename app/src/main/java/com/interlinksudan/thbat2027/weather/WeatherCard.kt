@@ -187,9 +187,9 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                     if (current.dustUgM3 != null || current.pm10UgM3 != null || current.events.any { it.key == "dust" }) " • الغبار: CAMS Global" else "",
                 Modifier.fillMaxWidth(),
                 color = foreground.copy(alpha = .58f),
-                fontSize = 8.sp,
+                fontSize = 7.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 3,
+                maxLines = 4,
                 style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
             )
             if (current.dustUgM3 != null || current.pm10UgM3 != null) {
@@ -284,9 +284,17 @@ private fun WeatherEventRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(event.icon, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(event.title, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(event.icon, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        event.title,
+                        color = foreground,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
