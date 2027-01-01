@@ -113,7 +113,7 @@ object PrayerAlerts {
         }
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_status_thbat)
             .setContentTitle("ثبات")
             .setContentText("الصلاة القادمة: ${next.name} · ${city.name} · ${PrayerCalculator.formatTime(next.time)}")
             .setSubText("${shariaDayName} · ${shariaHijri} هـ")
@@ -188,7 +188,7 @@ class AdhanPlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         PrayerAlerts.createChannels(this)
         val notification = NotificationCompat.Builder(this, PrayerAlerts.PLAYBACK_CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_status_thbat)
             .setContentTitle("ثبات")
             .setContentText("جاري تشغيل الأذان")
             .setOngoing(true)
