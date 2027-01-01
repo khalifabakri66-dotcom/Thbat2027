@@ -397,6 +397,175 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         preferences.edit().putString("home_card_order", homeCardOrder.joinToString(",")).apply()
     }
 
+        // Secondary information cards: compact, balanced, and less decorative than the primary cards.
+        val fridayHijri = HijrahDate.from(nextFriday)
+        val fridayCard: @Composable (Modifier) -> Unit = { cardModifier ->
+            Column(cardModifier
+                .background(Brush.linearGradient(listOf(Color(0xFF14513F), Color(0xFF092E25))), RoundedCornerShape(18.dp))
+                .drawBehind {
+                    drawRoundRect(gold.copy(alpha = .85f), style = Stroke(.8.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
+                }.padding(horizontal = 10.dp, vertical = 12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Canvas(Modifier.size(15.dp)) {
+                        val stroke = 1.5.dp.toPx()
+                        drawRoundRect(gold, topLeft = Offset(size.width * .12f, size.height * .16f),
+                            size = androidx.compose.ui.geometry.Size(size.width * .76f, size.height * .76f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                            style = Stroke(stroke))
+                        drawLine(gold, Offset(size.width * .30f, size.height * .08f),
+                            Offset(size.width * .30f, size.height * .30f), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(gold, Offset(size.width * .70f, size.height * .08f),
+                            Offset(size.width * .70f, size.height * .30f), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(gold, Offset(size.width * .14f, size.height * .40f),
+                            Offset(size.width * .86f, size.height * .40f), stroke)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text("الجمعة القادمة", color = gold, fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                }
+                Spacer(Modifier.height(9.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("التاريخ الهجري", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(fridayHijri) + " هـ",
+                        color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("التاريخ الميلادي", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(nextFriday) + " م",
+                        color = cream, fontSize = 10.sp, textAlign = TextAlign.Start,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
+                Spacer(Modifier.height(8.dp))
+                Text("متبقي", Modifier.fillMaxWidth(), color = cream.copy(alpha = .8f),
+                    fontSize = 10.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(3.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الأيام المتبقية", color = cream.copy(alpha = .8f), fontSize = 10.sp)
+                    Text("$fridayDays يوم", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }
+                Text("$fridayHours ساعة • $fridayMinutes دقيقة", Modifier.fillMaxWidth(),
+                    color = cream, fontSize = 9.sp, textAlign = TextAlign.Start, maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
+                Spacer(Modifier.height(9.dp))
+                Box(Modifier.fillMaxWidth().height(5.dp)
+                    .background(Color.White.copy(alpha = .16f), RoundedCornerShape(50))) {
+                    Box(Modifier.fillMaxWidth(fridayProgress).fillMaxHeight()
+                        .background(gold, RoundedCornerShape(50)))
+                }
+            }
+        }
+
+        // Birthday card keeps all date controls and countdown while using the secondary-card visual weight.
+        val birthdayCard: @Composable (Modifier) -> Unit = { cardModifier ->
+            Column(cardModifier
+                .background(Brush.linearGradient(listOf(Color(0xFF14513F), Color(0xFF092E25))), RoundedCornerShape(18.dp))
+                .drawBehind {
+                    drawRoundRect(gold.copy(alpha = .85f), style = Stroke(.8.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
+                }.padding(horizontal = 9.dp, vertical = 11.dp)) {
+                Text("عيد ميلادي", Modifier.fillMaxWidth(), color = gold, fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الميلادي", color = cream.copy(alpha = .78f), fontSize = 9.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(validBirthday) + " م",
+                        color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
+                }
+                Spacer(Modifier.height(7.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(.85f)) {
+                        OutlinedButton(onClick = { birthdayConfirmTarget = "اليوم" },
+                            modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 1.dp)) {
+                            Text("$birthdayDay", color = cream, fontSize = 9.sp, maxLines = 1)
+                        }
+                        DropdownMenu(expanded = birthdayDayMenu, onDismissRequest = { birthdayDayMenu = false }) {
+                            (1..birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))).forEach { day ->
+                                DropdownMenuItem(text = { Text(day.toString()) }, onClick = {
+                                    birthdayDay = day; birthdayDayMenu = false; saveBirthday(day = day)
+                                })
+                            }
+                        }
+                    }
+                    Box(Modifier.weight(1.35f)) {
+                        OutlinedButton(onClick = { birthdayConfirmTarget = "الشهر" },
+                            modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 1.dp)) {
+                            Text(birthdayMonth.getDisplayName(DateTextStyle.SHORT, Locale.forLanguageTag("ar")),
+                                color = cream, fontSize = 9.sp, maxLines = 1)
+                        }
+                        DropdownMenu(expanded = birthdayMonthMenu, onDismissRequest = { birthdayMonthMenu = false }) {
+                            Month.values().forEach { month ->
+                                DropdownMenuItem(text = { Text(month.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))) },
+                                    onClick = {
+                                        birthdayMonth = month
+                                        birthdayDay = birthdayDay.coerceAtMost(month.length(java.time.Year.isLeap(birthdayYear.toLong())))
+                                        birthdayMonthMenu = false
+                                        saveBirthday()
+                                    })
+                            }
+                        }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        OutlinedButton(onClick = { birthdayConfirmTarget = "السنة" },
+                            modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 1.dp)) {
+                            Text(birthdayYear.toString(), color = cream, fontSize = 8.sp, maxLines = 1)
+                        }
+                        DropdownMenu(expanded = birthdayYearMenu, onDismissRequest = { birthdayYearMenu = false },
+                            modifier = Modifier.heightIn(max = 300.dp)) {
+                            (today.year downTo 1920).forEach { year ->
+                                DropdownMenuItem(text = { Text(year.toString()) }, onClick = {
+                                    birthdayYear = year
+                                    birthdayDay = birthdayDay.coerceAtMost(birthdayMonth.length(java.time.Year.isLeap(year.toLong())))
+                                    birthdayYearMenu = false
+                                    saveBirthday()
+                                })
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(7.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الهجري", color = cream.copy(alpha = .78f), fontSize = 9.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(birthdayHijri) + " هـ",
+                        color = cream.copy(alpha = .9f), fontSize = 10.sp,
+                        textAlign = TextAlign.Start, maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
+                }
+                Spacer(Modifier.height(7.dp))
+                HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
+                Spacer(Modifier.height(9.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("العمر الحالي", color = cream.copy(alpha = .82f), fontSize = 10.sp)
+                    Text(
+                        currentAge?.let { "${it.years} سنة • ${it.months} شهر • ${it.days} يوم" }
+                            ?: if (birthdayDate == null) "حدد تاريخ ميلادك" else "تحقق من تاريخ الميلاد",
+                        color = gold,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl)
+                    )
+                }
+            }
+        }
+
         val renderHomeCard: @Composable (String) -> Unit = { cardKey ->
             when (cardKey) {
                 "prayer" -> {
@@ -624,8 +793,6 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 "moon" -> {
         val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
         MoonPhaseCard(moonPhase.name, moonPhase.illumination, moonPhase.waxing, moonPhase.fraction)
-
-        WeatherCard(city, dark, now)
 
                 }
                 "weather" -> WeatherCard(city, dark, now)
