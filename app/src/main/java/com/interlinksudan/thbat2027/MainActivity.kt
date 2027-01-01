@@ -420,7 +420,6 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val cream = Color(0xFFFFF8E8)
     val ink = Color(0xFF123B30)
 
-    val weekFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
     val nextFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.next(DayOfWeek.FRIDAY)) }
     val fridayTargetMillis = remember(nextFriday, city) {
         PrayerCalculator.calculateForDate(city, nextFriday.minusDays(1), context)
@@ -476,12 +475,11 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         birthdayDate = selected
         preferences.edit().putString("birthday_date", selected.toString()).apply()
     }
-    var selectedPrayerDate by remember(shariaDate) { mutableStateOf(shariaDate) }
     var prayerTimePickerTarget by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerEdit by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    val selectedDayMoments = remember(city, selectedPrayerDate, manualTimesRevision) {
-        PrayerCalculator.calculateForDate(city, selectedPrayerDate, context)
+    val todayPrayerMoments = remember(city, shariaDate, manualTimesRevision) {
+        PrayerCalculator.calculateForDate(city, shariaDate, context)
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
@@ -767,73 +765,93 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 }
                 "prayer_times" -> {
         // Weekly timetable: weekday selector on the right, selected day's prayer times on the left.
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))), RoundedCornerShape(20.dp))
-            .drawBehind {
-                drawRoundRect(Color(0xFFC6A45A), style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()))
-            }.padding(horizontal = 11.dp, vertical = 11.dp)) {
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(li                "prayer_times" -> {
+        // Daily prayer times: six entries in a compact 3-column × 2-row grid.
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))), RoundedCornerShape(20.dp))
+                .drawBehind {
+                    drawRoundRect(
+                        Color(0xFFC6A45A),
+                        style = Stroke(1.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())
+                    )
+                }
+                .padding(horizontal = 11.dp, vertical = 11.dp)
+        ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text("مواقيت الصلاة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
                 Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
             }
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                // Right column: Friday through Thursday.
-                Column(Modifier.weight(0.9f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    (0..6).forEach { offset ->
-                        val date = weekFriday.plusDays(offset.toLong())
-                        val isSelected = date == selectedPrayerDate
-                        val label = date.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .background(if (isSelected) Color(0xFF174F40) else Color(0xFFE9DFC7), RoundedCornerShape(9.dp))
-                                .clickable { selectedPrayerDate = date }
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Text(label, color = if (isSelected) Color(0xFFFFF8E8) else ink,
-                                fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                textAlign = TextAlign.Center, maxLines = 1)
-                        }
-                    }
-                }
-                Spacer(Modifier.width(9.dp))
-                VerticalDivider(Modifier.height(360.dp), color = Color(0xFFB99A5A).copy(alpha = .55f), thickness = 1.dp)
-                Spacer(Modifier.width(9.dp))
-                // Left column: times refresh immediately when a weekday is selected.
-                Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    selectedDayMoments.forEach { item ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .background(Color(0xFFE9DFC7).copy(alpha = .62f), RoundedCornerShape(9.dp))
+            todayPrayerMoments.chunked(3).forEachIndexed { rowIndex, rowMoments ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    rowMoments.forEach { item ->
+                        val isNextPrayer = item.prayer == schedule.next.prayer
+                        val isSunrise = item.prayer == Prayer.SUNRISE
+                        Column(
+                            Modifier.weight(1f)
+                                .heightIn(min = 66.dp)
+                                .background(
+                                    when {
+                                        isNextPrayer -> Color(0xFF174F40)
+                                        isSunrise -> Color(0xFFECE3D0)
+                                        else -> Color(0xFFE9DFC7).copy(alpha = .72f)
+                                    },
+                                    RoundedCornerShape(11.dp)
+                                )
+                                .then(
+                                    if (isNextPrayer) Modifier.drawBehind {
+                                        drawRoundRect(
+                                            Color(0xFFC6A45A),
+                                            style = Stroke(1.4.dp.toPx()),
+                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx())
+                                        )
+                                    } else Modifier
+                                )
                                 .clickable {
-                                    if (item.prayer != Prayer.SUNRISE) {
-                                        prayerTimePickerTarget = item
-                                    }
+                                    if (!isSunrise) prayerTimePickerTarget = item
                                 }
-                                .padding(horizontal = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 4.dp, vertical = 9.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
-                            Text(item.name, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                item.name,
+                                color = if (isNextPrayer) Color(0xFFFFF8E8) else ink,
+                                fontSize = 12.sp,
+                                fontWeight = if (isNextPrayer || isSunrise) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(5.dp))
                             Text(
                                 PrayerCalculator.formatTime(item.time) +
-                                    if (item.prayer != Prayer.SUNRISE && PrayerCalculator.hasActiveManualTime(context, item.prayer)) "  •" else "",
-                                color = Color(0xFF805B19), fontSize = 11.sp,
+                                    if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
+                                color = when {
+                                    isNextPrayer -> Color(0xFFF0D58B)
+                                    else -> Color(0xFF805B19)
+                                },
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                            )
                         }
                     }
+                    repeat(3 - rowMoments.size) { Spacer(Modifier.weight(1f)) }
                 }
+                if (rowIndex == 0) Spacer(Modifier.height(7.dp))
             }
+            Spacer(Modifier.height(2.dp))
         }
 
                 }
-                "occasion" -> {
-        // Upcoming occasion: centered heading, values aligned to the far left in RTL.
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
+D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
             .drawBehind {
                 drawRoundRect(gold.copy(alpha = .9f), style = Stroke(1.dp.toPx()),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
