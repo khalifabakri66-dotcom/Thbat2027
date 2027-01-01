@@ -215,7 +215,18 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val progress = (1f - remaining.toFloat() / interval.toFloat()).coerceIn(0f, 1f)
     val occasion = remember(today) { nextIslamicOccasion(today) }
     val occasionHijri = HijrahDate.from(occasion.second)
-    val daysLeft = ChronoUnit.DAYS.between(today, occasion.second).coerceAtLeast(0)
+    val occasionTargetMillis = remember(occasion) { occasion.second.atStartOfDay(Khartoum).toInstant().toEpochMilli() }
+    val occasionRemaining = (occasionTargetMillis - now).coerceAtLeast(0L)
+    val occasionTotalDays = occasionRemaining / 86_400_000L
+    val occasionMonths = occasionTotalDays / 30L
+    val occasionDays = occasionTotalDays % 30L
+    val occasionHours = (occasionRemaining % 86_400_000L) / 3_600_000L
+    val previousRamadan = remember(occasionHijri) {
+        LocalDate.from(HijrahDate.of(occasionHijri.get(java.time.temporal.ChronoField.YEAR) - 1, 9, 1))
+    }
+    val occasionPeriodStart = previousRamadan.atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val occasionProgress = ((now - occasionPeriodStart).toFloat() /
+        (occasionTargetMillis - occasionPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
     val gold = Color(0xFFD9B968)
     val cream = Color(0xFFFFF8E8)
     val ink = Color(0xFF123B30)
@@ -364,28 +375,50 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             }
         }
 
-        // Occasion panel: lanterns and crescent are Canvas geometry, never raster artwork.
+        // Upcoming occasion: centered heading, values aligned to the far left in RTL.
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
             .drawBehind {
                 drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
                 drawRoundRect(gold.copy(alpha = .28f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()), style = Stroke(.6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
-                val y = size.height * .19f
+                val y = size.height * .13f
                 listOf(.16f, .84f).forEach { x -> drawLine(gold.copy(alpha = .72f), Offset(size.width * x, 0f), Offset(size.width * x, y), 1.dp.toPx()); drawCircle(gold, 4.dp.toPx(), Offset(size.width * x, y + 4.dp.toPx()), style = Stroke(1.dp.toPx())) }
                 drawCircle(gold, 12.dp.toPx(), Offset(size.width * .88f, size.height * .72f))
                 drawCircle(Color(0xFF124B3D), 10.dp.toPx(), Offset(size.width * .92f, size.height * .68f))
             }.padding(18.dp)) {
-            Text("المناسبة الإسلامية القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(occasion.first, color = cream, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(7.dp))
-            Text("الميلادي: " + dateFormat.format(occasion.second), color = cream.copy(alpha = .92f), fontSize = 11.sp)
-            Text("الهجري: " + dateFormat.format(occasionHijri) + " هـ", color = cream.copy(alpha = .92f), fontSize = 11.sp)
-            Spacer(Modifier.height(9.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("$daysLeft", color = gold, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                Text("يوماً متبقياً", color = cream, fontSize = 12.sp)
+            Text("المناسبة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 14.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(13.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(occasion.first, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                Text(dateFormat.format(occasionHijri) + " هـ", color = gold, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
             }
-            Text("قد يختلف الموعد بحسب رؤية الهلال.", color = cream.copy(alpha = .72f), fontSize = 10.sp)
+            Spacer(Modifier.height(11.dp))
+            HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
+            Spacer(Modifier.height(11.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("يوم المناسبة بالتقويم الميلادي", color = cream.copy(alpha = .88f), fontSize = 11.sp)
+                Text(dateFormat.format(occasion.second) + " م", color = cream, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+            }
+            Spacer(Modifier.height(11.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("متبقي", color = cream.copy(alpha = .88f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(buildString {
+                    if (occasionMonths > 0) append("$occasionMonths شهر")
+                    if (occasionDays > 0) { if (isNotEmpty()) append(" و "); append("$occasionDays يوم") }
+                    if (occasionHours > 0 || isEmpty()) { if (isNotEmpty()) append(" و "); append("$occasionHours ساعة") }
+                }, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+            }
+            Spacer(Modifier.height(13.dp))
+            Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
+                Box(Modifier.fillMaxWidth(occasionProgress).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("قد يختلف الموعد بحسب رؤية الهلال.", Modifier.fillMaxWidth(),
+                color = cream.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(10.dp))
     }
