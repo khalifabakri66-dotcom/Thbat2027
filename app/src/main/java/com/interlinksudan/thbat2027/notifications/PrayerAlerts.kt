@@ -116,6 +116,11 @@ object PrayerAlerts {
 
     private fun releasePersistedReadPermission(context: Context, uriString: String?) {
         if (uriString.isNullOrBlank()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // A single persisted grant may be referenced by both the audio and screen-media settings.
+        if (prefs.getString(KEY_ADHAN_AUDIO_URI, null) == uriString ||
+            prefs.getString(KEY_ADHAN_SCREEN_MEDIA_URI, null) == uriString
+        ) return
         runCatching {
             context.contentResolver.releasePersistableUriPermission(
                 Uri.parse(uriString), Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -352,7 +357,6 @@ class AdhanPlaybackService : Service() {
             .setOnlyAlertOnce(true)
             .build()
         startForeground(PrayerAlerts.PLAYBACK_ID, notification)
-        player?.release()
         player?.let { old ->
             runCatching { if (old.isPlaying) old.stop() }
             runCatching { old.release() }
