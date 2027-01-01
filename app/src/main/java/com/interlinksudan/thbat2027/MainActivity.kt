@@ -795,7 +795,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             when (cardKey) {
                 "prayer" -> {
         // Hero prayer panel: layered emerald, double frame and a drawn mihrab silhouette.
-        Box(Modifier.fillMaxWidth().clickable { onAdhanDetails() }.background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF0B392F), Color(0xFF06271F))), RoundedCornerShape(27.dp))
+        Box(Modifier.fillMaxWidth().clickable { onAdhanDetails() }.background(Brush.linearGradient(listOf(Color(0xFFFFF8E8), Color(0xFFF2E5C5), Color(0xFFE9DFC7))), RoundedCornerShape(27.dp))
             .drawBehind {
                 drawRoundRect(gold, style = Stroke(1.25.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx()))
                 drawRoundRect(gold.copy(alpha = .34f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
@@ -810,7 +810,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(dayName, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    Text(dayName, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                     Text(
                         DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
                             .withDecimalStyle(DecimalStyle.STANDARD).format(hijri) + " هـ",
@@ -837,7 +837,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         drawCircle(Color(0xFF124B3D), size.width * .13f, Offset(cx, size.height * .30f))
                     }
                     Spacer(Modifier.width(5.dp))
-                    Text(city.locationLabel, color = cream.copy(alpha = .9f), fontSize = 12.sp,
+                    Text(city.locationLabel, color = ink.copy(alpha = .88f), fontSize = 12.sp,
                         fontWeight = FontWeight.Medium, textAlign = TextAlign.Start)
                 }
                 Spacer(Modifier.height(9.dp))
@@ -850,7 +850,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                     Text(
                         "الصلاة القادمة",
-                        Modifier.background(Color(0xFF0B392F)).padding(horizontal = 9.dp),
+                        Modifier.background(Color(0xFFF2E5C5)).padding(horizontal = 9.dp),
                         color = gold,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -864,8 +864,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(schedule.next.name, color = cream, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                    Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .95f), fontSize = 18.sp,
+                    Text(schedule.next.name, color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    Text(PrayerCalculator.formatTime(schedule.next.time), color = ink.copy(alpha = .95f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
                 }
                 Spacer(Modifier.height(12.dp))
@@ -878,10 +878,10 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr)
                 )
                 Spacer(Modifier.height(3.dp))
-                Text("متبقي على الأذان", Modifier.fillMaxWidth(), color = cream.copy(alpha = .78f),
+                Text("متبقي على الأذان", Modifier.fillMaxWidth(), color = ink.copy(alpha = .78f),
                     fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(9.dp))
-                Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
+                Box(Modifier.fillMaxWidth().height(6.dp).background(ink.copy(alpha = .14f), RoundedCornerShape(50))) {
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
                 }
             }
@@ -893,7 +893,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     Column(
                         Modifier.fillMaxWidth()
                             .background(
-                                Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))),
+                                Brush.verticalGradient(listOf(Color(0xFF14513F), Color(0xFF092E25))),
                                 RoundedCornerShape(20.dp)
                             )
                             .drawBehind {
@@ -906,7 +906,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             .padding(horizontal = 11.dp, vertical = 12.dp)
                     ) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("مواقيت الصلاة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("مواقيت الصلاة", color = cream, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
                             Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
                         }
@@ -924,9 +924,9 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                             .height(70.dp)
                                             .background(
                                                 when {
-                                                    isNextPrayer -> Color(0xFF174F40)
-                                                    isSunrise -> Color(0xFFECE3D0)
-                                                    else -> Color(0xFFE9DFC7).copy(alpha = .78f)
+                                                    isNextPrayer -> Color(0xFFFFF8E8)
+                                                    isSunrise -> Color(0xFF17483C)
+                                                    else -> Color(0xFF103D32)
                                                 },
                                                 RoundedCornerShape(12.dp)
                                             )
@@ -948,7 +948,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                     ) {
                                         Text(
                                             item.name,
-                                            color = if (isNextPrayer) Color(0xFFFFF8E8) else ink,
+                                            color = if (isNextPrayer) ink else cream,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
@@ -958,7 +958,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                         Text(
                                             PrayerCalculator.formatTime(item.time) +
                                                 if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
-                                            color = if (isNextPrayer) Color(0xFFF0D58B) else Color(0xFF805B19),
+                                            color = if (isNextPrayer) Color(0xFF805B19) else Color(0xFFD9B968),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
