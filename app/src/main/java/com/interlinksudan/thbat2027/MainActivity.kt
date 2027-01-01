@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -92,9 +93,9 @@ private fun ThbatApp() {
 
     MaterialTheme(
         colorScheme = if (dark) darkColorScheme(primary = Gold, background = Deep, surface = Emerald)
-        else lightColorScheme(primary = Emerald, background = Ivory, surface = Color.White),
-        typography = Typography(defaultFontFamily = Kufi)
+        else lightColorScheme(primary = Emerald, background = Ivory, surface = Color.White)
     ) {
+        ProvideTextStyle(value = TextStyle(fontFamily = Kufi)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(Modifier.fillMaxSize().background(background)) {
                 Row(
@@ -132,6 +133,7 @@ private fun ThbatApp() {
                     }
                 ) else HomeScreen(city, dark, foreground)
             }
+        }
         }
     }
 }
