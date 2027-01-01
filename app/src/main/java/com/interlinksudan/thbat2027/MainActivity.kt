@@ -256,6 +256,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     var birthdayDayMenu by remember { mutableStateOf(false) }
     var birthdayMonthMenu by remember { mutableStateOf(false) }
     var birthdayYearMenu by remember { mutableStateOf(false) }
+    var birthdayConfirmTarget by remember { mutableStateOf<String?>(null) }
     val validBirthday = LocalDate.of(birthdayYear, birthdayMonth, birthdayDay.coerceAtMost(birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))))
     val nextBirthday = remember(validBirthday, today) {
         val candidate = LocalDate.of(today.year, validBirthday.month,
@@ -520,6 +521,27 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         }
         Spacer(Modifier.height(10.dp))
 
+        birthdayConfirmTarget?.let { target ->
+            AlertDialog(
+                onDismissRequest = { birthdayConfirmTarget = null },
+                title = { Text("تأكيد التعديل") },
+                text = { Text("هل تريد تعديل $target؟") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        when (birthdayConfirmTarget) {
+                            "اليوم" -> birthdayDayMenu = true
+                            "الشهر" -> birthdayMonthMenu = true
+                            "السنة" -> birthdayYearMenu = true
+                        }
+                        birthdayConfirmTarget = null
+                    }) { Text("نعم") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { birthdayConfirmTarget = null }) { Text("لا") }
+                }
+            )
+        }
+
         // Birthday card with persisted Gregorian date selection and automatic Hijri conversion.
         Column(Modifier.fillMaxWidth()
             .background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
@@ -544,7 +566,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    OutlinedButton(onClick = { birthdayDayMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                    OutlinedButton(onClick = { birthdayConfirmTarget = "اليوم" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
                         Text("اليوم: $birthdayDay", color = cream, fontSize = 10.sp,
                             style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
                     }
@@ -557,7 +579,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    OutlinedButton(onClick = { birthdayMonthMenu = true }, modifier = Modifier.fillMaxWidth(),
+                    OutlinedButton(onClick = { birthdayConfirmTarget = "الشهر" }, modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 5.dp, vertical = 3.dp)) {
                         Text(birthdayMonth.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar")),
                             color = cream, fontSize = 10.sp, maxLines = 1)
@@ -575,7 +597,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 Box {
-                    OutlinedButton(onClick = { birthdayYearMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                    OutlinedButton(onClick = { birthdayConfirmTarget = "السنة" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
                         Text(birthdayYear.toString(), color = cream, fontSize = 10.sp,
                             style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
                     }
