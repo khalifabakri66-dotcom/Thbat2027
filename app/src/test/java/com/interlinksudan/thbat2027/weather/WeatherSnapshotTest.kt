@@ -31,7 +31,7 @@ class WeatherSnapshotTest {
 
     @Test
     fun modelsFromTheSameNationalCentreShareOneVote() {
-        assertEquals(12, GLOBAL_WEATHER_MODELS.size)
-        assertEquals(9, GLOBAL_WEATHER_MODELS.map { it.family }.distinct().size)
+        assertEquals(13, GLOBAL_WEATHER_MODELS.size)
+        assertEquals(10, GLOBAL_WEATHER_MODELS.map { it.family }.distinct().size)
     }
 }
