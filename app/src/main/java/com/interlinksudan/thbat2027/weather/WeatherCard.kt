@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -43,8 +46,24 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
     var snapshot by remember(city.latitude, city.longitude) { mutableStateOf<WeatherSnapshot?>(null) }
     var loading by remember(city.latitude, city.longitude) { mutableStateOf(true) }
     var failed by remember(city.latitude, city.longitude) { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var isForeground by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> isForeground = true
+                Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_PAUSE -> isForeground = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
-    LaunchedEffect(city.latitude, city.longitude) {
+    LaunchedEffect(city.latitude, city.longitude, isForeground) {
+        if (!isForeground) return@LaunchedEffect
         loading = true
         failed = false
         while (true) {
