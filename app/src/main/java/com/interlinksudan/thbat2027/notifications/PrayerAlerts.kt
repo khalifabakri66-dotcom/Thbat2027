@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -36,6 +37,7 @@ object PrayerAlerts {
     private const val KEY_LEGACY_ENABLED = "prayer_alerts_enabled"
     private const val KEY_STATUS_ENABLED = "status_notification_enabled"
     private const val KEY_ADHAN_ENABLED = "adhan_sound_enabled"
+    private const val KEY_ADHAN_AUDIO_URI = "adhan_audio_uri"
     private const val KEY_DEVICE_LOCATION = "device_location_enabled"
     private const val KEY_LATITUDE = "device_location_latitude"
     private const val KEY_LONGITUDE = "device_location_longitude"
@@ -102,6 +104,21 @@ object PrayerAlerts {
     fun setAdhanEnabled(context: Context, enabled: Boolean) {
         migrateLegacySettings(context)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ADHAN_ENABLED, enabled).apply()
+    }
+
+    fun adhanAudioUri(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ADHAN_AUDIO_URI, null)
+
+    fun setAdhanAudioUri(context: Context, uri: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ADHAN_AUDIO_URI, uri).apply()
+    }
+
+    fun clearAdhanAudioUri(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_ADHAN_AUDIO_URI).apply()
+    }
+
+    fun previewAdhan(context: Context) {
+        ContextCompat.startForegroundService(context, Intent(context, AdhanPlaybackService::class.java).setAction(AdhanPlaybackService.ACTION_PREVIEW))
     }
 
     // Configure each feature independently; neither switch controls the other.
@@ -251,6 +268,7 @@ class AdhanPlaybackService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.interlinksudan.thbat2027.STOP_ADHAN"
+        const val ACTION_PREVIEW = "com.interlinksudan.thbat2027.PREVIEW_ADHAN"
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -264,7 +282,8 @@ class AdhanPlaybackService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!PrayerAlerts.isAdhanEnabled(this)) {
+        val isPreview = intent?.action == ACTION_PREVIEW
+        if (!isPreview && !PrayerAlerts.isAdhanEnabled(this)) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -287,7 +306,11 @@ class AdhanPlaybackService : Service() {
             .build()
         startForeground(PrayerAlerts.PLAYBACK_ID, notification)
         player?.release()
-        player = MediaPlayer.create(this, R.raw.adhan)?.apply {
+        val customUri = PrayerAlerts.adhanAudioUri(this)?.let(Uri::parse)
+        player = runCatching {
+            (if (customUri != null) MediaPlayer.create(this, customUri) else null)
+                ?: MediaPlayer.create(this, R.raw.adhan)
+        }.getOrNull()?.apply {
             setOnCompletionListener { stopSelf() }
             setOnErrorListener { _, _, _ -> stopSelf(); true }
             start()
