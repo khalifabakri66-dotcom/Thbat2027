@@ -447,6 +447,11 @@ object PrayerAlerts {
         if (!isStatusEnabled(context)) return
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         createChannels(context)
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            notificationManager.getNotificationChannel(STATUS_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return
         val schedule = PrayerCalculator.calculate(city, context = context)
         val next = schedule.next
         val now = System.currentTimeMillis()
@@ -468,7 +473,7 @@ object PrayerAlerts {
 
         val temperatureText = WeatherRepository.cachedTemperatureC(context, city)
             ?.let { String.format(Locale.US, "%.0f°", it) } ?: "—"
-        fun statusViews(layoutId: Int): RemoteViews =
+        fun statusViews(layoutId: Int, expanded: Boolean): RemoteViews =
             RemoteViews(context.packageName, layoutId).apply {
                 setTextViewText(R.id.status_remaining_label, "متبقي")
                 setChronometer(
@@ -479,17 +484,20 @@ object PrayerAlerts {
                 )
                 setChronometerCountDown(R.id.status_countdown, true)
                 setProgressBar(R.id.status_progress, 100, progress, false)
-                setTextViewText(R.id.status_prayer, next.name)
+                setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
                 setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
-                setTextViewText(R.id.status_day, shariaDayName)
-                setTextViewText(R.id.status_hijri, shariaHijri)
-                setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
-                setTextViewText(R.id.status_temperature_value, temperatureText)
+                if (expanded) {
+                    setTextViewText(R.id.status_day, shariaDayName)
+                    setTextViewText(R.id.status_hijri, shariaHijri)
+                    setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
+                    setTextViewText(R.id.status_temperature_value, temperatureText)
+                }
             }
-        val compact = statusViews(compactStatusLayout(context))
-        val expanded = statusViews(expandedStatusLayout(context))
+        val compact = statusViews(compactStatusLayout(context), expanded = false)
+        val expanded = statusViews(expandedStatusLayout(context), expanded = true)
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(compact)
             .setCustomBigContentView(expanded)
             .setContentIntent(contentIntent)
