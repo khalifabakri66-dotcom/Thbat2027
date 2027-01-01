@@ -9,6 +9,7 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -148,7 +149,7 @@ private data class AirQualityResult(
 object WeatherRepository {
     suspend fun load(context: Context, city: City): WeatherSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
-        val cacheKey = "snapshot_v2_${city.latitude}_${city.longitude}"
+        val cacheKey = "snapshot_v2_${weatherCoordinate(city.latitude)}_${weatherCoordinate(city.longitude)}"
         val oldCache = prefs.getString(cacheKey, null)?.let(WeatherSnapshot::fromCacheJson)
         val now = System.currentTimeMillis()
         if (oldCache != null && now - oldCache.fetchedAtMillis < 30 * 60 * 1000L) return oldCache
@@ -223,8 +224,8 @@ object WeatherRepository {
         withContext(Dispatchers.IO) {
             runCatching {
                 val query = listOf(
-                    "latitude=${city.latitude}",
-                    "longitude=${city.longitude}",
+                    "latitude=${weatherCoordinate(city.latitude)}",
+                    "longitude=${weatherCoordinate(city.longitude)}",
                     "models=${source.id}",
                     "current=temperature_2m,apparent_temperature,weather_code",
                     "hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_gusts_10m",
@@ -266,7 +267,7 @@ object WeatherRepository {
     private suspend fun fetchAirQuality(city: City): AirQualityResult? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val query = "latitude=${city.latitude}&longitude=${city.longitude}" +
+                val query = "latitude=${weatherCoordinate(city.latitude)}&longitude=${weatherCoordinate(city.longitude)}" +
                     "&current=dust,pm10&hourly=dust,pm10&forecast_days=2" +
                     "&domains=cams_global&timezone=Africa%2FKhartoum"
                 val json = requestJson("https://air-quality-api.open-meteo.com/v1/air-quality?$query")
@@ -373,6 +374,9 @@ object WeatherRepository {
         LocalDateTime.parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
             .atZone(KHARTOUM_ZONE).toInstant().toEpochMilli()
     }.getOrNull()
+
+    private fun weatherCoordinate(value: Double): String =
+        String.format(Locale.US, "%.1f", value)
 
     private fun mode(values: List<Int>): Int? =
         values.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
