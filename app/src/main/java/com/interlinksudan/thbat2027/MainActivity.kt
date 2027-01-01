@@ -402,7 +402,24 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     )
                 }
                 Spacer(Modifier.height(5.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Canvas(Modifier.size(15.dp)) {
+                        val cx = size.width / 2f
+                        val pin = Path().apply {
+                            moveTo(cx, size.height * .96f)
+                            cubicTo(size.width * .42f, size.height * .72f, size.width * .12f, size.height * .43f, size.width * .12f, size.height * .30f)
+                            cubicTo(size.width * .12f, -size.height * .02f, size.width * .88f, -size.height * .02f, size.width * .88f, size.height * .30f)
+                            cubicTo(size.width * .88f, size.height * .43f, size.width * .58f, size.height * .72f, cx, size.height * .96f)
+                            close()
+                        }
+                        drawPath(pin, gold)
+                        drawCircle(Color(0xFF124B3D), size.width * .13f, Offset(cx, size.height * .30f))
+                    }
+                    Spacer(Modifier.width(5.dp))
                     Text(city.locationLabel, color = cream.copy(alpha = .9f), fontSize = 12.sp,
                         fontWeight = FontWeight.Medium, textAlign = TextAlign.Start)
                 }
@@ -616,8 +633,28 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     drawRoundRect(gold.copy(alpha = .85f), style = Stroke(.8.dp.toPx()),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
                 }.padding(horizontal = 10.dp, vertical = 12.dp)) {
-                Text("الجمعة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Canvas(Modifier.size(15.dp)) {
+                        val stroke = 1.5.dp.toPx()
+                        drawRoundRect(gold, topLeft = Offset(size.width * .12f, size.height * .16f),
+                            size = androidx.compose.ui.geometry.Size(size.width * .76f, size.height * .76f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                            style = Stroke(stroke))
+                        drawLine(gold, Offset(size.width * .30f, size.height * .08f),
+                            Offset(size.width * .30f, size.height * .30f), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(gold, Offset(size.width * .70f, size.height * .08f),
+                            Offset(size.width * .70f, size.height * .30f), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(gold, Offset(size.width * .14f, size.height * .40f),
+                            Offset(size.width * .86f, size.height * .40f), stroke)
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text("الجمعة القادمة", color = gold, fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                }
                 Spacer(Modifier.height(9.dp))
                 Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(fridayHijri) + " هـ", Modifier.fillMaxWidth(), color = gold,
                     fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
