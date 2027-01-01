@@ -150,7 +150,7 @@ private data class AirQualityResult(
 object WeatherRepository {
     suspend fun load(context: Context, city: City): WeatherSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
-        val cacheKey = "snapshot_v2_${weatherCoordinate(city.latitude)}_${weatherCoordinate(city.longitude)}"
+        val cacheKey = "snapshot_v3_${weatherCoordinate(city.latitude)}_${weatherCoordinate(city.longitude)}"
         val oldCache = prefs.getString(cacheKey, null)?.let(WeatherSnapshot::fromCacheJson)
         val now = System.currentTimeMillis()
         if (oldCache != null && now - oldCache.fetchedAtMillis < 30 * 60 * 1000L) return oldCache
