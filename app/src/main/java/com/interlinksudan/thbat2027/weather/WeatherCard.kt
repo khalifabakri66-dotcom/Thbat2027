@@ -175,12 +175,13 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 textAlign = TextAlign.Center
             )
             Text(
-                "المصادر: " + current.sourceNames.joinToString(" • "),
+                "النماذج: " + current.sourceNames.joinToString(" • ") + " • عبر Open-Meteo" +
+                    if (current.dustUgM3 != null || current.pm10UgM3 != null) " • الغبار: CAMS Global" else "",
                 Modifier.fillMaxWidth(),
                 color = foreground.copy(alpha = .58f),
                 fontSize = 8.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 3,
                 style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
             )
             if (current.dustUgM3 != null || current.pm10UgM3 != null) {
@@ -222,6 +223,15 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                     timeZone = TimeZone.getTimeZone("Africa/Khartoum")
                 }
             }
+            if (nowMillis - current.fetchedAtMillis > 30 * 60 * 1000L) {
+                Text(
+                    "تعذّر التحديث؛ المعروض آخر بيانات محفوظة",
+                    Modifier.fillMaxWidth(),
+                    color = Color(0xFFE7B86B),
+                    fontSize = 8.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
             Text(
                 "آخر تحديث ${updateFormat.format(Date(current.fetchedAtMillis))}",
                 Modifier.fillMaxWidth(),
@@ -249,7 +259,7 @@ private fun WeatherEventRow(
     val remaining = (event.startMillis - nowMillis).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining / 60_000L) % 60L
-    val progress = (1f - remaining.toFloat() / (12f * 60f * 60f * 1000f)).coerceIn(0f, 1f)
+    val progress = (1f - remaining.toFloat() / (24f * 60f * 60f * 1000f)).coerceIn(0f, 1f)
     val countdown = when {
         event.startMillis <= nowMillis -> "بدأت الآن"
         hours > 0 -> "بعد $hours س $minutes د"
