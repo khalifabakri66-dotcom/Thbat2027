@@ -37,11 +37,14 @@ import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
+import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -140,6 +143,12 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
         }
     }
     val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city) }
+    val today = LocalDate.now(Khartoum)
+    val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
+    val shariaDate = if (now >= maghribMillis) today.plusDays(1) else today
+    val shariaHijri = HijrahDate.from(shariaDate)
+    val arabicDateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
+    val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
     val remaining = (schedule.next.time.time - now).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining / 60_000L) % 60L
@@ -149,6 +158,20 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("اليوم الشرعي", color = Gold, fontSize = 11.sp)
+                Text(shariaDayName, color = foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("التاريخ الهجري", color = Gold, fontSize = 11.sp)
+                Text(arabicDateFormat.format(shariaHijri) + " هـ", color = foreground, fontSize = 14.sp)
+            }
+        }
         Box(
             Modifier.fillMaxWidth()
                 .background(Brush.linearGradient(listOf(Emerald, Deep)), RoundedCornerShape(26.dp))
@@ -202,15 +225,12 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
         }
 
         SectionCard("المناسبة الإسلامية القادمة", dark) {
-            val today = LocalDate.now(Khartoum)
             val occasion = remember(today) { nextIslamicOccasion(today) }
+            val occasionHijri = HijrahDate.from(occasion.second)
             Text(occasion.first, color = foreground, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Text(
-                "التاريخ: ${occasion.second.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US))}",
-                color = Gold, fontSize = 14.sp,
-                style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
-            )
+            Text("الميلادي: " + arabicDateFormat.format(occasion.second), color = Gold, fontSize = 14.sp)
+            Text("الهجري: " + arabicDateFormat.format(occasionHijri) + " هـ", color = foreground, fontSize = 14.sp)
             Text("متبقي ${ChronoUnit.DAYS.between(today, occasion.second)} يوم", color = foreground, fontSize = 14.sp)
             Spacer(Modifier.height(6.dp))
             Text("الموعد تقديري وقد يختلف بحسب رؤية الهلال.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
