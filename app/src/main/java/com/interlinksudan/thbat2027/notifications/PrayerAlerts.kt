@@ -243,7 +243,7 @@ object PrayerAlerts {
             // Keep the next-prayer alarm for enabled prayer features, even when adhan audio is off.
             scheduleNext(context, city)
         } else {
-            alarms.cancel(nextPendingIntent(context))
+            alarms.cancel(nextPendingIntent(context, "CANCEL"))
         }
         if (!isAdhanEnabled(context)) {
             context.stopService(Intent(context, AdhanPlaybackService::class.java))
@@ -383,7 +383,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             PrayerAlerts.showStatus(context, city)
         }
         // The same prayer-boundary alarm refreshes the status-only configuration too.
-        if (adhanEnabled || statusEnabled) {
+        if (adhanEnabled || statusEnabled || PrayerAlerts.isAnyPrayerScreenEnabled(context)) {
             PrayerAlerts.scheduleNext(context, city)
         }
     }
