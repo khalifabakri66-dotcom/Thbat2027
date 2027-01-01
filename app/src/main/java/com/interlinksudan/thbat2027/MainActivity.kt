@@ -5,7 +5,6 @@ import android.location.Address
 import android.location.Geocoder
 import android.media.MediaPlayer
 import android.app.AlarmManager
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -390,6 +389,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         preferences.edit().putString("birthday_date", selected.toString()).apply()
     }
     var selectedPrayerDate by remember(shariaDate) { mutableStateOf(shariaDate) }
+    var prayerTimePickerTarget by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerEdit by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val selectedDayMoments = remember(city, selectedPrayerDate, manualTimesRevision) {
@@ -722,18 +722,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                 .background(Color(0xFFE9DFC7).copy(alpha = .62f), RoundedCornerShape(9.dp))
                                 .clickable {
                                     if (item.prayer != Prayer.SUNRISE) {
-                                        val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(Khartoum))
-                                        calendar.time = item.time
-                                        TimePickerDialog(
-                                            context,
-                                            { _, hour, minute ->
-                                                pendingPrayerEdit = item
-                                                pendingPrayerTime = hour to minute
-                                            },
-                                            calendar.get(java.util.Calendar.HOUR_OF_DAY),
-                                            calendar.get(java.util.Calendar.MINUTE),
-                                            false
-                                        ).show()
+                                        prayerTimePickerTarget = item
                                     }
                                 }
                                 .padding(horizontal = 8.dp),
@@ -831,6 +820,34 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
             }
+        }
+
+        prayerTimePickerTarget?.let { prayerToPick ->
+            val initialCalendar = remember(prayerToPick) {
+                java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(Khartoum)).apply {
+                    time = prayerToPick.time
+                }
+            }
+            val timePickerState = rememberTimePickerState(
+                initialHour = initialCalendar.get(java.util.Calendar.HOUR_OF_DAY),
+                initialMinute = initialCalendar.get(java.util.Calendar.MINUTE),
+                is24Hour = false
+            )
+            AlertDialog(
+                onDismissRequest = { prayerTimePickerTarget = null },
+                title = { Text("اختيار وقت الصلاة") },
+                text = { TimePicker(state = timePickerState) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingPrayerEdit = prayerToPick
+                        pendingPrayerTime = timePickerState.hour to timePickerState.minute
+                        prayerTimePickerTarget = null
+                    }) { Text("متابعة") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { prayerTimePickerTarget = null }) { Text("إلغاء") }
+                }
+            )
         }
 
         if (pendingPrayerEdit != null && pendingPrayerTime != null) {
