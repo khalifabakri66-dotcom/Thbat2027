@@ -124,6 +124,12 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
     var showAdhanDetails by remember { mutableStateOf(adhanScreenRequest > 0) }
+    LaunchedEffect(showAdhanDetails) {
+        if (Build.VERSION.SDK_INT >= 27) {
+            (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
+            (context as? ComponentActivity)?.setTurnScreenOn(showAdhanDetails)
+        }
+    }
     LaunchedEffect(adhanScreenRequest) {
         if (adhanScreenRequest > 0) {
             showSettings = false
@@ -880,6 +886,35 @@ private fun SettingsScreen(
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    val prayerScreenOptions = listOf(
+        "FAJR" to "الفجر",
+        "DHUHR" to "الظهر",
+        "ASR" to "العصر",
+        "MAGHRIB" to "المغرب",
+        "ISHA" to "العشاء"
+    )
+    var prayerScreenEnabled by remember {
+        mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.isPrayerScreenEnabled(context, it.first) })
+    }
+    var pendingScreenPrayer by remember { mutableStateOf<String?>(null) }
+    var screenPermissionMessage by remember { mutableStateOf("") }
+    val screenNotificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val prayerName = pendingScreenPrayer
+        pendingScreenPrayer = null
+        if (granted && prayerName != null) {
+            prayerScreenEnabled = prayerScreenEnabled + (prayerName to true)
+            PrayerAlerts.setPrayerScreenEnabled(context, prayerName, true)
+            PrayerAlerts.configure(context, city)
+            screenPermissionMessage = "تم تفعيل تنبيه شاشة الأذان."
+        } else if (prayerName != null) {
+            screenPermissionMessage = "يلزم السماح بالإشعارات حتى يظهر تنبيه شاشة الأذان."
+        }
+    }
+    fun updatePrayerScreen(prayerName: String, enabled: Boolean) {
+        prayerScreenEnabled = prayerScreenEnabled + (prayerName to enabled)
+        PrayerAlerts.setPrayerScreenEnabled(context, prayerName, enabled)
+        PrayerAlerts.configure(context, city)
+    }
     var selectedAudioUri by remember { mutableStateOf(PrayerAlerts.adhanAudioUri(context)) }
     var audioMessage by remember { mutableStateOf("") }
     var selectedScreenMediaUri by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaUri(context)) }
@@ -1034,6 +1069,51 @@ private fun SettingsScreen(
                 }
                 Switch(checked = adhanEnabled, onCheckedChange = onAdhan)
             }
+            Spacer(Modifier.height(18.dp))
+            Text("عرض شاشة الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
+            Text(
+                "عند دخول وقت الصلاة يظهر تنبيه بارز فوق التطبيقات. وعند قفل الهاتف يحاول النظام فتح شاشة الأذان كاملة إذا كان إذن الشاشة الكاملة متاحاً.",
+                color = foreground.copy(alpha = .72f), fontSize = 12.sp
+            )
+            prayerScreenOptions.forEach { (prayerName, prayerLabel) ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(prayerLabel, color = foreground)
+                    Switch(
+                        checked = prayerScreenEnabled[prayerName] == true,
+                        onCheckedChange = { enabled ->
+                            if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                pendingScreenPrayer = prayerName
+                                screenNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                updatePrayerScreen(prayerName, enabled)
+                            }
+                        }
+                    )
+                }
+            }
+            if (screenPermissionMessage.isNotBlank()) {
+                Text(screenPermissionMessage, color = foreground.copy(alpha = .8f), fontSize = 11.sp)
+            }
+            if (Build.VERSION.SDK_INT >= 34) {
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                                .setData(Uri.parse("package:${context.packageName}"))
+                        )
+                    }.onFailure {
+                        screenPermissionMessage = "افتح إعدادات التطبيق ثم الوصول الخاص وفعّل الإشعارات بملء الشاشة إن كان الخيار متاحاً."
+                    }
+                }) {
+                    Text("إعداد إذن شاشة القفل", color = Gold)
+                }
+            }
             Spacer(Modifier.height(12.dp))
             Text("ملف صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
             Text(if (selectedAudioUri == null) "الصوت الافتراضي مفعّل حالياً." else "تم اختيار ملف صوت مخصص.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
@@ -1055,8 +1135,8 @@ private fun SettingsScreen(
             Text("محتوى شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
             Text(
                 when (selectedScreenMediaType) {
-                    "image" -> "ستظهر الصورة عند فتح شاشة الأذان من إشعار الأذان."
-                    "video" -> "سيعمل الفيديو بصمت عند فتح شاشة الأذان من إشعار الأذان حتى لا يتداخل مع صوت الأذان."
+                    "image" -> "ستظهر الصورة عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار."
+                    "video" -> "سيعمل الفيديو بصمت عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار حتى لا يتداخل مع صوت الأذان."
                     else -> "يمكنك اختيار صورة أو فيديو ليظهر في شاشة الأذان."
                 },
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
