@@ -83,7 +83,6 @@ import com.interlinksudan.thbat2027.ui.theme.*
 import com.interlinksudan.thbat2027.ui.components.HomeSectionIcon
 import com.interlinksudan.thbat2027.ui.components.SectionCard
 import com.interlinksudan.thbat2027.ui.components.MoonPhaseCard
-import com.interlinksudan.thbat2027.HomeScreen
 import com.interlinksudan.thbat2027.domain.islamic.nextIslamicOccasion
 import com.interlinksudan.thbat2027.ui.screens.zakat.ZakatCalculatorScreen
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsScreen
