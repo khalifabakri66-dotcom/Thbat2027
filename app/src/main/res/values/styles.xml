@@ -4,7 +4,6 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#092D27</item>
         <item name="android:navigationBarColor">#092D27</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
     <style name="Theme.Thbat.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#072720</item>
