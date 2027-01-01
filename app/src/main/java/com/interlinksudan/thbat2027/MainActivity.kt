@@ -85,6 +85,7 @@ import java.time.format.DecimalStyle
 import java.time.format.TextStyle as DateTextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.cos
 
 private val Emerald = Color(0xFF0B3B32)
 private val Deep = Color(0xFF072720)
