@@ -146,13 +146,12 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     }
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
     var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
-    var adhanEnabled by remember { mutableStateOf(PrayerAlerts.isAdhanEnabled(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         statusNotificationsEnabled = granted
         PrayerAlerts.setStatusEnabled(context, granted)
         PrayerAlerts.configure(context, city)
     }
-    LaunchedEffect(city, statusNotificationsEnabled, adhanEnabled) {
+    LaunchedEffect(city, statusNotificationsEnabled) {
         PrayerAlerts.configure(context, city)
     }
     val background = if (dark) Deep else Ivory
@@ -192,7 +191,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                     onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
                     foreground = foreground,
                     statusNotificationsEnabled = statusNotificationsEnabled,
-                    adhanEnabled = adhanEnabled,
                     onStatusNotifications = { enabled ->
                         if (enabled && Build.VERSION.SDK_INT >= 33 &&
                             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -203,11 +201,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                             PrayerAlerts.setStatusEnabled(context, enabled)
                             PrayerAlerts.configure(context, city)
                         }
-                    },
-                    onAdhan = { enabled ->
-                        adhanEnabled = enabled
-                        PrayerAlerts.setAdhanEnabled(context, enabled)
-                        PrayerAlerts.configure(context, city)
                     }
                 ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
                 else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
@@ -888,9 +881,7 @@ private fun SettingsScreen(
     onDark: (Boolean) -> Unit,
     foreground: Color,
     statusNotificationsEnabled: Boolean,
-    adhanEnabled: Boolean,
-    onStatusNotifications: (Boolean) -> Unit,
-    onAdhan: (Boolean) -> Unit
+    onStatusNotifications: (Boolean) -> Unit
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
@@ -901,27 +892,34 @@ private fun SettingsScreen(
         "MAGHRIB" to "المغرب",
         "ISHA" to "العشاء"
     )
-    var prayerScreenEnabled by remember {
-        mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.isPrayerFeatureEnabled(context, it.first) })
+    val availablePrayerModes = listOf(
+        PrayerAlerts.PrayerAlertMode.FULL to "كامل",
+        PrayerAlerts.PrayerAlertMode.SOUND to "صوت فقط",
+        PrayerAlerts.PrayerAlertMode.SCREEN to "شاشة فقط",
+        PrayerAlerts.PrayerAlertMode.OFF to "إيقاف"
+    )
+    var prayerModes by remember {
+        mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.prayerAlertMode(context, it.first) })
     }
-    var pendingScreenPrayer by remember { mutableStateOf<String?>(null) }
+    var expandedPrayerMode by remember { mutableStateOf<String?>(null) }
+    var pendingPrayerSelection by remember { mutableStateOf<Pair<String, PrayerAlerts.PrayerAlertMode>?>(null) }
     var screenPermissionMessage by remember { mutableStateOf("") }
-    val screenNotificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val prayerName = pendingScreenPrayer
-        pendingScreenPrayer = null
-        if (granted && prayerName != null) {
-            prayerScreenEnabled = prayerScreenEnabled + (prayerName to true)
-            PrayerAlerts.setPrayerScreenEnabled(context, prayerName, true)
-            PrayerAlerts.configure(context, city)
-            screenPermissionMessage = "تم تفعيل تنبيه شاشة الأذان."
-        } else if (prayerName != null) {
-            screenPermissionMessage = "يلزم السماح بالإشعارات حتى يظهر تنبيه شاشة الأذان."
-        }
-    }
-    fun updatePrayerScreen(prayerName: String, enabled: Boolean) {
-        prayerScreenEnabled = prayerScreenEnabled + (prayerName to enabled)
-        PrayerAlerts.setPrayerScreenEnabled(context, prayerName, enabled)
+
+    fun updatePrayerMode(prayerName: String, mode: PrayerAlerts.PrayerAlertMode) {
+        prayerModes = prayerModes + (prayerName to mode)
+        PrayerAlerts.setPrayerAlertMode(context, prayerName, mode)
         PrayerAlerts.configure(context, city)
+    }
+
+    val screenNotificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingPrayerSelection
+        pendingPrayerSelection = null
+        if (granted && pending != null) {
+            updatePrayerMode(pending.first, pending.second)
+            screenPermissionMessage = "تم حفظ وضع تنبيه الأذان."
+        } else if (pending != null) {
+            screenPermissionMessage = "يلزم السماح بالإشعارات لتفعيل تنبيه الأذان."
+        }
     }
     var selectedAudioUri by remember { mutableStateOf(PrayerAlerts.adhanAudioUri(context)) }
     var audioMessage by remember { mutableStateOf("") }
@@ -1071,9 +1069,9 @@ private fun SettingsScreen(
             }
             Spacer(Modifier.height(12.dp))
             Spacer(Modifier.height(18.dp))
-            Text("الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
+            Text("تنبيه الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
             Text(
-                "كل مفتاح يشغّل صوت الأذان ويعرض شاشة الأذان للصلاة المحددة فقط. وعند قفل الهاتف يحاول النظام فتح الشاشة كاملة إذا كان إذن الشاشة الكاملة متاحاً.",
+                "اختر لكل صلاة تشغيل الصوت والشاشة معاً، أو الصوت وحده، أو الشاشة وحدها، أو إيقاف التنبيه.",
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
             )
             prayerScreenOptions.forEach { (prayerName, prayerLabel) ->
@@ -1083,19 +1081,36 @@ private fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(prayerLabel, color = foreground)
-                    Switch(
-                        checked = prayerScreenEnabled[prayerName] == true,
-                        onCheckedChange = { enabled ->
-                            if (enabled && Build.VERSION.SDK_INT >= 33 &&
-                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                pendingScreenPrayer = prayerName
-                                screenNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                updatePrayerScreen(prayerName, enabled)
+                    Box {
+                        OutlinedButton(onClick = { expandedPrayerMode = prayerName }) {
+                            Text(
+                                availablePrayerModes.first { it.first == (prayerModes[prayerName] ?: PrayerAlerts.PrayerAlertMode.OFF) }.second,
+                                color = Gold
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = expandedPrayerMode == prayerName,
+                            onDismissRequest = { expandedPrayerMode = null }
+                        ) {
+                            availablePrayerModes.forEach { (mode, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        expandedPrayerMode = null
+                                        if (mode != PrayerAlerts.PrayerAlertMode.OFF &&
+                                            Build.VERSION.SDK_INT >= 33 &&
+                                            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            pendingPrayerSelection = prayerName to mode
+                                            screenNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            updatePrayerMode(prayerName, mode)
+                                        }
+                                    }
+                                )
                             }
                         }
-                    )
+                    }
                 }
             }
             if (screenPermissionMessage.isNotBlank()) {
