@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.settings.SettingsRepository
+import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
 import com.interlinksudan.thbat2027.data.settings.SettingsSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.update
  * لا يحتوي على Activity أو عناصر Compose.
  */
 class SettingsViewModel(
-    private val repository: SettingsRepository
+    private val repository: SettingsDataSource
 ) : ViewModel() {
     private val _state = MutableStateFlow(repository.load())
     val state: StateFlow<SettingsSnapshot> = _state.asStateFlow()
