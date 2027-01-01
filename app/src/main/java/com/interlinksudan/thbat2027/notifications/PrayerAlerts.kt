@@ -329,7 +329,15 @@ object PrayerAlerts {
     }
 
     fun scheduleNext(context: Context, city: City) {
-        val next = PrayerCalculator.calculate(city).next
+        val now = Date()
+        val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
+        val candidates = PrayerCalculator.calculateForDate(city, today) +
+            PrayerCalculator.calculateForDate(city, today.plusDays(1))
+        val scheduleEveryPrayer = isAdhanEnabled(context) || isStatusEnabled(context)
+        val next = candidates.firstOrNull { moment ->
+            moment.prayer != Prayer.SUNRISE && moment.time.after(now) &&
+                (scheduleEveryPrayer || isPrayerScreenEnabled(context, moment.prayer.name))
+        } ?: return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = next.time.time.coerceAtLeast(System.currentTimeMillis() + 1000)
         if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
