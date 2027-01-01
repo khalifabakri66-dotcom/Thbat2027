@@ -223,7 +223,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val weekFriday = remember(today) { today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
     var selectedPrayerDate by remember(today) { mutableStateOf(today) }
     val selectedDayMoments = remember(city, selectedPrayerDate) {
-        PrayerCalculator.calculate(city, selectedPrayerDate).moments
+        PrayerCalculator.calculateForDate(city, selectedPrayerDate)
     }
 
     Column(
@@ -330,7 +330,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             Modifier.fillMaxWidth()
                                 .background(if (isSelected) Color(0xFF174F40) else Color(0xFFE9DFC7), RoundedCornerShape(9.dp))
                                 .clickable { selectedPrayerDate = date }
-                                .padding(horizontal = 7.dp, vertical = 8.dp),
+                                .height(37.dp)
+                                .padding(horizontal = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
