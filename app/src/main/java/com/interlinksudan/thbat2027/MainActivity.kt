@@ -293,13 +293,16 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         ) {
         ProvideTextStyle(value = TextStyle(fontFamily = selectedFont)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Column(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing)) {
-                Box(
+            Column(
+                Modifier.fillMaxSize().background(background)
+                    .then(if (showAdhanDetails) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+            ) {
+                if (!showAdhanDetails) Box(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        when { showSettings -> "الإعدادات"; showAdhanDetails -> "الأذان"; else -> "ثبات" },
+                        if (showSettings) "الإعدادات" else "ثبات",
                         color = foreground, fontSize = 25.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
@@ -1033,6 +1036,15 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: (
     val lifecycleOwner = LocalLifecycleOwner.current
     var videoView by remember(screenMediaUri) { mutableStateOf<VideoView?>(null) }
     var videoPrepared by remember(screenMediaUri) { mutableStateOf(false) }
+    var animationTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(screenMediaUri) {
+        if (screenMediaUri == null || screenMediaType != "video") {
+            while (true) {
+                animationTick++
+                delay(80)
+            }
+        }
+    }
 
     DisposableEffect(lifecycleOwner, screenMediaUri) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1084,12 +1096,17 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: (
                 val w = size.width
                 val h = size.height
                 val horizon = h * .72f
+                val pulse = (animationTick % 24) / 24f
+                drawCircle(Color(0xFFD9B968).copy(alpha = .12f), w * (.105f + pulse * .008f), Offset(w * .78f, h * .2f))
                 drawCircle(Color(0xFFD9B968).copy(alpha = .9f), w * .075f, Offset(w * .78f, h * .2f))
                 for (i in 0..34) {
                     val x = (i * 83f) % w
                     val y = (i * 137f) % (h * .58f)
-                    drawCircle(Color(0xFFFFF4D6).copy(alpha = .55f), 1.5.dp.toPx(), Offset(x, y))
+                    val twinkle = .28f + ((animationTick + i * 3) % 12) / 18f
+                    drawCircle(Color(0xFFFFF4D6).copy(alpha = twinkle), 1.5.dp.toPx(), Offset(x, y))
                 }
+                val driftingLightX = ((animationTick % 500) / 500f) * w
+                drawCircle(Color(0xFFFFE7A8).copy(alpha = .8f), 2.dp.toPx(), Offset(driftingLightX, h * .3f))
                 val skyline = Path().apply {
                     moveTo(0f, horizon)
                     lineTo(w * .12f, horizon)
