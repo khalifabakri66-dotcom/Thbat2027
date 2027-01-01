@@ -24,15 +24,7 @@ jobs:
           curl -fL --retry 3 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg' -o app/src/main/res/raw/adhan.ogg
           echo 'a1fa4fd942401922c5c3301816384aae86956522  app/src/main/res/raw/adhan.ogg' | sha1sum -c -
           curl -fL --retry 3 'https://github.com/notofonts/arabic/releases/download/NotoKufiArabic-v2.109/NotoKufiArabic-v2.109.zip' -o /tmp/noto-kufi.zip
-          FONT_PATH="$(unzip -Z1 /tmp/noto-kufi.zip | grep -E 'NotoKufiArabic/googlefonts/variable/NotoKufiArabic\\[wght\\]\\.ttf      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Thbat2027-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
- | head -n 1)"
+          FONT_PATH="$(unzip -Z1 /tmp/noto-kufi.zip | grep 'NotoKufiArabic/googlefonts/variable/NotoKufiArabic' | head -n 1)"
           test -n "$FONT_PATH"
           unzip -p /tmp/noto-kufi.zip "$FONT_PATH" > app/src/main/res/font/noto_kufi_arabic.ttf
       - name: Build debug APK
