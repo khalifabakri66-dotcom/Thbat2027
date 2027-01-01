@@ -1600,24 +1600,6 @@ private fun MoonPhaseCard(
         }
     }
 }
-private fun nextIslamicOccasion(today: LocalDate): Pair<String, LocalDate> {
-    val hijriYear = HijrahDate.from(today).get(java.time.temporal.ChronoField.YEAR)
-    val occasions = listOf(
-        Triple(1, 1, "رأس السنة الهجرية"),
-        Triple(3, 12, "المولد النبوي الشريف"),
-        Triple(9, 1, "بداية شهر رمضان"),
-        Triple(10, 1, "عيد الفطر المبارك"),
-        Triple(12, 9, "يوم عرفة"),
-        Triple(12, 10, "عيد الأضحى المبارك")
-    )
-    return (hijriYear..hijriYear + 1).flatMap { year ->
-        occasions.map { (month, day, name) ->
-            Triple(name, LocalDate.from(HijrahDate.of(year, month, day)), year)
-        }
-    }.filter { !it.second.isBefore(today) }
-        .minByOrNull { it.second }!!
-        .let { it.first to it.second }
-}
 
 @Composable
 private fun SectionCard(title: String, dark: Boolean, content: @Composable ColumnScope.() -> Unit) {
