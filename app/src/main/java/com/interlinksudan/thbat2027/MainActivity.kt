@@ -890,14 +890,49 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
             Spacer(Modifier.height(8.dp))
             Text("الموقع: ${city.locationLabel}", color = cream.copy(alpha = .9f), fontSize = 12.sp)
         }
-        SectionCard("جدول مواقيت اليوم", dark) {
-            schedule.moments.forEachIndexed { index, item ->
-                val isNext = item.prayer == schedule.next.prayer
-                Row(Modifier.fillMaxWidth().background(if (isNext) gold.copy(alpha = if (dark) .2f else .24f) else Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, color = if (isNext && !dark) ink else foreground, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium, fontSize = 13.sp)
-                    Text(PrayerCalculator.formatTime(item.time), color = if (isNext && !dark) ink else foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+        SectionCard("مواعيد الصلاة", dark) {
+            schedule.moments.chunked(3).forEach { prayerRow ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    prayerRow.forEach { item ->
+                        val isNext = item.prayer == schedule.next.prayer
+                        val tileBackground = if (isNext) {
+                            gold.copy(alpha = if (dark) .22f else .30f)
+                        } else {
+                            if (dark) Color(0xFF0B382E) else Color(0xFFE9E1D0)
+                        }
+                        Column(
+                            Modifier.weight(1f)
+                                .background(tileBackground, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 4.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                item.name,
+                                color = if (isNext && !dark) ink else foreground,
+                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                PrayerCalculator.formatTime(item.time),
+                                color = if (isNext && !dark) ink else foreground,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                            )
+                        }
+                    }
+                    repeat(3 - prayerRow.size) { Spacer(Modifier.weight(1f)) }
                 }
-                if (index != schedule.moments.lastIndex) HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .5.dp)
+                if (prayerRow !== schedule.moments.chunked(3).lastOrNull()) {
+                    Spacer(Modifier.height(8.dp))
+                }
             }
         }
         SectionCard("حالة التنبيهات", dark) {
