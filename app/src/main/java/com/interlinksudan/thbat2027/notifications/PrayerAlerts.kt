@@ -36,14 +36,17 @@ import java.util.Date
 
 object PrayerAlerts {
     enum class PrayerAlertMode {
-        OFF, SOUND, SCREEN, FULL;
+        OFF, SOUND, VIDEO, SCREEN, FULL;
 
         val hasSound: Boolean get() = this == SOUND || this == FULL
-        val hasScreen: Boolean get() = this == SCREEN || this == FULL
+        val hasScreen: Boolean get() = this == VIDEO || this == SCREEN || this == FULL
 
         companion object {
-            fun fromStoredValue(value: String?): PrayerAlertMode =
-                values().firstOrNull { it.name == value } ?: OFF
+            fun fromStoredValue(value: String?): PrayerAlertMode = when (value) {
+                "SOUND" -> SOUND
+                "VIDEO", "SCREEN", "FULL" -> VIDEO
+                else -> OFF
+            }
         }
     }
 
@@ -223,10 +226,17 @@ object PrayerAlerts {
     }
 
     fun isPrayerScreenEnabled(context: Context, prayerName: String): Boolean =
-        prayerAlertMode(context, prayerName).hasScreen
+        prayerAlertMode(context, prayerName) == PrayerAlertMode.VIDEO
+
+    fun isPrayerVideoEnabled(context: Context, prayerName: String): Boolean =
+        prayerAlertMode(context, prayerName) == PrayerAlertMode.VIDEO
+
+    fun shouldPlayDefaultVideoAudio(context: Context, prayerName: String?): Boolean =
+        prayerName != null && isPrayerVideoEnabled(context, prayerName) &&
+            adhanScreenMediaUri(context).isNullOrBlank()
 
     fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
-        prayerAlertMode(context, prayerName).hasSound
+        prayerAlertMode(context, prayerName) == PrayerAlertMode.SOUND
 
     fun isPrayerFeatureEnabled(context: Context, prayerName: String): Boolean =
         prayerAlertMode(context, prayerName) != PrayerAlertMode.OFF
@@ -250,9 +260,8 @@ object PrayerAlerts {
             val screen = prefs.getBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, false)
             val sound = prefs.getBoolean(KEY_PRAYER_ADHAN_PREFIX + prayerName, false) || globalSoundWasEnabled
             val mode = when {
-                screen && sound -> PrayerAlertMode.FULL
+                screen -> PrayerAlertMode.VIDEO
                 sound -> PrayerAlertMode.SOUND
-                screen -> PrayerAlertMode.SCREEN
                 else -> PrayerAlertMode.OFF
             }
             edit.putString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, mode.name)
@@ -388,6 +397,10 @@ object PrayerAlerts {
 
     fun previewAdhan(context: Context) {
         ContextCompat.startForegroundService(context, Intent(context, AdhanPlaybackService::class.java).setAction(AdhanPlaybackService.ACTION_PREVIEW))
+    }
+
+    fun stopAdhan(context: Context) {
+        context.startService(Intent(context, AdhanPlaybackService::class.java).setAction(AdhanPlaybackService.ACTION_STOP))
     }
 
     // Configure each feature independently; neither switch controls the other.
@@ -568,7 +581,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
         }
         val shouldPlayAdhan = adhanEnabled ||
-            (prayerName != null && PrayerAlerts.isPrayerAdhanEnabled(context, prayerName))
+            (prayerName != null && PrayerAlerts.isPrayerAdhanEnabled(context, prayerName)) ||
+            PrayerAlerts.shouldPlayDefaultVideoAudio(context, prayerName)
         if (shouldPlayAdhan) {
             val alarmManager = context.getSystemService(AlarmManager::class.java)
             val exactAlarmAllowed = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
@@ -638,7 +652,9 @@ class AdhanPlaybackService : Service() {
         val isPreview = intent?.action == ACTION_PREVIEW
         val prayerName = intent?.getStringExtra(PrayerAlerts.EXTRA_PRAYER_NAME)
         if (!isPreview && !PrayerAlerts.isAdhanEnabled(this) &&
-            (prayerName == null || !PrayerAlerts.isPrayerAdhanEnabled(this, prayerName))
+            (prayerName == null ||
+                (!PrayerAlerts.isPrayerAdhanEnabled(this, prayerName) &&
+                    !PrayerAlerts.shouldPlayDefaultVideoAudio(this, prayerName)))
         ) {
             stopSelf(startId)
             return START_NOT_STICKY
