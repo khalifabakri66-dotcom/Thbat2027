@@ -550,9 +550,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val adhanEnabled = PrayerAlerts.isAdhanEnabled(context)
         val statusEnabled = PrayerAlerts.isStatusEnabled(context)
         val prayerName = intent?.getStringExtra(PrayerAlerts.EXTRA_PRAYER_NAME)
+        val prayerLabel = prayerName?.let { name ->
+            PrayerCalculator.calculate(city, context = context).moments
+                .firstOrNull { it.prayer.name == name }?.name ?: name
+        } ?: "الصلاة"
         if (prayerName != null) {
-            val prayerLabel = PrayerCalculator.calculate(city, context = context).moments
-                .firstOrNull { it.prayer.name == prayerName }?.name ?: prayerName
             PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
         }
         val shouldPlayAdhan = adhanEnabled ||
