@@ -18,7 +18,6 @@ import com.interlinksudan.thbat2027.data.City
 import kotlin.math.abs
 
 private const val WEATHER_PREFS = "thbat_weather_cache"
-private const val WEATHER_CACHE_KEY = "snapshot_v1"
 private val KHARTOUM_ZONE: ZoneId = ZoneId.of("Africa/Khartoum")
 
 /**
@@ -147,7 +146,8 @@ private data class AirQualityResult(
 object WeatherRepository {
     suspend fun load(context: Context, city: City): WeatherSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
-        val oldCache = prefs.getString(WEATHER_CACHE_KEY, null)?.let(WeatherSnapshot::fromCacheJson)
+        val cacheKey = "snapshot_v1_${city.latitude}_${city.longitude}"
+        val oldCache = prefs.getString(cacheKey, null)?.let(WeatherSnapshot::fromCacheJson)
         val now = System.currentTimeMillis()
         if (oldCache != null && now - oldCache.fetchedAtMillis < 30 * 60 * 1000L) return oldCache
 
@@ -213,7 +213,7 @@ object WeatherRepository {
             dustUgM3 = air?.currentDust,
             pm10UgM3 = air?.currentPm10
         )
-        prefs.edit().putString(WEATHER_CACHE_KEY, snapshot.toCacheJson()).apply()
+        prefs.edit().putString(cacheKey, snapshot.toCacheJson()).apply()
         return snapshot
     }
 
@@ -296,11 +296,11 @@ object WeatherRepository {
         val future = hours.filter { it.timeMillis >= now && it.timeMillis <= now + 24 * 60 * 60 * 1000L }
         if (future.isEmpty()) return emptyList()
         val definitions = listOf(
-            Triple("thunder", "عواصف رعدية", "⛈️"),
-            Triple("rain", "أمطار متوقعة", "🌧️"),
-            Triple("dust", "غبار أو أتربة", "🌫️"),
-            Triple("fog", "ضباب", "🌁"),
-            Triple("wind", "رياح نشطة", "💨")
+            Triple("thunder", "عواصف رعدية", "ϟ"),
+            Triple("rain", "أمطار متوقعة", "☂"),
+            Triple("dust", "غبار أو أتربة", "≋"),
+            Triple("fog", "ضباب", "≋"),
+            Triple("wind", "رياح نشطة", "↝")
         )
         return definitions.mapNotNull { (key, title, icon) ->
             val firstIndex = future.indexOfFirst { hour ->
