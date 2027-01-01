@@ -357,7 +357,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                                 PrayerAlerts.configure(context, city)
                             }
                         }
-                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground) {
+                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
                         PrayerAlerts.stopAdhan(context)
                         showAdhanDetails = false
                     }
@@ -1045,7 +1045,13 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 }
 
 @Composable
-private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: () -> Unit) {
+private fun AdhanScreen(
+    city: City,
+    dark: Boolean,
+    foreground: Color,
+    playAudioOnVideoFailure: Boolean,
+    onClose: () -> Unit
+) {
     val context = LocalContext.current
     BackHandler(enabled = true) { onClose() }
     val screenMediaUri = remember(context) { PrayerAlerts.adhanScreenMediaUri(context) }?.let(Uri::parse)
@@ -1102,6 +1108,10 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: (
                         setOnErrorListener { _, _, _ ->
                             videoPrepared = false
                             videoFailed = true
+                            // A missing or revoked media URI must not leave a video-mode
+                            // prayer alert completely silent. The settings preview remains
+                            // silent; only a live prayer alert falls back to the adhan audio.
+                            if (playAudioOnVideoFailure) PrayerAlerts.previewAdhan(context)
                             true
                         }
                     }
@@ -1854,7 +1864,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     color = if (dark) Deep else Color(0xFFF0E7D3)
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        AdhanScreen(city, dark, foreground) { showMediaPreview = false }
+                        AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = false) { showMediaPreview = false }
                     }
                 }
             }
