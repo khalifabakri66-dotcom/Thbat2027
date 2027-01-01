@@ -19,7 +19,6 @@
             android:layout_alignParentStart="true"
             android:layout_toStartOf="@id/status_prayer_time"
             android:fontFamily="@font/noto_kufi_arabic"
-            android:textAppearance="@style/TextAppearance.Compat.Notification"
             android:textStyle="bold"
             android:textSize="24sp"
             android:maxLines="1" />
@@ -29,7 +28,6 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:fontFamily="sans"
-            android:textAppearance="@style/TextAppearance.Compat.Notification"
             android:textStyle="bold"
             android:textSize="24sp"
             android:textLocale="en"
@@ -57,7 +55,6 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:fontFamily="@font/noto_kufi_arabic"
-            android:textAppearance="@style/TextAppearance.Compat.Notification"
             android:textStyle="bold"
             android:textSize="24sp"
             android:maxLines="1" />
@@ -67,7 +64,6 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:fontFamily="sans"
-            android:textAppearance="@style/TextAppearance.Compat.Notification"
             android:textStyle="bold"
             android:textSize="24sp"
             android:textLocale="en"
