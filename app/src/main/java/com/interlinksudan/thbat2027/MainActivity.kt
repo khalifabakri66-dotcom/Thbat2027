@@ -762,7 +762,6 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
     val gold = Color(0xFFD9B968)
     val cream = Color(0xFFFFF8E8)
     val ink = Color(0xFF123B30)
-    val context = LocalContext.current
     val screenMediaUri = remember(context) { PrayerAlerts.adhanScreenMediaUri(context) }?.let(Uri::parse)
     val screenMediaType = remember(context) { PrayerAlerts.adhanScreenMediaType(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
