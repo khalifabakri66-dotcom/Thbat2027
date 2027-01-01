@@ -515,12 +515,10 @@ object PrayerAlerts {
                 setProgressBar(R.id.status_progress, 100, progress, false)
                 setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
                 setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
-                if (expanded) {
-                    setTextViewText(R.id.status_day, shariaDayName)
-                    setTextViewText(R.id.status_hijri, shariaHijri)
-                    setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
-                    setTextViewText(R.id.status_temperature_value, temperatureText)
-                }
+                setTextViewText(R.id.status_day, shariaDayName)
+                setTextViewText(R.id.status_hijri, shariaHijri)
+                setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
+                setTextViewText(R.id.status_temperature_value, temperatureText)
             }
         val compact = statusViews(compactStatusLayout(context), expanded = false)
         val expanded = statusViews(expandedStatusLayout(context), expanded = true)
