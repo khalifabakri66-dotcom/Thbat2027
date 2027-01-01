@@ -111,7 +111,7 @@ object PrayerAlerts {
         val progress = if (previous == null || next.time.time <= previous.time) 0
             else (((now - previous.time).toDouble() / (next.time.time - previous.time).toDouble()) * 100).toInt().coerceIn(0, 100)
         val openApp = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
