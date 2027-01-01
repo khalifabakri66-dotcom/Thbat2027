@@ -3,6 +3,7 @@ package com.interlinksudan.thbat2027
 import android.Manifest
 import android.location.Address
 import android.location.Geocoder
+import android.media.MediaPlayer
 import android.app.AlarmManager
 import android.app.TimePickerDialog
 import android.content.Context
@@ -1262,19 +1263,58 @@ private fun SettingsScreen(
     }
     var selectedAudioUri by remember { mutableStateOf(PrayerAlerts.adhanAudioUri(context)) }
     var audioMessage by remember { mutableStateOf("") }
+    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    var audioDurationMs by remember { mutableIntStateOf(0) }
+    var audioPositionMs by remember { mutableIntStateOf(0) }
+    var audioIsPlaying by remember { mutableStateOf(false) }
+    DisposableEffect(context, selectedAudioUri) {
+        val created = runCatching {
+            if (selectedAudioUri != null) MediaPlayer.create(context, Uri.parse(selectedAudioUri))
+            else MediaPlayer.create(context, R.raw.adhan)
+        }.getOrNull()
+        if (created == null) {
+            audioPlayer = null
+            audioDurationMs = 0
+            audioPositionMs = 0
+            audioIsPlaying = false
+            audioMessage = "تعذّر تحميل ملف الصوت. تحقق من الملف أو استعد الصوت الافتراضي."
+        } else {
+            audioPlayer = created
+            audioDurationMs = created.duration.coerceAtLeast(0)
+            audioPositionMs = 0
+            audioIsPlaying = false
+            created.setOnCompletionListener {
+                audioIsPlaying = false
+                audioPositionMs = 0
+                runCatching { it.seekTo(0) }
+            }
+            created.setOnErrorListener { _, _, _ ->
+                audioIsPlaying = false
+                audioMessage = "تعذّر تشغيل ملف الصوت المحدد."
+                true
+            }
+            audioMessage = ""
+        }
+        onDispose {
+            if (audioPlayer === created) audioPlayer = null
+            runCatching { created?.stop() }
+            runCatching { created?.release() }
+        }
+    }
+    LaunchedEffect(audioPlayer, audioIsPlaying) {
+        while (audioIsPlaying && audioPlayer != null) {
+            audioPositionMs = runCatching { audioPlayer?.currentPosition ?: 0 }.getOrDefault(0)
+            delay(250)
+        }
+    }
+    fun audioTimeLabel(milliseconds: Int): String {
+        val seconds = (milliseconds.coerceAtLeast(0) / 1000)
+        return String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
+    }
     var selectedScreenMediaUri by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaUri(context)) }
     var selectedScreenMediaType by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaType(context)) }
     var screenMediaMessage by remember { mutableStateOf("") }
     var showMediaPreview by remember { mutableStateOf(false) }
-    var previewVideoView by remember { mutableStateOf<VideoView?>(null) }
-    var previewVideoPrepared by remember { mutableStateOf(false) }
-    DisposableEffect(showMediaPreview, selectedScreenMediaUri) {
-        onDispose {
-            previewVideoView?.stopPlayback()
-            previewVideoView = null
-            previewVideoPrepared = false
-        }
-    }
     fun saveScreenMedia(uri: Uri?, type: String) {
         if (uri == null) return
         val persisted = runCatching {
@@ -1289,8 +1329,16 @@ private fun SettingsScreen(
             screenMediaMessage = "تعذّر حفظ صلاحية الملف. اختر ملفاً من ذاكرة الهاتف مرة أخرى."
         }
     }
-    val screenImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> saveScreenMedia(uri, "image") }
-    val screenVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> saveScreenMedia(uri, "video") }
+    val screenMediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val type = context.contentResolver.getType(uri)
+            when {
+                type?.startsWith("image/") == true -> saveScreenMedia(uri, "image")
+                type?.startsWith("video/") == true -> saveScreenMedia(uri, "video")
+                else -> screenMediaMessage = "الملف المحدد ليس صورة أو فيديو مدعوماً."
+            }
+        }
+    }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val persisted = runCatching {
@@ -1440,8 +1488,97 @@ private fun SettingsScreen(
             }
             Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
-        SectionCard("الأذان والتنبيهات", dark) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        SectionCard("الأذان", dark) {
+            Text("صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            Text(if (selectedAudioUri == null) "الصوت الافتراضي" else "ملف صوت مخصص", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        val player = audioPlayer
+                        if (player != null) {
+                            runCatching {
+                                if (audioIsPlaying) {
+                                    player.pause()
+                                    audioPositionMs = player.currentPosition
+                                    audioIsPlaying = false
+                                } else {
+                                    if (audioPositionMs >= audioDurationMs && audioDurationMs > 0) player.seekTo(0)
+                                    player.start()
+                                    audioIsPlaying = true
+                                }
+                            }.onFailure { audioMessage = "تعذّر تشغيل الصوت." }
+                        }
+                    },
+                    enabled = audioPlayer != null
+                ) {
+                    Text(if (audioIsPlaying) "إيقاف" else "تشغيل", color = Gold)
+                }
+                OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) {
+                    Text("اختيار ملف صوتي", color = Gold)
+                }
+                OutlinedButton(onClick = {
+                    if (audioIsPlaying) {
+                        runCatching { audioPlayer?.pause() }
+                        audioIsPlaying = false
+                    }
+                    PrayerAlerts.clearAdhanAudioUri(context)
+                    selectedAudioUri = null
+                    audioPositionMs = 0
+                    audioMessage = "تمت استعادة صوت الأذان الافتراضي."
+                }) { Text("استعادة الافتراضي", color = Gold) }
+            }
+            Slider(
+                value = audioPositionMs.toFloat().coerceIn(0f, audioDurationMs.coerceAtLeast(1).toFloat()),
+                onValueChange = { audioPositionMs = it.toInt() },
+                onValueChangeFinished = {
+                    runCatching { audioPlayer?.seekTo(audioPositionMs) }
+                },
+                valueRange = 0f..audioDurationMs.coerceAtLeast(1).toFloat(),
+                enabled = audioPlayer != null && audioDurationMs > 0
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(audioTimeLabel(audioPositionMs), color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+                Text(audioTimeLabel(audioDurationMs), color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            }
+            if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            Spacer(Modifier.height(18.dp))
+            Text("محتوى شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            Text(
+                when (selectedScreenMediaType) {
+                    "image" -> "ستظهر الصورة عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار."
+                    "video" -> "سيعمل الفيديو بصمت عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار حتى لا يتداخل مع صوت الأذان."
+                    else -> "يمكنك اختيار صورة أو فيديو ليظهر في شاشة الأذان."
+                },
+                color = foreground.copy(alpha = .72f), fontSize = 12.sp
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(onClick = { screenMediaPicker.launch(arrayOf("image/*", "video/*")) }) {
+                    Text("اختيار صورة أو فيديو", color = Gold)
+                }
+                OutlinedButton(onClick = { showMediaPreview = true }) {
+                    Text("اضغط للمشاهدة", color = Gold)
+                }
+            }
+            if (selectedScreenMediaUri != null) {
+                OutlinedButton(onClick = {
+                    PrayerAlerts.clearAdhanScreenMedia(context)
+                    selectedScreenMediaUri = null
+                    selectedScreenMediaType = null
+                    screenMediaMessage = "تمت استعادة شاشة الأذان الافتراضية."
+                }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
+            }
+            if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+        }
+        SectionCard("التنبيهات", dark) {
+Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("الإشعار الدائم والعد التنازلي", color = foreground)
                     Text("يعرض الصلاة القادمة والوقت المتبقي، ويُفتح التطبيق عند الضغط عليه.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
@@ -1533,116 +1670,6 @@ private fun SettingsScreen(
                 }
             }
             HorizontalDivider(color = foreground.copy(alpha = .12f))
-            Spacer(Modifier.height(10.dp))
-            Text("تخصيص صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
-            Text(if (selectedAudioUri == null) "الصوت الافتراضي مفعّل حالياً." else "تم اختيار ملف صوت مخصص.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) { Text("اختيار ملف صوتي", color = Gold) }
-                if (selectedAudioUri != null) {
-                    OutlinedButton(onClick = {
-                        PrayerAlerts.clearAdhanAudioUri(context)
-                        selectedAudioUri = null
-                        audioMessage = "تمت استعادة صوت الأذان الافتراضي."
-                    }) { Text("استعادة الافتراضي", color = Gold) }
-                }
-            }
-            if (selectedAudioUri != null) {
-                OutlinedButton(onClick = { PrayerAlerts.previewAdhan(context) }) { Text("تجربة صوت الأذان", color = Gold) }
-            }
-            if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
-            Spacer(Modifier.height(18.dp))
-            Text("محتوى شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
-            Text(
-                when (selectedScreenMediaType) {
-                    "image" -> "ستظهر الصورة عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار."
-                    "video" -> "سيعمل الفيديو بصمت عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار حتى لا يتداخل مع صوت الأذان."
-                    else -> "يمكنك اختيار صورة أو فيديو ليظهر في شاشة الأذان."
-                },
-                color = foreground.copy(alpha = .72f), fontSize = 12.sp
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { screenImagePicker.launch(arrayOf("image/*")) }) { Text("اختيار صورة", color = Gold) }
-                OutlinedButton(onClick = { screenVideoPicker.launch(arrayOf("video/*")) }) { Text("اختيار فيديو", color = Gold) }
-            }
-            if (selectedScreenMediaUri != null) {
-                OutlinedButton(onClick = { showMediaPreview = true }) {
-                    Text(if (selectedScreenMediaType == "video") "معاينة الفيديو" else "معاينة الصورة", color = Gold)
-                }
-            }
-            if (selectedScreenMediaUri != null) {
-                OutlinedButton(onClick = {
-                    PrayerAlerts.clearAdhanScreenMedia(context)
-                    selectedScreenMediaUri = null
-                    selectedScreenMediaType = null
-                    screenMediaMessage = "تمت استعادة شاشة الأذان الافتراضية."
-                }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
-            }
-            if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
-            if (showMediaPreview && selectedScreenMediaUri != null) {
-                val previewUri = remember(selectedScreenMediaUri) { Uri.parse(selectedScreenMediaUri) }
-                Dialog(onDismissRequest = { showMediaPreview = false }) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        color = if (dark) Emerald else Color.White
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text("معاينة شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
-                            if (selectedScreenMediaType == "image") {
-                                AsyncImage(
-                                    model = previewUri,
-                                    contentDescription = "معاينة صورة شاشة الأذان",
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp),
-                                    contentScale = ContentScale.Fit
-                                )
-                            } else {
-                                AndroidView(
-                                    modifier = Modifier.fillMaxWidth().height(230.dp),
-                                    factory = { view ->
-                                        VideoView(view).apply {
-                                            previewVideoView = this
-                                            setVideoURI(previewUri)
-                                            setOnPreparedListener { player ->
-                                                player.isLooping = true
-                                                player.setVolume(0f, 0f)
-                                                previewVideoPrepared = true
-                                                start()
-                                            }
-                                            setOnErrorListener { _, _, _ ->
-                                                screenMediaMessage = "تعذّر تشغيل معاينة الفيديو."
-                                                true
-                                            }
-                                        }
-                                    },
-                                    update = { previewVideoView = it },
-                                    onRelease = { released ->
-                                        released.stopPlayback()
-                                        if (previewVideoView === released) previewVideoView = null
-                                        previewVideoPrepared = false
-                                    }
-                                )
-                                OutlinedButton(
-                                    onClick = {
-                                        previewVideoView?.let { player ->
-                                            if (player.isPlaying) player.pause() else if (previewVideoPrepared) player.start()
-                                        }
-                                    },
-                                    enabled = previewVideoPrepared,
-                                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                                ) { Text("إيقاف / تشغيل الفيديو", color = Gold) }
-                            }
-                            TextButton(
-                                onClick = { showMediaPreview = false },
-                                modifier = Modifier.align(Alignment.End)
-                            ) { Text("إغلاق", color = Gold) }
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(color = foreground.copy(alpha = .12f))
             Spacer(Modifier.height(8.dp))
             Text("أذونات النظام", color = foreground, fontWeight = FontWeight.Bold)
             if (Build.VERSION.SDK_INT >= 31 &&
@@ -1655,6 +1682,19 @@ private fun SettingsScreen(
                         context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                     }) { Text("السماح بالتنبيهات الدقيقة", color = Gold) }
                     Text("بدون هذا الإذن قد يتأخر صوت الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 11.sp)
+                }
+            }
+        }
+        if (showMediaPreview) {
+            Dialog(onDismissRequest = { showMediaPreview = false }) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 700.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    color = if (dark) Deep else Color(0xFFF0E7D3)
+                ) {
+                    Box(Modifier.fillMaxWidth().height(640.dp)) {
+                        AdhanScreen(city, dark, foreground)
+                    }
                 }
             }
         }
