@@ -40,6 +40,8 @@ object PrayerAlerts {
     private const val KEY_STATUS_ENABLED = "status_notification_enabled"
     private const val KEY_ADHAN_ENABLED = "adhan_sound_enabled"
     private const val KEY_PRAYER_SCREEN_PREFIX = "adhan_screen_enabled_"
+    private const val KEY_PRAYER_ADHAN_PREFIX = "adhan_sound_enabled_"
+    private const val KEY_PRAYER_ADHAN_MIGRATED = "per_prayer_adhan_migrated"
     private const val KEY_ADHAN_AUDIO_URI = "adhan_audio_uri"
     private const val KEY_ADHAN_SCREEN_MEDIA_URI = "adhan_screen_media_uri"
     private const val KEY_ADHAN_SCREEN_MEDIA_TYPE = "adhan_screen_media_type"
@@ -126,14 +128,38 @@ object PrayerAlerts {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, false)
 
+    fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PRAYER_ADHAN_PREFIX + prayerName, false)
+
+    fun isPrayerFeatureEnabled(context: Context, prayerName: String): Boolean =
+        isPrayerScreenEnabled(context, prayerName) || isPrayerAdhanEnabled(context, prayerName)
+
     fun setPrayerScreenEnabled(context: Context, prayerName: String, enabled: Boolean) {
         if (prayerName !in screenPrayerNames) return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, enabled).apply()
+            .putBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, enabled)
+            .putBoolean(KEY_PRAYER_ADHAN_PREFIX + prayerName, enabled)
+            .apply()
+    }
+
+    private fun migrateGlobalAdhanToPrayerSettings(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_PRAYER_ADHAN_MIGRATED, false)) return
+        val wasGloballyEnabled = prefs.getBoolean(KEY_ADHAN_ENABLED, false)
+        val edit = prefs.edit().putBoolean(KEY_PRAYER_ADHAN_MIGRATED, true)
+        if (wasGloballyEnabled) {
+            screenPrayerNames.forEach { edit.putBoolean(KEY_PRAYER_ADHAN_PREFIX + it, true) }
+            edit.putBoolean(KEY_ADHAN_ENABLED, false)
+        }
+        edit.apply()
     }
 
     fun isAnyPrayerScreenEnabled(context: Context): Boolean =
-        screenPrayerNames.any { isPrayerScreenEnabled(context, it) }
+        screenPrayerNames.any { isPrayerFeatureEnabled(context, it) }
+
+    fun isAnyPrayerAdhanEnabled(context: Context): Boolean =
+        screenPrayerNames.any { isPrayerAdhanEnabled(context, it) }
 
     fun showPrayerScreenAlert(context: Context, prayerName: String, prayerLabel: String) {
         if (!isPrayerScreenEnabled(context, prayerName)) return
@@ -229,6 +255,7 @@ object PrayerAlerts {
 
     // Configure each feature independently; neither switch controls the other.
     fun configure(context: Context, city: City) {
+        migrateGlobalAdhanToPrayerSettings(context)
         createChannels(context)
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (isStatusEnabled(context)) {
@@ -239,13 +266,13 @@ object PrayerAlerts {
             NotificationManagerCompat.from(context).cancel(STATUS_ID)
         }
 
-        if (isAdhanEnabled(context) || isStatusEnabled(context) || isAnyPrayerScreenEnabled(context)) {
+        if (isAdhanEnabled(context) || isAnyPrayerAdhanEnabled(context) || isStatusEnabled(context) || isAnyPrayerScreenEnabled(context)) {
             // Keep the next-prayer alarm for enabled prayer features, even when adhan audio is off.
             scheduleNext(context, city)
         } else {
             alarms.cancel(nextPendingIntent(context, "CANCEL"))
         }
-        if (!isAdhanEnabled(context)) {
+        if (!isAdhanEnabled(context) && !isAnyPrayerAdhanEnabled(context)) {
             context.stopService(Intent(context, AdhanPlaybackService::class.java))
         }
     }
@@ -336,7 +363,7 @@ object PrayerAlerts {
         val scheduleEveryPrayer = isAdhanEnabled(context) || isStatusEnabled(context)
         val next = candidates.firstOrNull { moment ->
             moment.prayer != Prayer.SUNRISE && moment.time.after(now) &&
-                (scheduleEveryPrayer || isPrayerScreenEnabled(context, moment.prayer.name))
+                (scheduleEveryPrayer || isPrayerFeatureEnabled(context, moment.prayer.name))
         } ?: return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = next.time.time.coerceAtLeast(System.currentTimeMillis() + 1000)
@@ -382,10 +409,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 .firstOrNull { it.prayer.name == prayerName }?.name ?: prayerName
             PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
         }
-        if (adhanEnabled) {
-            ContextCompat.startForegroundService(
-                context, Intent(context, AdhanPlaybackService::class.java)
-            )
+        if (adhanEnabled || (prayerName != null && PrayerAlerts.isPrayerAdhanEnabled(context, prayerName))) {
+            val playbackIntent = Intent(context, AdhanPlaybackService::class.java)
+                .putExtra(PrayerAlerts.EXTRA_PRAYER_NAME, prayerName)
+            ContextCompat.startForegroundService(context, playbackIntent)
         }
         if (statusEnabled) {
             PrayerAlerts.showStatus(context, city)
@@ -425,7 +452,10 @@ class AdhanPlaybackService : Service() {
             return START_NOT_STICKY
         }
         val isPreview = intent?.action == ACTION_PREVIEW
-        if (!isPreview && !PrayerAlerts.isAdhanEnabled(this)) {
+        val prayerName = intent?.getStringExtra(PrayerAlerts.EXTRA_PRAYER_NAME)
+        if (!isPreview && !PrayerAlerts.isAdhanEnabled(this) &&
+            (prayerName == null || !PrayerAlerts.isPrayerAdhanEnabled(this, prayerName))
+        ) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
