@@ -28,7 +28,7 @@ object PrayerCalculator {
         return DailyPrayerTimes(today, next)
     }
 
-    private fun calculateForDate(city: City, date: LocalDate): List<PrayerMoment> {
+    fun calculateForDate(city: City, date: LocalDate): List<PrayerMoment> {
         val coordinates = Coordinates(city.latitude, city.longitude)
         val parameters = CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters.apply {
             madhab = Madhab.SHAFI
