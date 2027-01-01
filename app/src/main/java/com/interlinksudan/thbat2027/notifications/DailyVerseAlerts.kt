@@ -21,6 +21,7 @@ import com.batoulapps.adhan.Prayer
 import java.time.LocalDate
 import java.time.ZoneId
 
+// Notification sound policy: default phone sound except silent Fajr reminder.
 object DailyVerseAlerts {
     const val SOUND_CHANNEL = "thbat_daily_verses_sound_v1"
     const val SILENT_CHANNEL = "thbat_daily_verses_silent_v1"
