@@ -602,7 +602,7 @@ private fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
-    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla")
+    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla", "zakat")
     var homeCardOrder by remember(context) {
         val saved = preferences.getString("home_card_order", null)
         val restored = saved?.split(",")?.filter { it in defaultHomeCardOrder }?.distinct().orEmpty()
@@ -1039,7 +1039,7 @@ private fun HomeScreen(
                 "weather" -> WeatherCard(city, dark, now)
                 "friday" -> fridayCard(Modifier.fillMaxWidth())
                 "birthday" -> birthdayCard(Modifier.fillMaxWidth())
-                "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla" -> {
+                "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla", "zakat" -> {
                     val sectionDescription = when (cardKey) {
                         "quran" -> "قسم القرآن الكريم"
                         "duas" -> "قسم الأدعية"
@@ -1049,6 +1049,7 @@ private fun HomeScreen(
                         "seerah" -> "السيرة النبوية"
                         "islamic_wallpapers" -> "خلفيات إسلامية"
                         "qibla" -> "اتجاه القبلة"
+                        "zakat" -> "حاسبة الزكاة"
                         else -> "قسم الرقية الشرعية"
                     }
                     Column(
@@ -1071,6 +1072,7 @@ private fun HomeScreen(
                                 "seerah" -> "محطات من سيرة النبي محمد ﷺ وأحداث حياته الشريفة."
                                 "islamic_wallpapers" -> "خلفيات إسلامية قابلة للمعاينة والاختيار والحفظ."
                                 "qibla" -> "تحديد اتجاه القبلة نحو الكعبة المشرفة."
+                                "zakat" -> "احسب زكاة المال بنسبة 2.5%."
                                 else -> "آيات الرقية الشرعية والأدعية الواردة فيها."
                             },
                             color = if (dark) cream else ink, fontSize = 14.sp,
@@ -1110,6 +1112,7 @@ private fun HomeScreen(
                                 "seerah" -> "السيرة النبوية"
                                 "islamic_wallpapers" -> "خلفيات إسلامية"
                                 "qibla" -> "القبلة"
+                                "zakat" -> "حاسبة الزكاة"
                                 else -> "الإعدادات"
                             }
                             val subtitle = when (key) {
@@ -1128,6 +1131,7 @@ private fun HomeScreen(
                                 "seerah" -> "حياة الرسول ﷺ ومواقفه"
                                 "islamic_wallpapers" -> "زخارف وعبارات إسلامية"
                                 "qibla" -> "اتجاه الكعبة المشرفة"
+                                "zakat" -> "احسب زكاتك بسهولة"
                                 else -> "الموقع والأذان والتنبيهات والمظهر"
                             }
                             Surface(
@@ -1178,6 +1182,7 @@ private fun HomeScreen(
                 "adhkar" -> "الأذكار"
                 "asma_allah" -> "أسماء الله الحسنى"
                 "ruqyah" -> "الرقية الشرعية"
+                "zakat" -> "حاسبة الزكاة"
                 else -> ""
             }
             val sectionSubtitle = when (selectedHomeCard) {
@@ -1192,6 +1197,7 @@ private fun HomeScreen(
                 "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة"
                 "asma_allah" -> "تعرّف على أسماء الله الحسنى ومعانيها"
                 "ruqyah" -> "آيات قرآنية وأدعية ثابتة للرقية الشرعية"
+                "zakat" -> "احسب زكاة المال والأصول الخاضعة للزكاة"
                 else -> ""
             }
             Column(
@@ -1247,7 +1253,7 @@ private fun HomeScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        renderHomeCard(selectedHomeCard!!)
+                        if (selectedHomeCard == "zakat") ZakatCalculatorScreen(dark = dark) else renderHomeCard(selectedHomeCard!!)
                     }
                 }
             }
