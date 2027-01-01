@@ -339,9 +339,7 @@ object PrayerAlerts {
         val schedule = PrayerCalculator.calculate(city, context = context)
         val next = schedule.next
         val now = System.currentTimeMillis()
-        val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
-        val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
-        val shariaDate = if (now >= maghribMillis) today.plusDays(1) else today
+        val shariaDate = PrayerCalculator.currentShariaDate(city, now, context)
         val shariaHijri = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ar"))
             .withDecimalStyle(DecimalStyle.STANDARD).format(HijrahDate.from(shariaDate))
         val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
