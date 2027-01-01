@@ -360,6 +360,9 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val birthdayDays = ChronoUnit.DAYS.between(today.plusMonths(birthdayMonths), nextBirthday).coerceAtLeast(0L)
     val birthdayHours = (birthdayRemaining % 86_400_000L) / 3_600_000L
     val birthdayHijri = HijrahDate.from(validBirthday)
+    val currentAge = if (birthdayDate != null && !validBirthday.isAfter(today)) {
+        Period.between(validBirthday, today)
+    } else null
     fun saveBirthday(day: Int = birthdayDay, month: Month = birthdayMonth, year: Int = birthdayYear) {
         val selected = LocalDate.of(year, month, day.coerceAtMost(month.length(java.time.Year.isLeap(year.toLong()))))
         birthdayDate = selected
@@ -794,27 +797,23 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 }
                 Spacer(Modifier.height(7.dp))
                 HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
-                Spacer(Modifier.height(7.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("متبقي", color = cream.copy(alpha = .8f), fontSize = 9.sp)
-                    Text(if (birthdayDate == null) "حدد تاريخ ميلادك" else "$birthdayMonths شهر • $birthdayDays يوم",
-                        color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start, maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
-                }
-                if (birthdayDate != null) {
-                    Text("$birthdayHours ساعة متبقية", Modifier.fillMaxWidth(), color = cream,
-                        fontSize = 9.sp, textAlign = TextAlign.Start, maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
-                } else {
-                    Text("اختر تاريخك ليعمل العدّاد", Modifier.fillMaxWidth(),
-                        color = cream.copy(alpha = .72f), fontSize = 8.sp, textAlign = TextAlign.Center)
-                }
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(5.dp)
-                    .background(Color.White.copy(alpha = .16f), RoundedCornerShape(50))) {
-                    Box(Modifier.fillMaxWidth(birthdayProgress).fillMaxHeight()
-                        .background(gold, RoundedCornerShape(50)))
+                Spacer(Modifier.height(9.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("العمر الحالي", color = cream.copy(alpha = .82f), fontSize = 10.sp)
+                    Text(
+                        currentAge?.let { "${it.years} سنة • ${it.months} شهر • ${it.days} يوم" }
+                            ?: if (birthdayDate == null) "حدد تاريخ ميلادك" else "تحقق من تاريخ الميلاد",
+                        color = gold,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl)
+                    )
                 }
             }
         }
