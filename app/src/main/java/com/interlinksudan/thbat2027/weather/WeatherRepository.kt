@@ -176,22 +176,30 @@ internal object WeatherRepository {
         val mad = median(deviations) ?: 0.0
         val outlierLimit = maxOf(2.0, mad * 3.5)
         val acceptedFamilies = familyModels.mapNotNull { (family, results) ->
-            val familyTemperature = median(results.mapNotNull { it.currentTemperature })
+            val familyTemperature = median(
+                results.mapNotNull { it.currentTemperature }.filter { it in -30.0..60.0 }
+            )
             family.takeIf { familyTemperature != null && abs(familyTemperature - centre) <= outlierLimit }
         }.toSet().ifEmpty { familyModels.keys }
-        val currentTemps = familyTemperatures.filter { abs(it - centre) <= outlierLimit }.ifEmpty { familyTemperatures }
+        // Apply the same accepted-family set to every current-weather field.
+        // Otherwise an outlier excluded from temperature could still influence
+        // the apparent temperature or the displayed weather condition.
+        val acceptedModelGroups = familyModels.filterKeys { it in acceptedFamilies }
+        val currentTemps = acceptedModelGroups.values.mapNotNull { family ->
+            median(family.mapNotNull { it.currentTemperature }.filter { it in -30.0..60.0 })
+        }.ifEmpty { familyTemperatures }
         val currentTime = System.currentTimeMillis()
         val temperature = median(currentTemps) ?: return oldCache
-        val apparent = median(familyModels.values.mapNotNull { family ->
-            median(family.mapNotNull { it.apparentTemperature })
+        val apparent = median(acceptedModelGroups.values.mapNotNull { family ->
+            median(family.mapNotNull { it.apparentTemperature }.filter { it in -60.0..70.0 })
         })
-        val familyCodes = familyModels.values.mapNotNull { family ->
+        val familyCodes = acceptedModelGroups.values.mapNotNull { family ->
             mode(family.mapNotNull { it.currentCode })
         }
         val commonCode = mode(familyCodes) ?: 0
         val spread = (currentTemps.maxOrNull()!! - currentTemps.minOrNull()!!).coerceAtLeast(0.0)
 
-        val groupedHours = models.flatMap { model ->
+        val groupedHours = models.filter { it.source.family in acceptedFamilies }.flatMap { model ->
             model.hours.map { model.source.family to it }
         }.groupBy { it.second.timeMillis }
         val aggregateHours = groupedHours.mapNotNull { (time, familyRows) ->
