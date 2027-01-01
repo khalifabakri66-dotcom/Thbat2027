@@ -1050,42 +1050,86 @@ private fun HomeScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp),
-            state = homeListState,
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            items(homeCardOrder, key = { it }) { cardKey ->
-                ReorderableItem(reorderableHomeState, key = cardKey) { isDragging ->
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .then(Modifier.longPressDraggableHandle())
-                            .graphicsLayer { alpha = if (isDragging) 0.88f else 1f }
-                    ) {
-                        renderHomeCard(cardKey)
+        var selectedHomeCard by remember { mutableStateOf<String?>(null) }
+        BackHandler(enabled = selectedHomeCard != null) { selectedHomeCard = null }
+        if (selectedHomeCard == null) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                renderHomeCard("prayer")
+                val sectionKeys = (homeCardOrder.filter { it != "prayer" } + "settings_entry").distinct()
+                sectionKeys.chunked(2).forEach { rowKeys ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowKeys.forEach { key ->
+                            val title = when (key) {
+                                "prayer_times" -> "مواقيت الصلاة"
+                                "occasion" -> "المناسبة القادمة"
+                                "moon" -> "القمر اليوم"
+                                "weather" -> "الطقس"
+                                "friday" -> "الجمعة القادمة"
+                                "birthday" -> "عيد ميلادي"
+                                else -> "الإعدادات"
+                            }
+                            val subtitle = when (key) {
+                                "prayer_times" -> "عرض أوقات الصلوات"
+                                "occasion" -> occasion.first
+                                "moon" -> MoonPhaseCalculator.calculate(now).name
+                                "weather" -> city.locationLabel
+                                "friday" -> "$fridayDays يوم متبقٍ"
+                                "birthday" -> if (birthdayDate == null) "أضف تاريخ ميلادك" else "العد التنازلي والعمر"
+                                else -> "الموقع والأذان والتنبيهات والمظهر"
+                            }
+                            Surface(
+                                modifier = Modifier.weight(1f).height(66.dp).clickable {
+                                    if (key == "settings_entry") onSettings() else selectedHomeCard = key
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (dark) Color(0xFF12483B) else Color(0xFFFFF9EB),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .68f))
+                            ) {
+                                Column(
+                                    Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(title, color = if (dark) Color(0xFFE0C477) else Ink,
+                                        fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(subtitle, color = foreground.copy(alpha = .78f),
+                                        fontSize = 12.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                        if (rowKeys.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
-            item(key = "settings_entry") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onSettings),
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (dark) Color(0xFF12483B) else Color(0xFFFFF9EB),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .75f))
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("الإعدادات", color = if (dark) Color(0xFFE0C477) else Ink,
-                                fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("الموقع، الأذان، التنبيهات والمظهر",
-                                color = foreground.copy(alpha = .78f), fontSize = 12.sp)
-                        }
-                        Text("‹", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        } else {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { selectedHomeCard = null }) {
+                        Text("رجوع", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
+                    Text(
+                        when (selectedHomeCard) {
+                            "prayer_times" -> "مواقيت الصلاة"
+                            "occasion" -> "المناسبة القادمة"
+                            "moon" -> "القمر اليوم"
+                            "weather" -> "الطقس"
+                            "friday" -> "الجمعة القادمة"
+                            "birthday" -> "عيد ميلادي"
+                            else -> ""
+                        },
+                        Modifier.weight(1f), color = foreground, fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.width(48.dp))
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    renderHomeCard(selectedHomeCard!!)
                 }
             }
         }
