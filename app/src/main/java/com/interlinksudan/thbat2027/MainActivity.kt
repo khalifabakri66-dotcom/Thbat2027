@@ -891,7 +891,8 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
             Text("الموقع: ${city.locationLabel}", color = cream.copy(alpha = .9f), fontSize = 12.sp)
         }
         SectionCard("مواعيد الصلاة", dark) {
-            schedule.moments.chunked(3).forEach { prayerRow ->
+            val prayerRows = schedule.moments.chunked(3)
+            prayerRows.forEachIndexed { rowIndex, prayerRow ->
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -930,7 +931,7 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
                     }
                     repeat(3 - prayerRow.size) { Spacer(Modifier.weight(1f)) }
                 }
-                if (prayerRow !== schedule.moments.chunked(3).lastOrNull()) {
+                if (rowIndex < prayerRows.lastIndex) {
                     Spacer(Modifier.height(8.dp))
                 }
             }
