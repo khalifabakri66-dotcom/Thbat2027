@@ -17,4 +17,4 @@ The CI workflow verifies the downloaded file against the published SHA-1 before 
 - Copyright: Google LLC
 - Source: https://github.com/notofonts/arabic/tree/652edd9688496f88c4cf41706c892fe10f9f3c92/NotoKufiArabic
 - License: SIL Open Font License 1.1 (OFL)
-- Downloaded by the CI workflow from a pinned Google Fonts commit.
+- Included in the repository from the pinned upstream font source.
