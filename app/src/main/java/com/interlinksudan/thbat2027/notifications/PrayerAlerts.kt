@@ -233,7 +233,7 @@ object PrayerAlerts {
 
     fun shouldPlayDefaultVideoAudio(context: Context, prayerName: String?): Boolean =
         prayerName != null && isPrayerVideoEnabled(context, prayerName) &&
-            adhanScreenMediaUri(context).isNullOrBlank()
+            adhanScreenMediaType(context) != "video"
 
     fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
         prayerAlertMode(context, prayerName) == PrayerAlertMode.SOUND
