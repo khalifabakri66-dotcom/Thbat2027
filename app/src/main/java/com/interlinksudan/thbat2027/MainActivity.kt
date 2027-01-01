@@ -7,6 +7,8 @@ import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -404,6 +406,22 @@ private fun SettingsScreen(
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    var selectedAudioUri by remember { mutableStateOf(PrayerAlerts.adhanAudioUri(context)) }
+    var audioMessage by remember { mutableStateOf("") }
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val persisted = runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.isSuccess
+            if (persisted) {
+                PrayerAlerts.setAdhanAudioUri(context, uri.toString())
+                selectedAudioUri = uri.toString()
+                audioMessage = "تم اختيار ملف الأذان وحفظه."
+            } else {
+                audioMessage = "تعذّر حفظ صلاحية الملف. اختر ملفاً من ذاكرة الهاتف مرة أخرى."
+            }
+        }
+    }
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf("") }
     val fusedLocationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
@@ -497,6 +515,23 @@ private fun SettingsScreen(
                 }
                 Switch(checked = adhanEnabled, onCheckedChange = onAdhan)
             }
+            Spacer(Modifier.height(12.dp))
+            Text("ملف صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            Text(if (selectedAudioUri == null) "الصوت الافتراضي مفعّل حالياً." else "تم اختيار ملف صوت مخصص.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) { Text("اختيار ملف صوتي", color = Gold) }
+                if (selectedAudioUri != null) {
+                    OutlinedButton(onClick = {
+                        PrayerAlerts.clearAdhanAudioUri(context)
+                        selectedAudioUri = null
+                        audioMessage = "تمت استعادة صوت الأذان الافتراضي."
+                    }) { Text("استعادة الافتراضي", color = Gold) }
+                }
+            }
+            if (selectedAudioUri != null) {
+                OutlinedButton(onClick = { PrayerAlerts.previewAdhan(context) }) { Text("تجربة صوت الأذان", color = Gold) }
+            }
+            if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
             if (Build.VERSION.SDK_INT >= 31 && (adhanEnabled || statusNotificationsEnabled)) {
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 if (!alarmManager.canScheduleExactAlarms()) {
