@@ -41,6 +41,10 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.ImageView
+import android.widget.VideoView
+import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
@@ -288,7 +292,43 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
     val gold = Color(0xFFD9B968)
     val cream = Color(0xFFFFF8E8)
     val ink = Color(0xFF123B30)
+    val context = LocalContext.current
+    val screenMediaUri = remember(context) { PrayerAlerts.adhanScreenMediaUri(context) }?.let(Uri::parse)
+    val screenMediaType = remember(context) { PrayerAlerts.adhanScreenMediaType(context) }
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (screenMediaUri != null && screenMediaType == "image") {
+            SectionCard("شاشة الأذان", dark) {
+                AndroidView(
+                    modifier = Modifier.fillMaxWidth().height(210.dp),
+                    factory = { view -> ImageView(view).apply {
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        contentDescription = "الصورة المختارة لشاشة الأذان"
+                        setImageURI(screenMediaUri)
+                    } }
+                )
+            }
+        } else if (screenMediaUri != null && screenMediaType == "video") {
+            SectionCard("شاشة الأذان", dark) {
+                key(screenMediaUri) {
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().height(210.dp),
+                        factory = { view ->
+                            VideoView(view).apply {
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                setVideoURI(screenMediaUri)
+                                setOnPreparedListener { player ->
+                                    player.isLooping = true
+                                    player.setVolume(0f, 0f)
+                                    start()
+                                }
+                            }
+                        },
+                        update = { }
+                    )
+                }
+            }
+        }
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))), RoundedCornerShape(25.dp)).drawBehind {
             drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(25.dp.toPx()))
             drawRoundRect(gold.copy(alpha = .32f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(21.dp.toPx()))
@@ -408,6 +448,25 @@ private fun SettingsScreen(
     var expanded by remember { mutableStateOf(false) }
     var selectedAudioUri by remember { mutableStateOf(PrayerAlerts.adhanAudioUri(context)) }
     var audioMessage by remember { mutableStateOf("") }
+    var selectedScreenMediaUri by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaUri(context)) }
+    var selectedScreenMediaType by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaType(context)) }
+    var screenMediaMessage by remember { mutableStateOf("") }
+    fun saveScreenMedia(uri: Uri?, type: String) {
+        if (uri == null) return
+        val persisted = runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }.isSuccess
+        if (persisted) {
+            PrayerAlerts.setAdhanScreenMedia(context, uri.toString(), type)
+            selectedScreenMediaUri = uri.toString()
+            selectedScreenMediaType = type
+            screenMediaMessage = if (type == "image") "تم اختيار صورة شاشة الأذان." else "تم اختيار فيديو شاشة الأذان."
+        } else {
+            screenMediaMessage = "تعذّر حفظ صلاحية الملف. اختر ملفاً من ذاكرة الهاتف مرة أخرى."
+        }
+    }
+    val screenImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> saveScreenMedia(uri, "image") }
+    val screenVideoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> saveScreenMedia(uri, "video") }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val persisted = runCatching {
@@ -532,6 +591,29 @@ private fun SettingsScreen(
                 OutlinedButton(onClick = { PrayerAlerts.previewAdhan(context) }) { Text("تجربة صوت الأذان", color = Gold) }
             }
             if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            Spacer(Modifier.height(18.dp))
+            Text("محتوى شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            Text(
+                when (selectedScreenMediaType) {
+                    "image" -> "ستظهر الصورة التي اخترتها في شاشة الأذان."
+                    "video" -> "سيعمل الفيديو الذي اخترته داخل شاشة الأذان دون صوته حتى لا يتداخل مع صوت الأذان."
+                    else -> "يمكنك اختيار صورة أو فيديو ليظهر في شاشة الأذان."
+                },
+                color = foreground.copy(alpha = .72f), fontSize = 12.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { screenImagePicker.launch(arrayOf("image/*")) }) { Text("اختيار صورة", color = Gold) }
+                OutlinedButton(onClick = { screenVideoPicker.launch(arrayOf("video/*")) }) { Text("اختيار فيديو", color = Gold) }
+            }
+            if (selectedScreenMediaUri != null) {
+                OutlinedButton(onClick = {
+                    PrayerAlerts.clearAdhanScreenMedia(context)
+                    selectedScreenMediaUri = null
+                    selectedScreenMediaType = null
+                    screenMediaMessage = "تمت استعادة شاشة الأذان الافتراضية."
+                }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
+            }
+            if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
             if (Build.VERSION.SDK_INT >= 31 && (adhanEnabled || statusNotificationsEnabled)) {
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 if (!alarmManager.canScheduleExactAlarms()) {
