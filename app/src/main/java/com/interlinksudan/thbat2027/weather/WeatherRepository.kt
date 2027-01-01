@@ -148,6 +148,15 @@ private data class AirQualityResult(
 )
 
 internal object WeatherRepository {
+    /** Read the latest successful weather snapshot without starting network work from a notification update. */
+    fun cachedTemperatureC(context: Context, city: City): Double? {
+        val key = "snapshot_v3_${weatherCoordinate(city.latitude)}_${weatherCoordinate(city.longitude)}"
+        val raw = context.applicationContext
+            .getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
+            .getString(key, null) ?: return null
+        return WeatherSnapshot.fromCacheJson(raw)?.temperatureC
+    }
+
     suspend fun load(context: Context, city: City): WeatherSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
         val cacheKey = "snapshot_v3_${weatherCoordinate(city.latitude)}_${weatherCoordinate(city.longitude)}"
