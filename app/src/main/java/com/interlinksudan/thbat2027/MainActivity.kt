@@ -754,18 +754,13 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 }
             }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 320.dp) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    fridayCard(Modifier.weight(1f))
-                    birthdayCard(Modifier.weight(1f))
-                }
-            } else {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    fridayCard(Modifier.fillMaxWidth())
-                    birthdayCard(Modifier.fillMaxWidth())
-                }
-            }
+        // Keep Friday and birthday as two independent, full-width cards.
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            fridayCard(Modifier.fillMaxWidth())
+            birthdayCard(Modifier.fillMaxWidth())
         }
 
     }
