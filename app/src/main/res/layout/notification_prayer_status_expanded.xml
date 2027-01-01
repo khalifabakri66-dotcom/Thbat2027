@@ -8,10 +8,21 @@
     android:paddingTop="12dp"
     android:paddingBottom="12dp"
     android:layoutDirection="rtl">
+    <ProgressBar
+        android:id="@+id/status_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="5dp"
+        android:layout_marginTop="0dp"
+        android:layout_marginBottom="10dp"
+        android:max="100"
+        android:progressTint="#15966B"
+        android:progressBackgroundTint="#66777777" />
     <TextView
         android:id="@+id/status_date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="@font/noto_kufi_arabic"
         android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
         android:textStyle="bold"
         android:textSize="16sp"
@@ -26,6 +37,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_toStartOf="@id/status_prayer_time"
+        android:fontFamily="@font/noto_kufi_arabic"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
             android:textStyle="bold"
             android:textSize="15sp"
@@ -35,6 +47,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
+        android:fontFamily="@font/noto_kufi_arabic"
             android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
             android:textStyle="bold"
             android:textSize="15sp"
@@ -49,25 +62,23 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
+        android:fontFamily="@font/noto_kufi_arabic"
             android:textAppearance="@android:style/TextAppearance.Material.Notification"
+        android:textStyle="bold"
             android:textSize="14sp" />
         <Chronometer
             android:id="@+id/status_countdown"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
+        android:fontFamily="@font/noto_kufi_arabic"
             android:textAppearance="@android:style/TextAppearance.Material.Notification"
+        android:textStyle="bold"
             android:textSize="14sp"
+            android:textLocale="en"
+            android:textDirection="ltr"
             android:format="%s"
             android:gravity="end" />
     </RelativeLayout>
-    <ProgressBar
-        android:id="@+id/status_progress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="5dp"
-        android:layout_marginTop="10dp"
-        android:max="100"
-        android:progressTint="#15966B"
-        android:progressBackgroundTint="#66777777" />
+
 </LinearLayout>
