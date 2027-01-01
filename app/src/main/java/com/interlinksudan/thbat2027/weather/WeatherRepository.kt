@@ -175,6 +175,10 @@ object WeatherRepository {
         val deviations = familyTemperatures.map { abs(it - centre) }
         val mad = median(deviations) ?: 0.0
         val outlierLimit = maxOf(2.0, mad * 3.5)
+        val acceptedFamilies = familyModels.mapNotNull { (family, results) ->
+            val familyTemperature = median(results.mapNotNull { it.currentTemperature })
+            family.takeIf { familyTemperature != null && abs(familyTemperature - centre) <= outlierLimit }
+        }.toSet().ifEmpty { familyModels.keys }
         val currentTemps = familyTemperatures.filter { abs(it - centre) <= outlierLimit }.ifEmpty { familyTemperatures }
         val currentTime = System.currentTimeMillis()
         val temperature = median(currentTemps) ?: return oldCache
@@ -210,7 +214,7 @@ object WeatherRepository {
             weatherCode = commonCode,
             modelCount = currentTemps.size,
             modelTotal = GLOBAL_WEATHER_MODELS.map { it.family }.distinct().size,
-            sourceNames = models.filter { it.currentTemperature != null }.map { it.source.label },
+            sourceNames = models.filter { it.currentTemperature != null && it.source.family in acceptedFamilies }.map { it.source.label },
             temperatureSpreadC = spread,
             fetchedAtMillis = currentTime,
             events = events,
@@ -377,7 +381,7 @@ object WeatherRepository {
     }.getOrNull()
 
     private fun weatherCoordinate(value: Double): String =
-        String.format(Locale.US, "%.1f", value)
+        String.format(Locale.US, "%.4f", value)
 
     private fun mode(values: List<Int>): Int? =
         values.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
