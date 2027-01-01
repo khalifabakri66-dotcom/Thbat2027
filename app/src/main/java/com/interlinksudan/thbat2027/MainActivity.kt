@@ -930,8 +930,8 @@ private fun SettingsScreen(
         val token = CancellationTokenSource()
         fusedLocationClient.getCurrentLocation(request, token.token)
             .addOnSuccessListener { location ->
-                locating = false
                 if (location == null) {
+                    locating = false
                     locationMessage = "تعذّر تحديد الموقع الآن. تحقق من تشغيل خدمة الموقع وحاول مجدداً، أو اختر المدينة يدوياً."
                 } else {
                     locationScope.launch {
