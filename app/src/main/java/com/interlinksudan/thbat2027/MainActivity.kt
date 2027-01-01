@@ -1,6 +1,8 @@
 package com.interlinksudan.thbat2027
 
 import android.Manifest
+import android.location.Address
+import android.location.Geocoder
 import android.app.AlarmManager
 import android.content.Intent
 import android.provider.Settings
@@ -59,6 +61,11 @@ import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
 import java.time.LocalDate
 import java.time.Month
 import java.time.DayOfWeek
@@ -811,6 +818,52 @@ private fun SectionCard(title: String, dark: Boolean, content: @Composable Colum
 private fun nearestSudaneseCity(latitude: Double, longitude: Double): City =
     SudanCities.nearestCity(latitude, longitude)
 
+private fun Address.toArabicAreaLabel(): String? {
+    val neighborhood = subLocality?.trim()?.takeIf { it.isNotEmpty() }
+    val localityName = locality?.trim()?.takeIf { it.isNotEmpty() }
+    val subDistrict = subAdminArea?.trim()?.takeIf { it.isNotEmpty() }
+    val stateName = adminArea?.trim()?.takeIf { it.isNotEmpty() }
+    val primary = neighborhood ?: localityName ?: subDistrict ?: stateName
+        ?: featureName?.trim()?.takeIf { it.isNotEmpty() }
+        ?: return null
+    val secondary = when {
+        neighborhood != null && localityName != null -> localityName
+        primary != stateName && stateName != null -> stateName
+        else -> null
+    }
+    return listOfNotNull(primary, secondary).distinct().joinToString("، ")
+}
+
+private suspend fun reverseGeocodeArea(context: android.content.Context, latitude: Double, longitude: Double): String? {
+    if (!Geocoder.isPresent()) return null
+    val geocoder = Geocoder(context, Locale("ar"))
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        suspendCancellableCoroutine { continuation ->
+            try {
+                geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
+                    override fun onGeocode(addresses: MutableList<Address>) {
+                        if (continuation.isActive) continuation.resume(addresses.firstOrNull()?.toArabicAreaLabel())
+                    }
+                    override fun onError(errorMessage: String?) {
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+                })
+            } catch (_: Exception) {
+                if (continuation.isActive) continuation.resume(null)
+            }
+        }
+    } else {
+        withContext(Dispatchers.IO) {
+            try {
+                @Suppress("DEPRECATION")
+                geocoder.getFromLocation(latitude, longitude, 1)?.firstOrNull()?.toArabicAreaLabel()
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingsScreen(
     city: City,
@@ -864,6 +917,7 @@ private fun SettingsScreen(
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf("") }
     val fusedLocationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+    val locationScope = rememberCoroutineScope()
 
     fun fetchDeviceLocation() {
         locating = true
@@ -880,9 +934,20 @@ private fun SettingsScreen(
                 if (location == null) {
                     locationMessage = "تعذّر تحديد الموقع الآن. تحقق من تشغيل خدمة الموقع وحاول مجدداً، أو اختر المدينة يدوياً."
                 } else {
-                    val nearest = nearestSudaneseCity(location.latitude, location.longitude)
-                    onDeviceLocation(nearest, location.latitude, location.longitude)
-                    locationMessage = "تم اعتماد إحداثيات موقعك الفعلية لحساب المواقيت."
+                    locationScope.launch {
+                        val areaLabel = reverseGeocodeArea(context, location.latitude, location.longitude)
+                        val nearest = nearestSudaneseCity(location.latitude, location.longitude).copy(
+                            isDeviceLocation = true,
+                            deviceAreaLabel = areaLabel
+                        )
+                        onDeviceLocation(nearest, location.latitude, location.longitude)
+                        locationMessage = if (areaLabel != null) {
+                            "تم تحديد المنطقة: $areaLabel. المواقيت محسوبة على إحداثياتك الفعلية."
+                        } else {
+                            "تم اعتماد إحداثياتك الفعلية، لكن تعذّر الحصول على اسم الحي أو المنطقة. تحقق من اتصال الإنترنت وحاول مجدداً."
+                        }
+                        locating = false
+                    }
                 }
             }
             .addOnFailureListener {
