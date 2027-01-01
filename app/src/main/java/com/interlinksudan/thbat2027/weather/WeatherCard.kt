@@ -173,6 +173,13 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 textAlign = TextAlign.Center
             )
             Text(
+                "درجة الحرارة تقدير النماذج وليست قراءة محطة رصد مباشرة",
+                Modifier.fillMaxWidth(),
+                color = foreground.copy(alpha = .58f),
+                fontSize = 8.sp,
+                textAlign = TextAlign.Center
+            )
+            Text(
                 "النماذج: " + current.sourceNames.joinToString(" • ") + " • عبر Open-Meteo" +
                     if (current.dustUgM3 != null || current.pm10UgM3 != null) " • الغبار: CAMS Global" else "",
                 Modifier.fillMaxWidth(),
