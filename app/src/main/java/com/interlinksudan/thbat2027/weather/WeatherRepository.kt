@@ -40,7 +40,7 @@ internal val GLOBAL_WEATHER_MODELS = listOf(
     WeatherModelSource("jma_gsm", "Japan JMA", "JMA"),
     WeatherModelSource("cma_grapes_global", "China CMA", "CMA"),
     WeatherModelSource("bom_access_global", "Australia ACCESS", "BOM"),
-    WeatherModelSource("kma_gdps", "Korea KMA", "KMA")
+    WeatherModelSource("kma_gdps", "Korea KMA", "KMA"),
     WeatherModelSource("meteofrance_arpege_world", "Météo-France ARPEGE World", "Météo-France")
 )
 
