@@ -79,7 +79,7 @@ internal data class WeatherSnapshot(
             .put("weatherCode", weatherCode)
             .put("modelCount", modelCount)
             .put("modelTotal", modelTotal)
-            .put("sourceNames", JSONArray().also { array -> sourceNames.forEach(array::put) })
+            .put("sourceNames", JSONArray().also { array -> sourceNames.forEach { array.put(it) } })
             .put("temperatureSpreadC", temperatureSpreadC)
             .put("fetchedAtMillis", fetchedAtMillis)
             .put("dustUgM3", dustUgM3 ?: JSONObject.NULL)
