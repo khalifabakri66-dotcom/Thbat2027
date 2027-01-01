@@ -472,6 +472,7 @@ object PrayerAlerts {
         }
     }
 
+    // Keep the persistent notification focused on prayer time, countdown and date.
     fun showStatus(context: Context, city: City) {
         if (!isStatusEnabled(context)) return
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
