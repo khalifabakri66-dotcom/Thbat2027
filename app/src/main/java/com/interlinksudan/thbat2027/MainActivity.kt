@@ -254,8 +254,8 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
-    BackHandler(enabled = showSettings && !showAdhanDetails) { showSettings = false }
     var showAdhanDetails by remember { mutableStateOf(adhanScreenRequest > 0) }
+    BackHandler(enabled = showSettings && !showAdhanDetails) { showSettings = false }
     LaunchedEffect(showAdhanDetails) {
         if (Build.VERSION.SDK_INT >= 27) {
             (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
