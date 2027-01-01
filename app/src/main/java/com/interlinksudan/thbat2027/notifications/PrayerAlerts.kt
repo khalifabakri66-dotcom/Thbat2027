@@ -450,7 +450,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             PrayerAlerts.showStatus(context, city)
         }
         // The same prayer-boundary alarm refreshes the status-only configuration too.
-        if (adhanEnabled || statusEnabled || PrayerAlerts.isAnyPrayerScreenEnabled(context)) {
+        if (adhanEnabled || statusEnabled ||
+            PrayerAlerts.isAnyPrayerScreenEnabled(context) ||
+            PrayerAlerts.isAnyPrayerAdhanEnabled(context)
+        ) {
             PrayerAlerts.scheduleNext(context, city)
         }
     }
