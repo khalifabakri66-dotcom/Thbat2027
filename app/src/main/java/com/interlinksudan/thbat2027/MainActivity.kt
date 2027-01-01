@@ -1039,6 +1039,37 @@ private fun HomeScreen(
                 "weather" -> WeatherCard(city, dark, now)
                 "friday" -> fridayCard(Modifier.fillMaxWidth())
                 "birthday" -> birthdayCard(Modifier.fillMaxWidth())
+                "quran", "duas", "adhkar", "asma_allah", "ruqyah" -> {
+                    val sectionDescription = when (cardKey) {
+                        "quran" -> "قسم القرآن الكريم"
+                        "duas" -> "قسم الأدعية"
+                        "adhkar" -> "قسم الأذكار"
+                        "asma_allah" -> "قسم أسماء الله الحسنى"
+                        else -> "قسم الرقية الشرعية"
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().background(
+                            if (dark) Color(0xFF103D32) else Color(0xFFFFFCF5),
+                            RoundedCornerShape(22.dp)
+                        ).padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(sectionDescription, color = if (dark) gold else Color(0xFF80632E),
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(
+                            when (cardKey) {
+                                "quran" -> "القراءة والتلاوة والاستماع إلى القرآن الكريم."
+                                "duas" -> "الأدعية المأثورة والأدعية المصنفة حسب المناسبات."
+                                "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة."
+                                "asma_allah" -> "أسماء الله الحسنى مع معانيها وشرحها."
+                                else -> "آيات الرقية الشرعية والأدعية الواردة فيها."
+                            },
+                            color = if (dark) cream else ink, fontSize = 14.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
         }
 
