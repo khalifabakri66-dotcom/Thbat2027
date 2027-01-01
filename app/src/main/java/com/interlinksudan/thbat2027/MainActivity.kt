@@ -60,6 +60,8 @@ import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.DayOfWeek
+import java.time.temporal.TemporalAdjusters
 import java.time.ZoneId
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
@@ -218,6 +220,12 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val cream = Color(0xFFFFF8E8)
     val ink = Color(0xFF123B30)
 
+    val weekFriday = remember(today) { today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
+    var selectedPrayerDate by remember(today) { mutableStateOf(today) }
+    val selectedDayMoments = remember(city, selectedPrayerDate) {
+        PrayerCalculator.calculate(city, selectedPrayerDate).moments
+    }
+
     Column(
         Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))
             .verticalScroll(rememberScrollState()).padding(horizontal = 13.dp, vertical = 5.dp),
@@ -299,27 +307,59 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             }
         }
 
-        // Warm ivory timetable with fine double border and clear upcoming-prayer state.
+        // Weekly timetable: weekday selector on the right, selected day's prayer times on the left.
         Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))), RoundedCornerShape(23.dp))
             .drawBehind {
                 drawRoundRect(Color(0xFFC6A45A), style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
                 drawRoundRect(Color(0xFFC6A45A).copy(alpha = .35f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()), style = Stroke(.55.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
-            }.padding(horizontal = 15.dp, vertical = 13.dp)) {
+            }.padding(horizontal = 13.dp, vertical = 13.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text("مواقيت الصلاة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
                 Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
             }
-            Spacer(Modifier.height(7.dp))
-            schedule.moments.forEachIndexed { index, item ->
-                val isNext = item.prayer == schedule.next.prayer
-                Row(Modifier.fillMaxWidth().background(if (isNext) Color(0xFFE8D6A7) else Color.Transparent, RoundedCornerShape(11.dp))
-                    .padding(horizontal = 11.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, color = if (isNext) Color(0xFF805B19) else ink, fontSize = 13.sp, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium)
-                    Text(PrayerCalculator.formatTime(item.time), color = if (isNext) Color(0xFF805B19) else ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                // Right column: Friday through Thursday.
+                Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    (0..6).forEach { offset ->
+                        val date = weekFriday.plusDays(offset.toLong())
+                        val isSelected = date == selectedPrayerDate
+                        val label = date.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(if (isSelected) Color(0xFF174F40) else Color(0xFFE9DFC7), RoundedCornerShape(9.dp))
+                                .clickable { selectedPrayerDate = date }
+                                .padding(horizontal = 7.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(label, color = if (isSelected) Color(0xFFFFF8E8) else ink,
+                                fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                textAlign = TextAlign.Center, maxLines = 1)
+                        }
+                    }
                 }
-                if (index != schedule.moments.lastIndex) HorizontalDivider(color = Color(0xFFB99A5A).copy(alpha = .34f), thickness = .55.dp)
+                Spacer(Modifier.width(9.dp))
+                VerticalDivider(Modifier.height(7 * 37.dp), color = Color(0xFFB99A5A).copy(alpha = .55f), thickness = 1.dp)
+                Spacer(Modifier.width(9.dp))
+                // Left column: times refresh immediately when a weekday is selected.
+                Column(Modifier.weight(1.18f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    selectedDayMoments.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth().height(37.dp)
+                                .background(Color(0xFFE9DFC7).copy(alpha = .62f), RoundedCornerShape(9.dp))
+                                .padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(item.name, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Text(PrayerCalculator.formatTime(item.time), color = Color(0xFF805B19), fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                        }
+                    }
+                }
             }
         }
 
