@@ -221,7 +221,7 @@ object PrayerAlerts {
         if (prayerName !in screenPrayerNames) return PrayerAlertMode.OFF
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return PrayerAlertMode.fromStoredValue(
-            prefs.getString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, null)
+            prefs.getString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, PrayerAlertMode.SOUND.name)
         )
     }
 
@@ -262,7 +262,7 @@ object PrayerAlerts {
             val mode = when {
                 screen -> PrayerAlertMode.VIDEO
                 sound -> PrayerAlertMode.SOUND
-                else -> PrayerAlertMode.OFF
+                else -> PrayerAlertMode.SOUND
             }
             edit.putString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, mode.name)
         }
