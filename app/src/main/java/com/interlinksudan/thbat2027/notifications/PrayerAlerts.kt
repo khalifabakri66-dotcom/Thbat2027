@@ -72,8 +72,11 @@ object PrayerAlerts {
         if (!prefs.getBoolean(KEY_DEVICE_LOCATION, false)) return nearest
         val latitude = prefs.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
         val longitude = prefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
-        return if (latitude != null && longitude != null && latitude in -90.0..90.0 && longitude in -180.0..180.0)
-            nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true) else nearest
+        if (latitude == null || longitude == null || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return nearest
+        if (name == "موقعك الحالي" && prefs.getBoolean(KEY_DEVICE_LOCATION, false)) {
+            return City("موقعك الحالي", "", latitude, longitude, isDeviceLocation = true)
+        }
+        return nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true)
     }
 
     // Migrate the old combined switch once, preserving the user's previous behaviour.
@@ -111,12 +114,27 @@ object PrayerAlerts {
     fun adhanAudioUri(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ADHAN_AUDIO_URI, null)
 
+    private fun releasePersistedReadPermission(context: Context, uriString: String?) {
+        if (uriString.isNullOrBlank()) return
+        runCatching {
+            context.contentResolver.releasePersistableUriPermission(
+                Uri.parse(uriString), Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+    }
+
     fun setAdhanAudioUri(context: Context, uri: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ADHAN_AUDIO_URI, uri).apply()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getString(KEY_ADHAN_AUDIO_URI, null)
+        prefs.edit().putString(KEY_ADHAN_AUDIO_URI, uri).apply()
+        if (previous != uri) releasePersistedReadPermission(context, previous)
     }
 
     fun clearAdhanAudioUri(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_ADHAN_AUDIO_URI).apply()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getString(KEY_ADHAN_AUDIO_URI, null)
+        prefs.edit().remove(KEY_ADHAN_AUDIO_URI).apply()
+        releasePersistedReadPermission(context, previous)
     }
 
     fun adhanScreenMediaUri(context: Context): String? =
@@ -126,17 +144,23 @@ object PrayerAlerts {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ADHAN_SCREEN_MEDIA_TYPE, null)
 
     fun setAdhanScreenMedia(context: Context, uri: String, type: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getString(KEY_ADHAN_SCREEN_MEDIA_URI, null)
+        prefs.edit()
             .putString(KEY_ADHAN_SCREEN_MEDIA_URI, uri)
             .putString(KEY_ADHAN_SCREEN_MEDIA_TYPE, type)
             .apply()
+        if (previous != uri) releasePersistedReadPermission(context, previous)
     }
 
     fun clearAdhanScreenMedia(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getString(KEY_ADHAN_SCREEN_MEDIA_URI, null)
+        prefs.edit()
             .remove(KEY_ADHAN_SCREEN_MEDIA_URI)
             .remove(KEY_ADHAN_SCREEN_MEDIA_TYPE)
             .apply()
+        releasePersistedReadPermission(context, previous)
     }
 
     fun previewAdhan(context: Context) {
@@ -328,14 +352,25 @@ class AdhanPlaybackService : Service() {
             .build()
         startForeground(PrayerAlerts.PLAYBACK_ID, notification)
         player?.release()
+        player?.let { old ->
+            runCatching { if (old.isPlaying) old.stop() }
+            runCatching { old.release() }
+        }
         val customUri = PrayerAlerts.adhanAudioUri(this)?.let(Uri::parse)
-        player = runCatching {
-            (if (customUri != null) MediaPlayer.create(this, customUri) else null)
-                ?: MediaPlayer.create(this, R.raw.adhan)
-        }.getOrNull()?.apply {
+        val customPlayer = customUri?.let { uri ->
+            runCatching { MediaPlayer.create(this, uri) }.getOrNull()
+        }
+        val fallbackPlayer = if (customPlayer == null) {
+            runCatching { MediaPlayer.create(this, R.raw.adhan) }.getOrNull()
+        } else null
+        player = (customPlayer ?: fallbackPlayer)?.apply {
             setOnCompletionListener { stopSelf() }
             setOnErrorListener { _, _, _ -> stopSelf(); true }
-            start()
+            runCatching { start() }.onFailure {
+                runCatching { release() }
+                player = null
+                stopSelf()
+            }
         }
         if (player == null) stopSelf()
         return START_NOT_STICKY
