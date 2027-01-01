@@ -995,8 +995,41 @@ private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean,
         Text("القمر اليوم", Modifier.fillMaxWidth(), color = Color(0xFFD9B968),
             fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    if (waxing) "في طور التزايد" else "في طور التناقص",
+                    color = Color(0xFFFFF8E8),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    phaseName,
+                    color = Color(0xFFFFF8E8),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    "الإضاءة $illumination%",
+                    color = Color(0xFFD9B968),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                )
+            }
+            Spacer(Modifier.width(18.dp))
             Canvas(Modifier.size(76.dp)) {
                 val radius = size.minDimension * .43f
                 val centerX = size.width / 2f
@@ -1018,20 +1051,7 @@ private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean,
                 drawCircle(Color(0xFFD9B968).copy(alpha = .55f), radius, Offset(centerX, centerY),
                     style = Stroke(1.dp.toPx()))
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(phaseName, color = Color(0xFFFFF8E8), fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(5.dp))
-                Text("الإضاءة: $illumination٪", color = Color(0xFFD9B968), fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium)
-                Text(if (waxing) "في طور التزايد" else "في طور التناقص",
-                    color = Color(0xFFFFF8E8).copy(alpha = .75f), fontSize = 10.sp)
-            }
         }
-        Spacer(Modifier.height(4.dp))
-        Text("يتجدد شكل القمر تلقائياً مع تغيّر طوره.",
-            Modifier.fillMaxWidth(), color = Color(0xFFFFF8E8).copy(alpha = .65f),
-            fontSize = 9.sp, textAlign = TextAlign.Center)
     }
 }
 
