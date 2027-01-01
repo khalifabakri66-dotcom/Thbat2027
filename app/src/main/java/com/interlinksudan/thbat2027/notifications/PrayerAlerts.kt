@@ -20,6 +20,13 @@ import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.batoulapps.adhan.Prayer
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.chrono.HijrahDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.Date
 
 object PrayerAlerts {
@@ -90,6 +97,12 @@ object PrayerAlerts {
         val schedule = PrayerCalculator.calculate(city)
         val next = schedule.next
         val now = System.currentTimeMillis()
+        val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
+        val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
+        val shariaDate = if (now >= maghribMillis) today.plusDays(1) else today
+        val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
+        val shariaHijri = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
+            .withDecimalStyle(DecimalStyle.STANDARD).format(HijrahDate.from(shariaDate))
         val previous = schedule.moments
             .filter { it.prayer != Prayer.SUNRISE && it.time.before(next.time) }
             .lastOrNull()?.time
@@ -103,6 +116,10 @@ object PrayerAlerts {
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("ثبات · الصلاة القادمة: ${next.name}")
             .setContentText("${city.name} · ${PrayerCalculator.formatTime(next.time)}")
+            .setSubText("${shariaDayName} · ${shariaHijri} هـ")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                "${city.name} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
+            ))
             .setWhen(next.time.time)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
