@@ -589,7 +589,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(occasion.first, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                 Text(dateFormat.format(occasionHijri) + " هـ", color = gold, fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
             }
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
@@ -597,7 +598,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("يوم المناسبة بالتقويم الميلادي", color = cream.copy(alpha = .88f), fontSize = 11.sp)
                 Text(dateFormat.format(occasion.second) + " م", color = cream, fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
             }
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -606,8 +608,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     if (occasionMonths > 0) append("$occasionMonths شهر")
                     if (occasionDays > 0) { if (isNotEmpty()) append(" و "); append("$occasionDays يوم") }
                     if (occasionHours > 0 || isEmpty()) { if (isNotEmpty()) append(" و "); append("$occasionHours ساعة") }
-                }, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
             }
             Spacer(Modifier.height(13.dp))
             Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
@@ -656,21 +658,33 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 }
                 Spacer(Modifier.height(9.dp))
-                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(fridayHijri) + " هـ", Modifier.fillMaxWidth(), color = gold,
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("التاريخ الهجري", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(fridayHijri) + " هـ",
+                        color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }
                 Spacer(Modifier.height(4.dp))
-                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(nextFriday) + " م", Modifier.fillMaxWidth(), color = cream,
-                    fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("التاريخ الميلادي", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(nextFriday) + " م",
+                        color = cream, fontSize = 10.sp, textAlign = TextAlign.Start,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
                 Spacer(Modifier.height(8.dp))
                 Text("متبقي", Modifier.fillMaxWidth(), color = cream.copy(alpha = .8f),
                     fontSize = 10.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(3.dp))
-                Text("$fridayDays يوم", Modifier.fillMaxWidth(), color = gold,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الأيام المتبقية", color = cream.copy(alpha = .8f), fontSize = 10.sp)
+                    Text("$fridayDays يوم", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                }
                 Text("$fridayHours ساعة • $fridayMinutes دقيقة", Modifier.fillMaxWidth(),
-                    color = cream, fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 1)
+                    color = cream, fontSize = 9.sp, textAlign = TextAlign.Start, maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
                 Spacer(Modifier.height(9.dp))
                 Box(Modifier.fillMaxWidth().height(5.dp)
                     .background(Color.White.copy(alpha = .16f), RoundedCornerShape(50))) {
@@ -711,9 +725,13 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 Text("عيد ميلادي", Modifier.fillMaxWidth(), color = gold, fontSize = 13.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(8.dp))
-                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(validBirthday) + " م",
-                    Modifier.fillMaxWidth(), color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الميلادي", color = cream.copy(alpha = .78f), fontSize = 9.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(validBirthday) + " م",
+                        color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
+                }
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -767,18 +785,27 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 Spacer(Modifier.height(7.dp))
-                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(birthdayHijri) + " هـ",
-                    Modifier.fillMaxWidth(), color = cream.copy(alpha = .9f), fontSize = 10.sp,
-                    textAlign = TextAlign.Center, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الهجري", color = cream.copy(alpha = .78f), fontSize = 9.sp)
+                    Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(birthdayHijri) + " هـ",
+                        color = cream.copy(alpha = .9f), fontSize = 10.sp,
+                        textAlign = TextAlign.Start, maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
+                }
                 Spacer(Modifier.height(7.dp))
                 HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
                 Spacer(Modifier.height(7.dp))
-                Text(if (birthdayDate == null) "حدد تاريخ ميلادك" else "$birthdayMonths شهر • $birthdayDays يوم",
-                    Modifier.fillMaxWidth(), color = gold, fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("متبقي", color = cream.copy(alpha = .8f), fontSize = 9.sp)
+                    Text(if (birthdayDate == null) "حدد تاريخ ميلادك" else "$birthdayMonths شهر • $birthdayDays يوم",
+                        color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start, maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
+                }
                 if (birthdayDate != null) {
                     Text("$birthdayHours ساعة متبقية", Modifier.fillMaxWidth(), color = cream,
-                        fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 1)
+                        fontSize = 9.sp, textAlign = TextAlign.Start, maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
                 } else {
                     Text("اختر تاريخك ليعمل العدّاد", Modifier.fillMaxWidth(),
                         color = cream.copy(alpha = .72f), fontSize = 8.sp, textAlign = TextAlign.Center)
