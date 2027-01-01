@@ -22,6 +22,7 @@ import com.interlinksudan.thbat2027.R
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.interlinksudan.thbat2027.weather.WeatherRepository
 import com.batoulapps.adhan.Prayer
 import java.time.LocalDate
 import java.time.ZoneId
@@ -390,27 +391,28 @@ object PrayerAlerts {
         }
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        // Android limits the collapsed custom notification height; keep its two key rows concise.
-        val compact = RemoteViews(context.packageName, R.layout.notification_prayer_status_compact).apply {
-            setTextViewText(R.id.status_day, shariaDayName)
-            setTextViewText(R.id.status_hijri, shariaHijri)
-            setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
-            setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
-            setTextViewText(R.id.status_remaining_label, "متبقي")
-            setChronometer(R.id.status_countdown, SystemClock.elapsedRealtime() + (next.time.time - System.currentTimeMillis()).coerceAtLeast(0L), null, true)
-            setChronometerCountDown(R.id.status_countdown, true)
-            setProgressBar(R.id.status_progress, 100, progress, false)
-        }
-        val expanded = RemoteViews(context.packageName, R.layout.notification_prayer_status_expanded).apply {
-            setTextViewText(R.id.status_day, shariaDayName)
-            setTextViewText(R.id.status_hijri, shariaHijri)
-            setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
-            setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
-            setTextViewText(R.id.status_remaining_label, "متبقي")
-            setChronometer(R.id.status_countdown, SystemClock.elapsedRealtime() + (next.time.time - System.currentTimeMillis()).coerceAtLeast(0L), null, true)
-            setChronometerCountDown(R.id.status_countdown, true)
-            setProgressBar(R.id.status_progress, 100, progress, false)
-        }
+        val temperatureText = WeatherRepository.cachedTemperatureC(context, city)
+            ?.let { String.format(Locale.US, "%.0f°", it) } ?: "—"
+        fun statusViews(layoutId: Int): RemoteViews =
+            RemoteViews(context.packageName, layoutId).apply {
+                setTextViewText(R.id.status_remaining_label, "متبقي")
+                setChronometer(
+                    R.id.status_countdown,
+                    SystemClock.elapsedRealtime() + (next.time.time - System.currentTimeMillis()).coerceAtLeast(0L),
+                    null,
+                    true
+                )
+                setChronometerCountDown(R.id.status_countdown, true)
+                setProgressBar(R.id.status_progress, 100, progress, false)
+                setTextViewText(R.id.status_prayer, next.name)
+                setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
+                setTextViewText(R.id.status_day, shariaDayName)
+                setTextViewText(R.id.status_hijri, shariaHijri)
+                setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
+                setTextViewText(R.id.status_temperature_value, temperatureText)
+            }
+        val compact = statusViews(R.layout.notification_prayer_status_compact)
+        val expanded = statusViews(R.layout.notification_prayer_status_expanded)
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setCustomContentView(compact)
