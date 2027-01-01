@@ -1080,8 +1080,16 @@ private fun SettingsScreen(
     fun fetchDeviceLocation() {
         locating = true
         locationMessage = "جارٍ تحديد موقعك..."
+        val hasFineLocation = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val locationPriority = if (hasFineLocation) {
+            Priority.PRIORITY_HIGH_ACCURACY
+        } else {
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY
+        }
         val request = CurrentLocationRequest.Builder()
-            .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setPriority(locationPriority)
             .setMaxUpdateAgeMillis(10_000L)
             .setDurationMillis(20_000L)
             .build()
