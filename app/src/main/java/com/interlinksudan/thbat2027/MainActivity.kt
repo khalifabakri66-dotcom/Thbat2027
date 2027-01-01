@@ -907,7 +907,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             .padding(horizontal = 11.dp, vertical = 12.dp)
                     ) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("مواقيت الصلاة", color = if (dark) cream else ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("مواقيت الصلاة", color = if (isNextPrayer) { if (dark) ink else cream } else if (dark) cream else ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
                             Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
                         }
@@ -925,7 +925,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                             .height(70.dp)
                                             .background(
                                                 when {
-                                                    isNextPrayer -> if (dark) Color(0xFF17483C) else Color(0xFF103D32)
+                                                    isNextPrayer -> if (dark) Color(0xFFE8DDBF) else Color(0xFF103D32)
                                                     dark && isSunrise -> Color(0xFF17483C)
                                                     dark -> Color(0xFF103D32)
                                                     isSunrise -> Color(0xFFE8DDBF)
@@ -961,7 +961,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                         Text(
                                             PrayerCalculator.formatTime(item.time) +
                                                 if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
-                                            color = if (dark) Color(0xFFD9B968) else Color(0xFF805B19),
+                                            color = if (isNextPrayer) { if (dark) Color(0xFF805B19) else Color(0xFFD9B968) } else if (dark) Color(0xFFD9B968) else Color(0xFF805B19),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
