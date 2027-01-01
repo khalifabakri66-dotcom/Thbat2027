@@ -2,6 +2,7 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="thbat_device_location.xml" />
+        <exclude domain="sharedpref" path="thbat_weather_cache.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="thbat_device_location.xml" />
