@@ -1197,31 +1197,79 @@ private fun HomeScreen(
                 }
             }
         } else {
+            val sectionTitle = when (selectedHomeCard) {
+                "prayer_times" -> "مواقيت الصلاة"
+                "occasion" -> "المناسبة القادمة"
+                "moon" -> "القمر اليوم"
+                "weather" -> "الطقس"
+                "friday" -> "الجمعة القادمة"
+                "birthday" -> "عيد ميلادي"
+                else -> ""
+            }
+            val sectionSubtitle = when (selectedHomeCard) {
+                "prayer_times" -> "جدول صلوات اليوم وإمكانية تعديل أوقاتها"
+                "occasion" -> "تابع موعد المناسبة الإسلامية القادمة"
+                "moon" -> "طور القمر ونسبة الإضاءة الحالية"
+                "weather" -> "أحوال الطقس في ${city.locationLabel}"
+                "friday" -> "الوقت المتبقي حتى دخول يوم الجمعة"
+                "birthday" -> "تاريخ الميلاد والعمر والموعد القادم"
+                else -> ""
+            }
             Column(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 13.dp, vertical = 5.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.weight(1f).fillMaxWidth()
+                    .background(
+                        if (dark) Brush.verticalGradient(listOf(Color(0xFF092E26), Deep))
+                        else Brush.verticalGradient(listOf(Color(0xFFFFFCF5), Color(0xFFEDE4D3)))
+                    )
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { selectedHomeCard = null }) {
-                        Text("رجوع", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("رجوع", color = if (dark) Gold else Color(0xFF80632E),
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
-                    Text(
-                        when (selectedHomeCard) {
-                            "prayer_times" -> "مواقيت الصلاة"
-                            "occasion" -> "المناسبة القادمة"
-                            "moon" -> "القمر اليوم"
-                            "weather" -> "الطقس"
-                            "friday" -> "الجمعة القادمة"
-                            "birthday" -> "عيد ميلادي"
-                            else -> ""
-                        },
-                        Modifier.weight(1f), color = foreground, fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-                    )
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(sectionTitle, color = foreground, fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(sectionSubtitle, color = foreground.copy(alpha = .72f),
+                            fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
+                    }
                     Spacer(Modifier.width(48.dp))
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    renderHomeCard(selectedHomeCard!!)
+                Box(
+                    Modifier.weight(1f).fillMaxWidth()
+                        .background(
+                            if (dark) Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF0B3028)))
+                            else Brush.linearGradient(listOf(Color(0xFFFFFEFA), Color(0xFFF3EBDD))),
+                            RoundedCornerShape(26.dp)
+                        )
+                        .drawBehind {
+                            val edge = if (dark) Gold.copy(alpha = .72f) else Color(0xFFB99A5A)
+                            drawRoundRect(edge, style = Stroke(1.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(26.dp.toPx()))
+                            drawRoundRect(edge.copy(alpha = .24f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()),
+                                size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()),
+                                style = Stroke(.7.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()))
+                            drawCircle(edge.copy(alpha = .12f), size.minDimension * .22f,
+                                Offset(size.width * .92f, size.height * .12f))
+                            drawCircle(edge.copy(alpha = .10f), size.minDimension * .16f,
+                                Offset(size.width * .08f, size.height * .88f))
+                        }
+                        .padding(horizontal = 14.dp, vertical = 18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = 1.08f
+                                scaleY = 1.08f
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        renderHomeCard(selectedHomeCard!!)
+                    }
                 }
             }
         }
