@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ThbatApp(adhanScreenRequest: Int) {
+    val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
@@ -308,7 +309,6 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val fridayProgress = ((now - fridayPeriodStart).toFloat() /
         (fridayTargetMillis - fridayPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
 
-    val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var birthdayDate by remember(context) {
         mutableStateOf(preferences.getString("birthday_date", null)?.let {
