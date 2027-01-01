@@ -94,6 +94,10 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         if (intent?.getBooleanExtra(EXTRA_OPEN_ADHAN_SCREEN, false) == true) {
+            if (Build.VERSION.SDK_INT >= 27) {
+                setShowWhenLocked(true)
+                setTurnScreenOn(true)
+            }
             adhanScreenRequest.intValue++
         }
         setContent { ThbatApp(adhanScreenRequest.intValue) }
@@ -103,6 +107,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_ADHAN_SCREEN, false)) {
+            if (Build.VERSION.SDK_INT >= 27) {
+                setShowWhenLocked(true)
+                setTurnScreenOn(true)
+            }
             adhanScreenRequest.intValue++
         }
     }
