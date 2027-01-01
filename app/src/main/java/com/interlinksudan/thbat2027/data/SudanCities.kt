@@ -9,8 +9,16 @@ data class City(
     val deviceAreaLabel: String? = null
 ) {
     val locationLabel: String get() = if (!isDeviceLocation) "$name · $state"
-        else deviceAreaLabel?.let { "موقعك الحالي · $it" }
-        ?: if (state.isBlank()) "موقعك الحالي" else "موقعك الحالي قرب $name"
+        else {
+            val arabicArea = deviceAreaLabel?.trim()?.takeIf { label ->
+                label.any { it in '\u0600'..'\u06FF' }
+            }
+            arabicArea ?: listOf(name.takeIf { it != "موقعك الحالي" }, state)
+                .filterNotNull()
+                .filter { it.isNotBlank() }
+                .joinToString("، ")
+                .ifBlank { "موقعك الحالي" }
+        }
 }
 
 object SudanCities {
