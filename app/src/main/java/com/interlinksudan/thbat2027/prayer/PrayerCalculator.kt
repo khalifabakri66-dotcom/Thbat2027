@@ -62,7 +62,7 @@ object PrayerCalculator {
                 moment
             } else {
                 val adjusted = date.atStartOfDay(zoneId).plusMinutes(minuteOfDay.toLong())
-                moment.copy(time = Date.from(adjusted.atZone(zoneId).toInstant()))
+                moment.copy(time = Date.from(adjusted.toInstant()))
             }
         }
     }
