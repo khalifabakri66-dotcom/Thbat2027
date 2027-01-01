@@ -8,7 +8,17 @@ import com.interlinksudan.thbat2027.notifications.PrayerAlerts
  * مصدر موحد للإعدادات الدائمة. لا تستدعيه الواجهات مباشرة.
  * تبقى تفاصيل التخزين وخدمات التنبيه هنا بدلاً من Activity/Composable.
  */
-class SettingsRepository(context: Context) {
+interface SettingsDataSource {
+    override fun load(): SettingsSnapshot
+    override fun saveCity(city: City)
+    override fun saveDeviceLocation(city: City, latitude: Double, longitude: Double): City
+    override fun saveDark(enabled: Boolean)
+    override fun saveFont(name: String)
+    override fun saveFontScale(scale: Float)
+    override fun saveStatusNotifications(enabled: Boolean, city: City)
+}
+
+class SettingsRepository(context: Context) : SettingsDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
 
