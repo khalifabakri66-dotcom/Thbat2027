@@ -907,7 +907,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             .padding(horizontal = 11.dp, vertical = 12.dp)
                     ) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("مواقيت الصلاة", color = if (isNextPrayer) { if (dark) ink else cream } else if (dark) cream else ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("مواقيت الصلاة", color = if (dark) cream else ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
                             Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
                         }
@@ -951,7 +951,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                     ) {
                                         Text(
                                             item.name,
-                                            color = if (dark) cream else ink,
+                                            color = if (isNextPrayer) { if (dark) ink else cream } else if (dark) cream else ink,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
