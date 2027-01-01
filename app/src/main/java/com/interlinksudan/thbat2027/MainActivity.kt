@@ -1372,26 +1372,44 @@ private fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionCard("الموقع ومواقيت الصلاة", dark) {
-            Text(if (city.isDeviceLocation) "الموقع المعتمد: ${city.locationLabel}" else "المدينة الحالية: ${city.name} – ${city.state}", color = foreground)
-            if (city.isDeviceLocation) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("⌖", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(9.dp))
                 Text(
-                    if (city.state.isBlank()) "تُحسب المواقيت مباشرةً على إحداثيات هاتفك."
-                    else "تُحسب المواقيت على إحداثيات هاتفك الفعلية، والمدينة المعروضة للتعريف التقريبي فقط.",
-                    color = foreground.copy(alpha = .72f), fontSize = 11.sp
+                    if (city.isDeviceLocation) city.locationLabel else listOf(city.name, city.state).filter { it.isNotBlank() }.joinToString("، "),
+                    color = foreground,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = {
-                val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                if (fine || coarse) fetchDeviceLocation()
-                else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-            }, enabled = !locating) {
-                if (locating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                else Text("تحديد موقعي الحالي", color = Gold)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(onClick = {
+                    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    if (fine || coarse) fetchDeviceLocation()
+                    else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                }, enabled = !locating) {
+                    if (locating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    else Text("⌖", color = Gold, fontSize = 18.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("الموقع الحالي", color = Gold)
+                }
+                Spacer(Modifier.width(10.dp))
+                OutlinedButton(onClick = { expanded = true }) {
+                    Text("▦", color = Gold, fontSize = 17.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("تحديد المدينة", color = Gold)
+                }
             }
             if (locationMessage.isNotBlank()) Text(locationMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
-            OutlinedButton(onClick = { expanded = true }) { Text("اختيار المدينة يدوياً", color = Gold) }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false; citySearch = "" },
@@ -1420,7 +1438,7 @@ private fun SettingsScreen(
                     }
                 }
             }
-            Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي · المنطقة الزمنية: الخرطوم", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+            Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
         SectionCard("الأذان والتنبيهات", dark) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
