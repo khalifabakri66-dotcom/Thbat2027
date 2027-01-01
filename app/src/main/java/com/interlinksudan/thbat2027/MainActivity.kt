@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,6 +83,7 @@ private fun ThbatApp() {
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
+    var showAdhanDetails by remember { mutableStateOf(false) }
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
     var alertsEnabled by remember { mutableStateOf(PrayerAlerts.isEnabled(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -112,15 +114,15 @@ private fun ThbatApp() {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (showSettings) "الإعدادات" else "ثبات",
+                        when { showSettings -> "الإعدادات"; showAdhanDetails -> "الأذان"; else -> "ثبات" },
                         color = foreground, fontSize = 25.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     TextButton(
-                        onClick = { showSettings = !showSettings },
+                        onClick = { if (showSettings || showAdhanDetails) { showSettings = false; showAdhanDetails = false } else showSettings = true },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     ) {
-                        Text(if (showSettings) "الرئيسية" else "الإعدادات", color = Gold)
+                        Text(if (showSettings || showAdhanDetails) "الرئيسية" else "الإعدادات", color = Gold)
                     }
                 }
                 if (showSettings) SettingsScreen(
@@ -143,7 +145,8 @@ private fun ThbatApp() {
                             PrayerAlerts.disable(context)
                         }
                     }
-                ) else HomeScreen(city, dark, foreground)
+                ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
+                else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
             }
         }
         }
@@ -152,7 +155,7 @@ private fun ThbatApp() {
 
 
 @Composable
-private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
+private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDetails: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city) }
@@ -188,7 +191,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
         }
 
         // Hero prayer panel: layered emerald, double frame and a drawn mihrab silhouette.
-        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF0B392F), Color(0xFF06271F))), RoundedCornerShape(27.dp))
+        Box(Modifier.fillMaxWidth().clickable { onAdhanDetails() }.background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF0B392F), Color(0xFF06271F))), RoundedCornerShape(27.dp))
             .drawBehind {
                 drawRoundRect(gold, style = Stroke(1.25.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx()))
                 drawRoundRect(gold.copy(alpha = .34f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
