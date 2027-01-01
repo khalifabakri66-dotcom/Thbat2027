@@ -1041,9 +1041,14 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 "moon" -> {
-        val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
-        MoonPhaseCard(moonPhase.name, moonPhase.illumination, moonPhase.waxing, moonPhase.fraction)
-
+                    val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
+                    MoonPhaseCard(
+                        phaseName = moonPhase.name,
+                        illumination = moonPhase.illumination,
+                        waxing = moonPhase.waxing,
+                        fraction = moonPhase.fraction,
+                        dark = dark
+                    )
                 }
                 "weather" -> WeatherCard(city, dark, now)
                 "friday" -> fridayCard(Modifier.fillMaxWidth())
@@ -1433,82 +1438,118 @@ private fun AdhanScreen(
 }
 
 @Composable
-private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean, fraction: Double) {
+private fun MoonPhaseCard(
+    phaseName: String,
+    illumination: Int,
+    waxing: Boolean,
+    fraction: Double,
+    dark: Boolean
+) {
+    val cardShape = RoundedCornerShape(20.dp)
+    val cardBackground = if (dark) {
+        Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFFFFFCF3), Color(0xFFF1EAD8)))
+    }
+    val titleColor = if (dark) Color(0xFFD9B968) else Color(0xFF124B3D)
+    val primaryText = if (dark) Color(0xFFFFF8E8) else Color(0xFF183B32)
+    val secondaryText = if (dark) Color(0xFFD9B968) else Color(0xFF80652E)
+    val borderColor = if (dark) Color(0xFFD9B968).copy(alpha = .85f) else Color(0xFFB99A55).copy(alpha = .8f)
+
     Column(
         Modifier.fillMaxWidth()
-            .background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(20.dp))
+            .background(cardBackground, cardShape)
             .drawBehind {
-                drawRoundRect(Color(0xFFD9B968).copy(alpha = .85f), style = Stroke(1.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()))
+                drawRoundRect(
+                    borderColor,
+                    style = Stroke(1.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())
+                )
             }
             .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         Text(
             "القمر اليوم",
             Modifier.fillMaxWidth(),
-            color = Color(0xFFD9B968),
+            color = titleColor,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Rtl)
         )
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(112.dp)) {
-            Canvas(Modifier.size(88.dp).align(Alignment.Center)) {
-                val radius = size.minDimension * .43f
-                val centerX = size.width / 2f
-                val centerY = size.height / 2f
-                drawCircle(Color(0xFF172B27), radius, Offset(centerX, centerY))
-                val terminator = cos(2.0 * Math.PI * fraction).toFloat()
-                val direction = if (waxing) 1f else -1f
-                val path = Path().apply {
-                    moveTo(centerX, centerY - radius)
-                    cubicTo(centerX + direction * radius * 1.35f, centerY - radius * .55f,
-                        centerX + direction * radius * 1.35f, centerY + radius * .55f,
-                        centerX, centerY + radius)
-                    cubicTo(centerX + direction * terminator * radius * 2f, centerY + radius * .72f,
-                        centerX + direction * terminator * radius * 2f, centerY - radius * .72f,
-                        centerX, centerY - radius)
-                    close()
-                }
-                drawPath(path, Color(0xFFF6E7B8))
-                drawCircle(Color(0xFFD9B968).copy(alpha = .55f), radius, Offset(centerX, centerY),
-                    style = Stroke(1.dp.toPx()))
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Column(
-                Modifier.align(Alignment.CenterEnd).fillMaxWidth(.36f),
+                modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    if (waxing) "في طور التزايد" else "في طور التناقص",
-                    color = Color(0xFFFFF8E8),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.End,
-                    maxLines = 1
-                )
-                Text(
                     phaseName,
-                    color = Color(0xFFFFF8E8),
+                    color = primaryText,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.End,
                     maxLines = 2
                 )
                 Text(
+                    if (waxing) "في طور التزايد" else "في طور التناقص",
+                    color = secondaryText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    maxLines = 1
+                )
+                Text(
                     "الإضاءة $illumination%",
-                    color = Color(0xFFD9B968),
+                    color = secondaryText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.End,
                     style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
                 )
             }
+            Box(
+                modifier = Modifier.size(width = 100.dp, height = 112.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(Modifier.size(88.dp)) {
+                    val radius = size.minDimension * .43f
+                    val centerX = size.width / 2f
+                    val centerY = size.height / 2f
+                    drawCircle(Color(0xFF172B27), radius, Offset(centerX, centerY))
+                    val terminator = cos(2.0 * Math.PI * fraction).toFloat()
+                    val direction = if (waxing) 1f else -1f
+                    val path = Path().apply {
+                        moveTo(centerX, centerY - radius)
+                        cubicTo(
+                            centerX + direction * radius * 1.35f, centerY - radius * .55f,
+                            centerX + direction * radius * 1.35f, centerY + radius * .55f,
+                            centerX, centerY + radius
+                        )
+                        cubicTo(
+                            centerX + direction * terminator * radius * 2f, centerY + radius * .72f,
+                            centerX + direction * terminator * radius * 2f, centerY - radius * .72f,
+                            centerX, centerY - radius
+                        )
+                        close()
+                    }
+                    drawPath(path, Color(0xFFF6E7B8))
+                    drawCircle(
+                        Color(0xFFD9B968).copy(alpha = .55f),
+                        radius,
+                        Offset(centerX, centerY),
+                        style = Stroke(1.dp.toPx())
+                    )
+                }
+            }
         }
     }
 }
-
 private fun nextIslamicOccasion(today: LocalDate): Pair<String, LocalDate> {
     val hijriYear = HijrahDate.from(today).get(java.time.temporal.ChronoField.YEAR)
     val occasions = listOf(
