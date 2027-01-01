@@ -16,6 +16,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".notifications.PrayerAlarmReceiver" android:exported="false" />
+        <receiver android:name=".notifications.DailyVerseAlertReceiver" android:exported="false" />
         <receiver android:name=".notifications.BootReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
