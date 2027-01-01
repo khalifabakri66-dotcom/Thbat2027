@@ -115,7 +115,7 @@ internal data class WeatherSnapshot(
                 apparentC = root.optNullableDouble("apparentC"),
                 weatherCode = root.optInt("weatherCode", 0),
                 modelCount = root.optInt("modelCount", 0),
-                modelTotal = root.optInt("modelTotal", GLOBAL_WEATHER_MODELS.size),
+                modelTotal = root.optInt("modelTotal", GLOBAL_WEATHER_MODELS.map { it.family }.distinct().size),
                 sourceNames = sourceNames,
                 temperatureSpreadC = root.optDouble("temperatureSpreadC", 0.0),
                 fetchedAtMillis = root.getLong("fetchedAtMillis"),
