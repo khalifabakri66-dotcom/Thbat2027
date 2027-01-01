@@ -45,6 +45,7 @@ object PrayerAlerts {
     private const val KEY_DEVICE_LOCATION = "device_location_enabled"
     private const val KEY_LATITUDE = "device_location_latitude"
     private const val KEY_LONGITUDE = "device_location_longitude"
+    private const val KEY_DEVICE_AREA_LABEL = "device_location_area_label"
     const val STATUS_CHANNEL = "thbat_prayer_status_v2"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
     const val STATUS_ID = 7001
@@ -56,29 +57,32 @@ object PrayerAlerts {
     fun saveCity(context: Context, city: City) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state)
-            .putBoolean(KEY_DEVICE_LOCATION, false).remove(KEY_LATITUDE).remove(KEY_LONGITUDE).apply()
+            .putBoolean(KEY_DEVICE_LOCATION, false).remove(KEY_LATITUDE).remove(KEY_LONGITUDE)
+            .remove(KEY_DEVICE_AREA_LABEL).apply()
     }
 
     fun saveDeviceLocation(context: Context, nearestCity: City, latitude: Double, longitude: Double) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_CITY, nearestCity.name).putString(KEY_STATE, nearestCity.state)
             .putBoolean(KEY_DEVICE_LOCATION, true)
-            .putString(KEY_LATITUDE, latitude.toString()).putString(KEY_LONGITUDE, longitude.toString()).apply()
+            .putString(KEY_LATITUDE, latitude.toString()).putString(KEY_LONGITUDE, longitude.toString())
+            .putString(KEY_DEVICE_AREA_LABEL, nearestCity.deviceAreaLabel).apply()
     }
 
     fun selectedCity(context: Context): City {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val name = prefs.getString(KEY_CITY, null)
         val state = prefs.getString(KEY_STATE, null)
+        val areaLabel = prefs.getString(KEY_DEVICE_AREA_LABEL, null)
         val nearest = SudanCities.cities.firstOrNull { it.name == name && it.state == state } ?: SudanCities.default
         if (!prefs.getBoolean(KEY_DEVICE_LOCATION, false)) return nearest
         val latitude = prefs.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
         val longitude = prefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
         if (latitude == null || longitude == null || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return nearest
         if (name == "موقعك الحالي" && prefs.getBoolean(KEY_DEVICE_LOCATION, false)) {
-            return City("موقعك الحالي", "", latitude, longitude, isDeviceLocation = true)
+            return City("موقعك الحالي", "", latitude, longitude, isDeviceLocation = true, deviceAreaLabel = areaLabel)
         }
-        return nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true)
+        return nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true, deviceAreaLabel = areaLabel)
     }
 
     // Migrate the old combined switch once, preserving the user's previous behaviour.
