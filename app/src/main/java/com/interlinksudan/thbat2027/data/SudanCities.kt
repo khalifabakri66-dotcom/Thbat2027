@@ -1,7 +1,16 @@
 package com.interlinksudan.thbat2027.data
 
-data class City(val name: String, val state: String, val latitude: Double, val longitude: Double, val isDeviceLocation: Boolean = false) {
-    val locationLabel: String get() = if (!isDeviceLocation) "$name · $state" else if (state.isBlank()) "موقعك الحالي" else "موقعك الحالي قرب $name"
+data class City(
+    val name: String,
+    val state: String,
+    val latitude: Double,
+    val longitude: Double,
+    val isDeviceLocation: Boolean = false,
+    val deviceAreaLabel: String? = null
+) {
+    val locationLabel: String get() = if (!isDeviceLocation) "$name · $state"
+        else deviceAreaLabel?.let { "موقعك الحالي · $it" }
+        ?: if (state.isBlank()) "موقعك الحالي" else "موقعك الحالي قرب $name"
 }
 
 object SudanCities {
