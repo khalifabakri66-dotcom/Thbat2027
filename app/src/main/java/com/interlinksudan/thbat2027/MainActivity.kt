@@ -80,6 +80,7 @@ import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.interlinksudan.thbat2027.weather.WeatherCard
 import com.interlinksudan.thbat2027.ui.theme.*
+import com.interlinksudan.thbat2027.ui.screens.zakat.ZakatCalculatorScreen
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
