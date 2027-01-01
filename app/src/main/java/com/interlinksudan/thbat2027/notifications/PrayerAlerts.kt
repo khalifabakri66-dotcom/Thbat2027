@@ -34,7 +34,7 @@ object PrayerAlerts {
     private const val KEY_CITY = "city_name"
     private const val KEY_STATE = "state_name"
     private const val KEY_ENABLED = "prayer_alerts_enabled"
-    const val STATUS_CHANNEL = "thbat_prayer_status_v1"
+    const val STATUS_CHANNEL = "thbat_prayer_status_v2"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
     const val STATUS_ID = 7001
     const val PLAYBACK_ID = 7002
@@ -78,10 +78,11 @@ object PrayerAlerts {
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "إشعار ثابت يعرض الصلاة القادمة والعد التنازلي"
-                setSound(null, null)
+            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "إشعار ظاهر ضمن الإشعارات العادية يعرض الصلاة القادمة والعد التنازلي"
+                setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
                 enableVibration(false)
+                setShowBadge(false)
             })
             manager.createNotificationChannel(NotificationChannel(PLAYBACK_CHANNEL, "صوت الأذان", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "إشعار تشغيل الأذان"
