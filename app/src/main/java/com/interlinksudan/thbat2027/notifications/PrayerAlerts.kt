@@ -395,6 +395,8 @@ object PrayerAlerts {
         migrateLegacySettings(context)
         migratePrayerAlertModes(context)
         createChannels(context)
+        // Daily Quran reminders are scheduled independently from adhan/status notifications.
+        DailyVerseAlerts.schedule(context, city)
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (isStatusEnabled(context)) {
             showStatus(context, city)
