@@ -1,5 +1,7 @@
 package com.interlinksudan.thbat2027.ui.screens.adhan
 
+import com.interlinksudan.thbat2027.R
+
 import android.Manifest
 import android.location.Address
 import android.location.Geocoder
@@ -390,5 +392,3 @@ internal fun AdhanScreen(
 }
 
 
-
-import com.interlinksudan.thbat2027.R
