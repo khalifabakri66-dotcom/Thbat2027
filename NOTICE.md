@@ -10,3 +10,11 @@
 - Original upload SHA-1: `a1fa4fd942401922c5c3301816384aae86956522`
 
 The CI workflow verifies the downloaded file against the published SHA-1 before building.
+
+## Arabic UI font
+
+- Font: Noto Kufi Arabic variable TTF
+- Copyright: Google LLC
+- Source: https://github.com/google/fonts/tree/652edd9688496f88c4cf41706c892fe10f9f3c92/ofl/notokufiarabic
+- License: SIL Open Font License 1.1 (OFL)
+- Downloaded by the CI workflow from a pinned Google Fonts commit.
