@@ -1943,11 +1943,33 @@ private fun SettingsScreen(
         }
     }
 
+    var settingsCategory by remember { mutableStateOf("location") }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        SectionCard("الموقع ومواقيت الصلاة", dark) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf(
+                "location" to "الموقع",
+                "adhan" to "الأذان",
+                "alerts" to "التنبيهات",
+                "appearance" to "المظهر"
+            ).forEach { (key, label) ->
+                val selected = settingsCategory == key
+                Surface(
+                    modifier = Modifier.weight(1f).height(42.dp).clickable { settingsCategory = key },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) Gold.copy(alpha = .22f) else if (dark) Color(0xFF12483B) else Color(0xFFFFF9EB),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = if (selected) 1f else .45f))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(label, color = if (selected) Gold else foreground,
+                            fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+        }
+        if (settingsCategory == "location") SectionCard("الموقع ومواقيت الصلاة", dark) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Start,
@@ -2016,7 +2038,8 @@ private fun SettingsScreen(
             }
             Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
-        SectionCard("الأذان", dark) {
+        }
+        if (settingsCategory == "adhan") SectionCard("الأذان", dark) {
             Text("أذان صوتي", color = foreground, fontWeight = FontWeight.Bold)
             Text(if (selectedAudioUri == null) "الصوت الافتراضي" else "ملف صوت مخصص", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
             Row(
@@ -2114,7 +2137,8 @@ private fun SettingsScreen(
             }
             if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
         }
-        SectionCard("التنبيهات", dark) {
+        }
+        if (settingsCategory == "alerts") SectionCard("التنبيهات", dark) {
 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("الإشعار الدائم والعد التنازلي", color = foreground)
@@ -2222,6 +2246,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                 }
             }
         }
+        }
         if (showMediaPreview) {
             Dialog(onDismissRequest = { showMediaPreview = false }) {
                 Surface(
@@ -2235,7 +2260,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                 }
             }
         }
-        SectionCard("المظهر والخط", dark) {
+        if (settingsCategory == "appearance") SectionCard("المظهر والخط", dark) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("الوضع الداكن", color = foreground)
                 Switch(checked = dark, onCheckedChange = onDark)
