@@ -124,6 +124,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                         horizontalAlignment = Alignment.Start,
                         modifier = Modifier.weight(1f)
                     ) {
+                        Text("درجة الحرارة", color = foreground.copy(alpha = .68f), fontSize = 9.sp)
                         Text(
                             "${current.temperatureC.toInt()}°",
                             color = foreground,
@@ -167,7 +168,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 else -> "اختلاف ملحوظ بين النماذج"
             }
             Text(
-                "$agreement • ${current.modelCount} من ${current.modelTotal} نموذجاً",
+                "$agreement • ${current.modelCount} من ${current.modelTotal} مجموعة نمذجة",
                 Modifier.fillMaxWidth(),
                 color = foreground.copy(alpha = .76f),
                 fontSize = 9.sp,
