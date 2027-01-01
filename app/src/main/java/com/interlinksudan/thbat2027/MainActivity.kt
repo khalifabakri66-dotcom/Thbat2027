@@ -271,8 +271,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     var manualTimesRevision by remember { mutableIntStateOf(0) }
     val schedule = remember(city, now / 60_000L, manualTimesRevision) { PrayerCalculator.calculate(city, context = context) }
     val today = LocalDate.now(Khartoum)
-    val maghrib = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
-    val shariaDate = if (now >= maghrib) today.plusDays(1) else today
+    val shariaDate = PrayerCalculator.currentShariaDate(city, now, context)
     val hijri = HijrahDate.from(shariaDate)
     val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
     val dayName = shariaDate.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
@@ -283,7 +282,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val previous = schedule.moments.filter { it.prayer != Prayer.SUNRISE && it.time.before(schedule.next.time) }.lastOrNull()?.time
     val interval = if (previous == null) 6 * 60 * 60 * 1000L else (schedule.next.time.time - previous.time).coerceAtLeast(1L)
     val progress = (1f - remaining.toFloat() / interval.toFloat()).coerceIn(0f, 1f)
-    val occasion = remember(today) { nextIslamicOccasion(today) }
+    val occasion = remember(shariaDate) { nextIslamicOccasion(shariaDate) }
     val occasionHijri = HijrahDate.from(occasion.second)
     val occasionTargetMillis = remember(occasion) { occasion.second.atStartOfDay(Khartoum).toInstant().toEpochMilli() }
     val occasionRemaining = (occasionTargetMillis - now).coerceAtLeast(0L)
@@ -301,8 +300,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val cream = Color(0xFFFFF8E8)
     val ink = Color(0xFF123B30)
 
-    val weekFriday = remember(today) { today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
-    val nextFriday = remember(today) { today.with(TemporalAdjusters.next(DayOfWeek.FRIDAY)) }
+    val weekFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
+    val nextFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.next(DayOfWeek.FRIDAY)) }
     val fridayTargetMillis = remember(nextFriday) { nextFriday.atStartOfDay(Khartoum).toInstant().toEpochMilli() }
     val fridayRemaining = (fridayTargetMillis - now).coerceAtLeast(0L)
     val fridayDays = fridayRemaining / 86_400_000L
