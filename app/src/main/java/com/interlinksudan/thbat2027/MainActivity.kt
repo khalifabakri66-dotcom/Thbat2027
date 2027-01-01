@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -49,6 +51,7 @@ private val Gold = Color(0xFFC6A45A)
 private val Ivory = Color(0xFFF5F0E4)
 private val Ink = Color(0xFF173B32)
 private val Khartoum = ZoneId.of("Africa/Khartoum")
+private val Kufi = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,8 +84,11 @@ private fun ThbatApp() {
     val background = if (dark) Deep else Ivory
     val foreground = if (dark) Ivory else Ink
 
-    MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Gold, background = Deep, surface = Emerald)
-    else lightColorScheme(primary = Emerald, background = Ivory, surface = Color.White)) {
+    MaterialTheme(
+        colorScheme = if (dark) darkColorScheme(primary = Gold, background = Deep, surface = Emerald)
+        else lightColorScheme(primary = Emerald, background = Ivory, surface = Color.White),
+        typography = Typography(defaultFontFamily = Kufi)
+    ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(Modifier.fillMaxSize().background(background)) {
                 Row(
