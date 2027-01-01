@@ -1053,9 +1053,10 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: (
     val lifecycleOwner = LocalLifecycleOwner.current
     var videoView by remember(screenMediaUri) { mutableStateOf<VideoView?>(null) }
     var videoPrepared by remember(screenMediaUri) { mutableStateOf(false) }
+    var videoFailed by remember(screenMediaUri) { mutableStateOf(false) }
     var animationTick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(screenMediaUri) {
-        if (screenMediaUri == null || screenMediaType != "video") {
+    LaunchedEffect(screenMediaUri, videoFailed) {
+        if (screenMediaUri == null || screenMediaType != "video" || videoFailed) {
             while (true) {
                 animationTick++
                 delay(80)
@@ -1085,7 +1086,7 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: (
             Brush.verticalGradient(listOf(Color(0xFF092B24), Color(0xFF031B17)))
         )
     ) {
-        if (screenMediaUri != null && screenMediaType == "video") {
+        if (screenMediaUri != null && screenMediaType == "video" && !videoFailed) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { view ->
@@ -1097,6 +1098,11 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: (
                             player.setVolume(1f, 1f)
                             videoPrepared = true
                             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) start()
+                        }
+                        setOnErrorListener { _, _, _ ->
+                            videoPrepared = false
+                            videoFailed = true
+                            true
                         }
                     }
                 },
