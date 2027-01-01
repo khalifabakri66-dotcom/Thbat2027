@@ -66,7 +66,7 @@ object PrayerAlerts {
     private const val KEY_LATITUDE = "device_location_latitude"
     private const val KEY_LONGITUDE = "device_location_longitude"
     private const val KEY_DEVICE_AREA_LABEL = "device_location_area_label"
-    const val STATUS_CHANNEL = "thbat_prayer_status_v2"
+    const val STATUS_CHANNEL = "thbat_prayer_status_v3"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
     const val SCREEN_CHANNEL = "thbat_adhan_screen_v1"
     const val STATUS_ID = 7001
@@ -392,9 +392,9 @@ object PrayerAlerts {
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "إشعار ظاهر ضمن الإشعارات العادية يعرض الصلاة القادمة والعد التنازلي"
-                setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "إشعار صامت ظاهر يعرض الصلاة القادمة والعد التنازلي"
+                setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
             })
@@ -527,7 +527,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (adhanEnabled || (prayerName != null && PrayerAlerts.isPrayerAdhanEnabled(context, prayerName))) {
             val playbackIntent = Intent(context, AdhanPlaybackService::class.java)
                 .putExtra(PrayerAlerts.EXTRA_PRAYER_NAME, prayerName)
-            ContextCompat.startForegroundService(context, playbackIntent)
+            try {
+                ContextCompat.startForegroundService(context, playbackIntent)
+            } catch (_: IllegalStateException) {
+                // An inexact alarm is not exempt from Android's background foreground-service restrictions.
+            } catch (_: SecurityException) {
+                // Keep the receiver alive if Android rejects the media-playback service.
+            }
         }
         if (statusEnabled) {
             PrayerAlerts.showStatus(context, city)
