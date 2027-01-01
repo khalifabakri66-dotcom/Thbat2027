@@ -540,22 +540,22 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         // Upcoming occasion: centered heading, values aligned to the far left in RTL.
         Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
             .drawBehind {
-                drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
-                drawRoundRect(gold.copy(alpha = .28f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()), style = Stroke(.6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
+                drawRoundRect(gold.copy(alpha = .9f), style = Stroke(1.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
                 val y = size.height * .13f
                 listOf(.16f, .84f).forEach { x -> drawLine(gold.copy(alpha = .72f), Offset(size.width * x, 0f), Offset(size.width * x, y), 1.dp.toPx()); drawCircle(gold, 4.dp.toPx(), Offset(size.width * x, y + 4.dp.toPx()), style = Stroke(1.dp.toPx())) }
                 drawCircle(gold, 12.dp.toPx(), Offset(size.width * .88f, size.height * .72f))
                 drawCircle(Color(0xFF124B3D), 10.dp.toPx(), Offset(size.width * .92f, size.height * .68f))
-            }.padding(18.dp)) {
+            }.padding(15.dp)) {
             Text("المناسبة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 14.sp,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(13.dp))
+            Spacer(Modifier.height(9.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(occasion.first, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                 Text(dateFormat.format(occasionHijri) + " هـ", color = gold, fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
             }
-            Spacer(Modifier.height(11.dp))
+            Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
