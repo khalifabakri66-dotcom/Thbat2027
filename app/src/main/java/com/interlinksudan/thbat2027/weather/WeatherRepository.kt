@@ -208,7 +208,7 @@ object WeatherRepository {
             weatherCode = commonCode,
             modelCount = currentTemps.size,
             modelTotal = GLOBAL_WEATHER_MODELS.map { it.family }.distinct().size,
-            sourceNames = models.map { it.source.label },
+            sourceNames = models.filter { it.currentTemperature != null }.map { it.source.label },
             temperatureSpreadC = spread,
             fetchedAtMillis = currentTime,
             events = events,
@@ -332,7 +332,8 @@ object WeatherRepository {
                     "rain" -> code !in 51..67 && code !in 80..82 && code !in 95..99 &&
                         (hour.precipitationProbability ?: 0.0) < 45.0 &&
                         (hour.precipitationMm ?: 0.0) < 0.3
-                    "dust" -> (air?.dustByHour?.get(hour.timeMillis) ?: 0.0) < 60.0
+                    "dust" -> (nearestValue(air?.dustByHour, hour.timeMillis) ?: 0.0) < 60.0 &&
+                        (nearestValue(air?.pm10ByHour, hour.timeMillis) ?: 0.0) < 100.0
                     "fog" -> code != 45 && code != 48
                     "wind" -> (hour.windGustKmh ?: 0.0) < 50.0
                     else -> true
