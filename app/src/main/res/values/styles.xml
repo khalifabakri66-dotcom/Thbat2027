@@ -1,11 +1,11 @@
 <resources>
-    <style name="Theme.Thbat" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="Base.Theme.Thbat" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#092D27</item>
         <item name="android:navigationBarColor">#092D27</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
+    <style name="Theme.Thbat" parent="Base.Theme.Thbat" />
     <style name="Theme.Thbat.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#072720</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>

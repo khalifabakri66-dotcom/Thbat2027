@@ -27,4 +27,18 @@ class SudanCitiesTest {
         val times = schedule.moments.map { it.time.time }
         assertTrue(times.zipWithNext().all { (first, second) -> first < second })
     }
+    @Test fun distantDeviceLocationIsNotLabeledAsNearASudaneseCity() {
+        val location = SudanCities.nearestCity(0.0, 0.0)
+        assertEquals("موقعك الحالي", location.name)
+        assertEquals("", location.state)
+        assertTrue(location.isDeviceLocation)
+        assertEquals("موقعك الحالي", location.locationLabel)
+    }
+
+    @Test fun locationInsideKhartoumUsesNearestKnownCity() {
+        val location = SudanCities.nearestCity(15.5007, 32.5599)
+        assertEquals("الخرطوم", location.name)
+        assertEquals("الخرطوم", location.state)
+    }
+
 }

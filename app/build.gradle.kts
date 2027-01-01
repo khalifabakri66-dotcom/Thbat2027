@@ -6,11 +6,11 @@ plugins {
 
 android {
     namespace = "com.interlinksudan.thbat2027"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.interlinksudan.thbat2027"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0-alpha01"
     }
@@ -35,8 +35,13 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("sh.calvin.reorderable:reorderable:2.4.3")
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    // Use a real JVM JSON implementation in local unit tests; Android stubs throw "not mocked".
+    testImplementation("org.json:json:20240303")
 }

@@ -1,6 +1,25 @@
 package com.interlinksudan.thbat2027.data
 
-data class City(val name: String, val state: String, val latitude: Double, val longitude: Double)
+data class City(
+    val name: String,
+    val state: String,
+    val latitude: Double,
+    val longitude: Double,
+    val isDeviceLocation: Boolean = false,
+    val deviceAreaLabel: String? = null
+) {
+    val locationLabel: String get() = if (!isDeviceLocation) "$name · $state"
+        else {
+            val arabicArea = deviceAreaLabel?.trim()?.takeIf { label ->
+                label.any { it in '\u0600'..'\u06FF' }
+            }
+            arabicArea ?: listOf(name.takeIf { it != "موقعك الحالي" }, state)
+                .filterNotNull()
+                .filter { it.isNotBlank() }
+                .joinToString("، ")
+                .ifBlank { "موقعك الحالي" }
+        }
+}
 
 object SudanCities {
     val cities = listOf(
@@ -23,5 +42,23 @@ object SudanCities {
         City("الدامر", "نهر النيل", 17.5900, 33.9592), City("عطبرة", "نهر النيل", 17.7022, 33.9864), City("شندي", "نهر النيل", 16.6915, 33.4341),
         City("دنقلا", "الشمالية", 19.1667, 30.4833), City("مروي", "الشمالية", 18.4833, 31.8167), City("وادي حلفا", "الشمالية", 21.8000, 31.3500)
     )
+    fun nearestCity(latitude: Double, longitude: Double, maxLabelDistanceKm: Double = 80.0): City {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        fun distanceKm(city: City): Double {
+            val dLat = Math.toRadians(city.latitude - latitude)
+            val dLon = Math.toRadians(city.longitude - longitude)
+            val lat1 = Math.toRadians(latitude)
+            val lat2 = Math.toRadians(city.latitude)
+            val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+                kotlin.math.cos(lat1) * kotlin.math.cos(lat2) *
+                kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+            return 6371.0 * 2 * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
+        }
+        val nearest = cities.minByOrNull(::distanceKm) ?: default
+        return if (distanceKm(nearest) > maxLabelDistanceKm) {
+            City("موقعك الحالي", "", latitude, longitude, isDeviceLocation = true)
+        } else nearest
+    }
+
     val default = cities.first()
 }
