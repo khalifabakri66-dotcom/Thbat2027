@@ -6,11 +6,11 @@ plugins {
 
 android {
     namespace = "com.interlinksudan.thbat2027"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.interlinksudan.thbat2027"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0-alpha01"
     }
