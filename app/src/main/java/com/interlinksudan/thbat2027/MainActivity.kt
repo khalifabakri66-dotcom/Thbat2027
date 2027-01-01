@@ -86,6 +86,7 @@ private val Ivory = Color(0xFFF5F0E4)
 private val Ink = Color(0xFF173B32)
 private val Khartoum = ZoneId.of("Africa/Khartoum")
 private val Kufi = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
+private val Naskh = FontFamily(Font(R.font.noto_naskh_arabic, FontWeight.Normal))
 
 class MainActivity : ComponentActivity() {
     private val adhanScreenRequest = mutableIntStateOf(0)
@@ -145,6 +146,8 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         }
     }
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
+    var selectedFontName by remember { mutableStateOf(preferences.getString("app_font", "kufi") ?: "kufi") }
+    val selectedFont = if (selectedFontName == "naskh") Naskh else Kufi
     var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         statusNotificationsEnabled = granted
@@ -161,7 +164,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         colorScheme = if (dark) darkColorScheme(primary = Gold, background = Deep, surface = Emerald)
         else lightColorScheme(primary = Emerald, background = Ivory, surface = Color.White)
     ) {
-        ProvideTextStyle(value = TextStyle(fontFamily = Kufi)) {
+        ProvideTextStyle(value = TextStyle(fontFamily = selectedFont)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(Modifier.fillMaxSize().background(background)) {
                 Box(
@@ -189,6 +192,11 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                     },
                     dark = dark,
                     onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
+                    selectedFontName = selectedFontName,
+                    onFontSelected = { value ->
+                        selectedFontName = value
+                        preferences.edit().putString("app_font", value).apply()
+                    },
                     foreground = foreground,
                     statusNotificationsEnabled = statusNotificationsEnabled,
                     onStatusNotifications = { enabled ->
@@ -879,12 +887,16 @@ private fun SettingsScreen(
     onDeviceLocation: (City, Double, Double) -> Unit,
     dark: Boolean,
     onDark: (Boolean) -> Unit,
+    selectedFontName: String,
+    onFontSelected: (String) -> Unit,
     foreground: Color,
     statusNotificationsEnabled: Boolean,
     onStatusNotifications: (Boolean) -> Unit
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    var showFontConfirmation by remember { mutableStateOf(false) }
+    var pendingFontName by remember { mutableStateOf(selectedFontName) }
     val prayerScreenOptions = listOf(
         "FAJR" to "الفجر",
         "DHUHR" to "الظهر",
@@ -1257,7 +1269,71 @@ private fun SettingsScreen(
                 Text("الوضع الداكن", color = foreground)
                 Switch(checked = dark, onCheckedChange = onDark)
             }
-            Text("الخط الافتراضي: كوفي.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("نوع الخط", color = foreground)
+                OutlinedButton(onClick = {
+                    pendingFontName = selectedFontName
+                    showFontConfirmation = true
+                }) {
+                    Text(if (selectedFontName == "naskh") "النسخ" else "الكوفي", color = Gold)
+                }
+            }
+            Text(
+                "اختر بين خط الكوفي وخط النسخ، ثم أكد اختيارك لتطبيقه.",
+                color = foreground.copy(alpha = .72f), fontSize = 12.sp
+            )
+            if (showFontConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showFontConfirmation = false },
+                    title = { Text("اختيار الخط", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column {
+                            Text("حدد الخط الذي ترغب في استخدامه:")
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { pendingFontName = "kufi" }) {
+                                    Text(
+                                        if (pendingFontName == "kufi") "✓ الكوفي" else "الكوفي",
+                                        fontFamily = Kufi
+                                    )
+                                }
+                                TextButton(onClick = { pendingFontName = "naskh" }) {
+                                    Text(
+                                        if (pendingFontName == "naskh") "✓ النسخ" else "النسخ",
+                                        fontFamily = Naskh
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "ثبات • الصلاة القادمة • اللهم بارك لنا",
+                                fontFamily = if (pendingFontName == "naskh") Naskh else Kufi,
+                                fontSize = 17.sp,
+                                color = foreground
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            onFontSelected(pendingFontName)
+                            showFontConfirmation = false
+                        }) { Text("تأكيد الاختيار") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showFontConfirmation = false }) {
+                            Text("إلغاء")
+                        }
+                    }
+                )
+            }
         }
     }
 }
