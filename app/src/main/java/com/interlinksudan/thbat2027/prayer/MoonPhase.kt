@@ -20,7 +20,7 @@ object MoonPhaseCalculator {
         val days = (epochMillis - REFERENCE_NEW_MOON) / 86_400_000.0
         val fraction = ((days / SYNODIC_MONTH) % 1.0 + 1.0) % 1.0
         val illumination = ((1.0 - cos(2.0 * PI * fraction)) * 50.0).toInt().coerceIn(0, 100)
-        val waxing = fraction < 0.5
+        val waxing = fraction <= 0.5
         val age = fraction * SYNODIC_MONTH
         val name = when {
             age < 1.85 || age >= 27.68 -> "المحاق"
