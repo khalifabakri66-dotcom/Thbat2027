@@ -66,6 +66,11 @@ object PrayerCalculator {
         }
     }
 
+    internal fun manualPrayerTime(date: LocalDate, minuteOfDay: Int): Date {
+        require(minuteOfDay in 0..1439) { "minuteOfDay must be within a day" }
+        return Date.from(date.atStartOfDay(zoneId).plusMinutes(minuteOfDay.toLong()).toInstant())
+    }
+
     fun saveManualTime(context: Context, prayer: Prayer, hour: Int, minute: Int) {
         if (prayer == Prayer.SUNRISE || hour !in 0..23 || minute !in 0..59) return
         val key = prayer.name
