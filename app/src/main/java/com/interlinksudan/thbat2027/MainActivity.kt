@@ -1050,6 +1050,7 @@ private fun HomeScreen(
             }
         }
 
+        // Fixed dashboard grid: detailed section content opens on its own screen.
         var selectedHomeCard by remember { mutableStateOf<String?>(null) }
         BackHandler(enabled = selectedHomeCard != null) { selectedHomeCard = null }
         if (selectedHomeCard == null) {
