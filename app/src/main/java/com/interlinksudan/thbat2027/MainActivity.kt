@@ -285,7 +285,10 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val progress = (1f - remaining.toFloat() / interval.toFloat()).coerceIn(0f, 1f)
     val occasion = remember(shariaDate) { nextIslamicOccasion(shariaDate) }
     val occasionHijri = HijrahDate.from(occasion.second)
-    val occasionTargetMillis = remember(occasion) { occasion.second.atStartOfDay(Khartoum).toInstant().toEpochMilli() }
+    val occasionTargetMillis = remember(occasion, city) {
+        PrayerCalculator.calculateForDate(city, occasion.second.minusDays(1), context)
+            .first { it.prayer == Prayer.MAGHRIB }.time.time
+    }
     val occasionRemaining = (occasionTargetMillis - now).coerceAtLeast(0L)
     val occasionPeriod = Period.between(today, occasion.second).let { if (it.isNegative) Period.ZERO else it }
     val occasionMonths = occasionPeriod.toTotalMonths()
@@ -294,7 +297,10 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val previousRamadan = remember(occasionHijri) {
         LocalDate.from(HijrahDate.of(occasionHijri.get(java.time.temporal.ChronoField.YEAR) - 1, 9, 1))
     }
-    val occasionPeriodStart = previousRamadan.atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val occasionPeriodStart = remember(previousRamadan, city) {
+        PrayerCalculator.calculateForDate(city, previousRamadan.minusDays(1), context)
+            .first { it.prayer == Prayer.MAGHRIB }.time.time
+    }
     val occasionProgress = ((now - occasionPeriodStart).toFloat() /
         (occasionTargetMillis - occasionPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
     val gold = Color(0xFFD9B968)
@@ -303,12 +309,18 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 
     val weekFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)) }
     val nextFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.next(DayOfWeek.FRIDAY)) }
-    val fridayTargetMillis = remember(nextFriday) { nextFriday.atStartOfDay(Khartoum).toInstant().toEpochMilli() }
+    val fridayTargetMillis = remember(nextFriday, city) {
+        PrayerCalculator.calculateForDate(city, nextFriday.minusDays(1), context)
+            .first { it.prayer == Prayer.MAGHRIB }.time.time
+    }
     val fridayRemaining = (fridayTargetMillis - now).coerceAtLeast(0L)
     val fridayDays = fridayRemaining / 86_400_000L
     val fridayHours = (fridayRemaining % 86_400_000L) / 3_600_000L
     val fridayMinutes = (fridayRemaining % 3_600_000L) / 60_000L
-    val fridayPeriodStart = nextFriday.minusWeeks(1).atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val fridayPeriodStart = remember(nextFriday, city) {
+        PrayerCalculator.calculateForDate(city, nextFriday.minusWeeks(1).minusDays(1), context)
+            .first { it.prayer == Prayer.MAGHRIB }.time.time
+    }
     val fridayProgress = ((now - fridayPeriodStart).toFloat() /
         (fridayTargetMillis - fridayPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
 
