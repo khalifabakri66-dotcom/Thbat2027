@@ -188,47 +188,69 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         color = foreground, fontSize = 25.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
-                    TextButton(
-                        onClick = { if (showSettings || showAdhanDetails) { showSettings = false; showAdhanDetails = false } else showSettings = true },
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    ) {
-                        Text(if (showSettings || showAdhanDetails) "الرئيسية" else "الإعدادات", color = Gold)
-                    }
                 }
-                if (showSettings) SettingsScreen(
-                    city = city,
-                    onCity = { selected -> PrayerAlerts.saveCity(context, selected); city = selected },
-                    onDeviceLocation = { nearest, latitude, longitude ->
-                        PrayerAlerts.saveDeviceLocation(context, nearest, latitude, longitude)
-                        city = PrayerAlerts.selectedCity(context)
-                    },
-                    dark = dark,
-                    onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
-                    selectedFontName = selectedFontName,
-                    onFontSelected = { value ->
-                        selectedFontName = value
-                        preferences.edit().putString("app_font", value).apply()
-                    },
-                    fontScale = appFontScale,
-                    onFontScale = { value ->
-                        appFontScale = value.coerceIn(0.8f, 1.4f)
-                        preferences.edit().putFloat("app_font_scale", appFontScale).apply()
-                    },
-                    foreground = foreground,
-                    statusNotificationsEnabled = statusNotificationsEnabled,
-                    onStatusNotifications = { enabled ->
-                        if (enabled && Build.VERSION.SDK_INT >= 33 &&
-                            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            statusNotificationsEnabled = enabled
-                            PrayerAlerts.setStatusEnabled(context, enabled)
-                            PrayerAlerts.configure(context, city)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (showSettings) SettingsScreen(
+                        city = city,
+                        onCity = { selected -> PrayerAlerts.saveCity(context, selected); city = selected },
+                        onDeviceLocation = { nearest, latitude, longitude ->
+                            PrayerAlerts.saveDeviceLocation(context, nearest, latitude, longitude)
+                            city = PrayerAlerts.selectedCity(context)
+                        },
+                        dark = dark,
+                        onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
+                        selectedFontName = selectedFontName,
+                        onFontSelected = { value ->
+                            selectedFontName = value
+                            preferences.edit().putString("app_font", value).apply()
+                        },
+                        fontScale = appFontScale,
+                        onFontScale = { value ->
+                            appFontScale = value.coerceIn(0.8f, 1.4f)
+                            preferences.edit().putFloat("app_font_scale", appFontScale).apply()
+                        },
+                        foreground = foreground,
+                        statusNotificationsEnabled = statusNotificationsEnabled,
+                        onStatusNotifications = { enabled ->
+                            if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                statusNotificationsEnabled = enabled
+                                PrayerAlerts.setStatusEnabled(context, enabled)
+                                PrayerAlerts.configure(context, city)
+                            }
                         }
-                    }
-                ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
-                else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
+                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
+                    else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
+                }
+                NavigationBar(
+                    containerColor = if (dark) Emerald else Color.White,
+                    contentColor = foreground,
+                    tonalElevation = 3.dp
+                ) {
+                    NavigationBarItem(
+                        selected = !showSettings,
+                        onClick = {
+                            showSettings = false
+                            showAdhanDetails = false
+                        },
+                        icon = { Text("⌂", fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text("الرئيسية", fontWeight = FontWeight.Bold) },
+                        alwaysShowLabel = true
+                    )
+                    NavigationBarItem(
+                        selected = showSettings,
+                        onClick = {
+                            showSettings = true
+                            showAdhanDetails = false
+                        },
+                        icon = { Text("⚙", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text("الإعدادات", fontWeight = FontWeight.Bold) },
+                        alwaysShowLabel = true
+                    )
+                }
             }
         }
         }
