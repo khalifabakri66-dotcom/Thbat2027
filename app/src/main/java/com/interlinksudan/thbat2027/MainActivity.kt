@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -148,6 +150,9 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
     var selectedFontName by remember { mutableStateOf(preferences.getString("app_font", "kufi") ?: "kufi") }
     val selectedFont = if (selectedFontName == "naskh") Naskh else Kufi
+    var appFontScale by remember {
+        mutableFloatStateOf(preferences.getFloat("app_font_scale", 1.0f).coerceIn(0.8f, 1.4f))
+    }
     var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         statusNotificationsEnabled = granted
@@ -164,6 +169,13 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         colorScheme = if (dark) darkColorScheme(primary = Gold, background = Deep, surface = Emerald)
         else lightColorScheme(primary = Emerald, background = Ivory, surface = Color.White)
     ) {
+        val systemDensity = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = systemDensity.density,
+                fontScale = systemDensity.fontScale * appFontScale
+            )
+        ) {
         ProvideTextStyle(value = TextStyle(fontFamily = selectedFont)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(Modifier.fillMaxSize().background(background)) {
@@ -197,6 +209,11 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         selectedFontName = value
                         preferences.edit().putString("app_font", value).apply()
                     },
+                    fontScale = appFontScale,
+                    onFontScale = { value ->
+                        appFontScale = value.coerceIn(0.8f, 1.4f)
+                        preferences.edit().putFloat("app_font_scale", appFontScale).apply()
+                    },
                     foreground = foreground,
                     statusNotificationsEnabled = statusNotificationsEnabled,
                     onStatusNotifications = { enabled ->
@@ -213,6 +230,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                 ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
                 else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
             }
+        }
         }
         }
     }
@@ -889,6 +907,8 @@ private fun SettingsScreen(
     onDark: (Boolean) -> Unit,
     selectedFontName: String,
     onFontSelected: (String) -> Unit,
+    fontScale: Float,
+    onFontScale: (Float) -> Unit,
     foreground: Color,
     statusNotificationsEnabled: Boolean,
     onStatusNotifications: (Boolean) -> Unit
@@ -1286,6 +1306,34 @@ private fun SettingsScreen(
                 "اختر بين خط الكوفي وخط النسخ، ثم أكد اختيارك لتطبيقه.",
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
             )
+            Text("حجم الخط", color = foreground, fontWeight = FontWeight.SemiBold)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("أصغر", color = foreground.copy(alpha = .75f), fontSize = 12.sp)
+                Text("${(fontScale * 100).toInt()}%", color = Gold, fontWeight = FontWeight.Bold)
+                Text("أكبر", color = foreground.copy(alpha = .75f), fontSize = 12.sp)
+            }
+            Slider(
+                value = fontScale,
+                onValueChange = onFontScale,
+                valueRange = 0.8f..1.4f,
+                steps = 11,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "معاينة حجم النص: الصلاة القادمة • مواقيت الصلاة",
+                color = foreground,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { onFontScale(1.0f) }) {
+                    Text("إعادة للحجم الافتراضي")
+                }
+            }
             if (showFontConfirmation) {
                 AlertDialog(
                     onDismissRequest = { showFontConfirmation = false },
