@@ -31,6 +31,8 @@ internal val GLOBAL_WEATHER_MODELS = listOf(
     WeatherModelSource("ecmwf_ifs025", "ECMWF IFS", "ECMWF"),
     WeatherModelSource("ecmwf_aifs025_single", "ECMWF AIFS", "ECMWF"),
     WeatherModelSource("ncep_gfs_global", "NOAA GFS", "NOAA"),
+    WeatherModelSource("ncep_aigfs025", "NOAA AI-GFS", "NOAA"),
+    WeatherModelSource("ncep_gfs_graphcast025", "NOAA GFS-GraphCast", "NOAA"),
     WeatherModelSource("icon_global", "DWD ICON", "DWD"),
     WeatherModelSource("cmc_gem_gdps", "Canada GEM", "CMC"),
     WeatherModelSource("ukmo_global_deterministic_10km", "UK Met Office", "UKMO"),
