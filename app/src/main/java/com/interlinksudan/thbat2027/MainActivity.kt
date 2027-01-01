@@ -232,31 +232,47 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 drawPath(arch, gold.copy(alpha = .13f), style = Stroke(1.dp.toPx()))
                 for (i in 0..6) drawCircle(gold.copy(alpha = .12f), 2.dp.toPx(), Offset(size.width * (.16f + i * .113f), size.height * .14f))
             }.padding(17.dp)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth()) {
+                // النصوص في الجهة اليمنى، والقيم الرقمية في الجهة اليسرى.
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(city.locationLabel, color = cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(city.locationLabel, color = cream, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                        Text("$dayName · ${DateTimeFormatter.ofPattern("MMMM", Locale.forLanguageTag("ar")).format(hijri)}",
+                            color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    }
                     Text(
-                        "$dayName ${DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD).format(hijri)} هـ",
-                        color = gold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.End
+                        String.format(Locale.US, "%02d / %04d هـ", hijri.get(java.time.temporal.ChronoField.DAY_OF_MONTH), hijri.get(java.time.temporal.ChronoField.YEAR)),
+                        color = cream, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
                     )
                 }
-                Spacer(Modifier.height(9.dp))
-                Text("الصلاة القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(2.dp))
-                Text(schedule.next.name, color = cream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .92f), fontSize = 15.sp,
-                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
-                Spacer(Modifier.height(11.dp))
-                Text(String.format(Locale.US, "%02d:%02d:%02d", h, m, s), color = gold, fontSize = 27.sp, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr))
-                Text("متبقي على الأذان", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("الصلاة القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(schedule.next.name, color = cream, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .95f), fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("متبقي على الأذان", color = cream.copy(alpha = .78f), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(String.format(Locale.US, "%02d:%02d:%02d", h, m, s), color = gold, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr))
+                }
                 Spacer(Modifier.height(13.dp))
                 Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
