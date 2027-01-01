@@ -282,10 +282,9 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                             isDeviceLocation = true,
                             deviceAreaLabel = areaLabel
                         )
-                        PrayerAlerts.saveDeviceLocation(
-                            context, nearest, location.latitude, location.longitude
+                        settingsViewModel.setDeviceLocation(
+                            nearest, location.latitude, location.longitude
                         )
-                        settingsViewModel.refreshStatusNotifications()
                     }
                 }
             }
@@ -328,8 +327,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         settingsViewModel.setStatusNotifications(granted)
-        PrayerAlerts.setStatusEnabled(context, granted)
-        PrayerAlerts.configure(context, city)
         requestFirstRunLocationPermission()
     }
 
@@ -346,12 +343,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        statusNotificationsEnabled = granted
-        PrayerAlerts.setStatusEnabled(context, granted)
-        PrayerAlerts.configure(context, city)
-    }
-    LaunchedEffect(city, statusNotificationsEnabled) {
-        PrayerAlerts.configure(context, city)
+        settingsViewModel.setStatusNotifications(granted)
     }
     val background = if (dark) Deep else Ivory
     val foreground = if (dark) Ivory else Ink
