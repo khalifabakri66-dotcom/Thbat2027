@@ -10,6 +10,16 @@ class PrayerCalculatorTest {
     private val khartoum = ZoneId.of("Africa/Khartoum")
 
     @Test
+    fun shariaDateChangesAtMaghribNotMidnight() {
+        val civilDate = LocalDate.of(2027, 1, 1)
+        val maghrib = ZonedDateTime.of(2027, 1, 1, 18, 0, 0, 0, khartoum).toInstant().toEpochMilli()
+
+        assertEquals(civilDate, PrayerCalculator.shariaDate(civilDate, maghrib - 1, maghrib))
+        assertEquals(civilDate.plusDays(1), PrayerCalculator.shariaDate(civilDate, maghrib, maghrib))
+        assertEquals(civilDate.plusDays(1), PrayerCalculator.shariaDate(civilDate, maghrib + 1, maghrib))
+    }
+
+    @Test
     fun manualPrayerTimeUsesKhartoumLocalTime() {
         val date = LocalDate.of(2027, 1, 1)
         val actual = PrayerCalculator.manualPrayerTime(date, 13 * 60 + 30)
