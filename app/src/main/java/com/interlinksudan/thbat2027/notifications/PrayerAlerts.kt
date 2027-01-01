@@ -12,6 +12,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -248,7 +249,7 @@ object PrayerAlerts {
             setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
             setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
             setTextViewText(R.id.status_remaining_label, "متبقي")
-            setChronometer(R.id.status_countdown, next.time.time, null, true)
+            setChronometer(R.id.status_countdown, SystemClock.elapsedRealtime() + (next.time.time - System.currentTimeMillis()).coerceAtLeast(0L), null, true)
             setProgressBar(R.id.status_progress, 100, progress, false)
         }
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
