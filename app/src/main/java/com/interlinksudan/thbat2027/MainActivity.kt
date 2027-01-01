@@ -764,140 +764,153 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 
                 }
                 "prayer_times" -> {
-        // Weekly timetable: weekday selector on the right, selected day's prayer times on the left.
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(li                "prayer_times" -> {
-        // Daily prayer times: six entries in a compact 3-column × 2-row grid.
-        Column(
-            Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))), RoundedCornerShape(20.dp))
-                .drawBehind {
-                    drawRoundRect(
-                        Color(0xFFC6A45A),
-                        style = Stroke(1.dp.toPx()),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())
-                    )
-                }
-                .padding(horizontal = 11.dp, vertical = 11.dp)
-        ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("مواقيت الصلاة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
-                Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
-            }
-            Spacer(Modifier.height(10.dp))
-            todayPrayerMoments.chunked(3).forEachIndexed { rowIndex, rowMoments ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    rowMoments.forEach { item ->
-                        val isNextPrayer = item.prayer == schedule.next.prayer
-                        val isSunrise = item.prayer == Prayer.SUNRISE
-                        Column(
-                            Modifier.weight(1f)
-                                .heightIn(min = 66.dp)
-                                .background(
-                                    when {
-                                        isNextPrayer -> Color(0xFF174F40)
-                                        isSunrise -> Color(0xFFECE3D0)
-                                        else -> Color(0xFFE9DFC7).copy(alpha = .72f)
-                                    },
-                                    RoundedCornerShape(11.dp)
+                    // Daily prayer times only. Six real entries fit a balanced 3-column × 2-row grid.
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .drawBehind {
+                                drawRoundRect(
+                                    Color(0xFFC6A45A),
+                                    style = Stroke(1.dp.toPx()),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())
                                 )
-                                .then(
-                                    if (isNextPrayer) Modifier.drawBehind {
-                                        drawRoundRect(
-                                            Color(0xFFC6A45A),
-                                            style = Stroke(1.4.dp.toPx()),
-                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(11.dp.toPx())
+                            }
+                            .padding(horizontal = 11.dp, vertical = 12.dp)
+                    ) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text("مواقيت الصلاة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
+                            Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
+                        }
+                        Spacer(Modifier.height(11.dp))
+                        todayPrayerMoments.chunked(3).forEachIndexed { rowIndex, rowMoments ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowMoments.forEach { item ->
+                                    val isNextPrayer = item.prayer == schedule.next.prayer
+                                    val isSunrise = item.prayer == Prayer.SUNRISE
+                                    Column(
+                                        Modifier.weight(1f)
+                                            .height(70.dp)
+                                            .background(
+                                                when {
+                                                    isNextPrayer -> Color(0xFF174F40)
+                                                    isSunrise -> Color(0xFFECE3D0)
+                                                    else -> Color(0xFFE9DFC7).copy(alpha = .78f)
+                                                },
+                                                RoundedCornerShape(12.dp)
+                                            )
+                                            .then(
+                                                if (isNextPrayer) Modifier.drawBehind {
+                                                    drawRoundRect(
+                                                        Color(0xFFC6A45A),
+                                                        style = Stroke(1.5.dp.toPx()),
+                                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+                                                    )
+                                                } else Modifier
+                                            )
+                                            .clickable {
+                                                if (!isSunrise) prayerTimePickerTarget = item
+                                            }
+                                            .padding(horizontal = 3.dp, vertical = 7.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            item.name,
+                                            color = if (isNextPrayer) Color(0xFFFFF8E8) else ink,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            textAlign = TextAlign.Center
                                         )
-                                    } else Modifier
-                                )
-                                .clickable {
-                                    if (!isSunrise) prayerTimePickerTarget = item
+                                        Spacer(Modifier.height(5.dp))
+                                        Text(
+                                            PrayerCalculator.formatTime(item.time) +
+                                                if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
+                                            color = if (isNextPrayer) Color(0xFFF0D58B) else Color(0xFF805B19),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                                        )
+                                    }
                                 }
-                                .padding(horizontal = 4.dp, vertical = 9.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                item.name,
-                                color = if (isNextPrayer) Color(0xFFFFF8E8) else ink,
-                                fontSize = 12.sp,
-                                fontWeight = if (isNextPrayer || isSunrise) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(5.dp))
-                            Text(
-                                PrayerCalculator.formatTime(item.time) +
-                                    if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
-                                color = when {
-                                    isNextPrayer -> Color(0xFFF0D58B)
-                                    else -> Color(0xFF805B19)
-                                },
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
-                            )
+                                repeat((3 - rowMoments.size).coerceAtLeast(0)) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                            if (rowIndex < todayPrayerMoments.chunked(3).lastIndex) {
+                                Spacer(Modifier.height(8.dp))
+                            }
                         }
                     }
-                    repeat(3 - rowMoments.size) { Spacer(Modifier.weight(1f)) }
                 }
-                if (rowIndex == 0) Spacer(Modifier.height(7.dp))
-            }
-            Spacer(Modifier.height(2.dp))
-        }
-
-                }
-D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
-            .drawBehind {
-                drawRoundRect(gold.copy(alpha = .9f), style = Stroke(1.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
-                val y = size.height * .13f
-                listOf(.16f, .84f).forEach { x -> drawLine(gold.copy(alpha = .72f), Offset(size.width * x, 0f), Offset(size.width * x, y), 1.dp.toPx()); drawCircle(gold, 4.dp.toPx(), Offset(size.width * x, y + 4.dp.toPx()), style = Stroke(1.dp.toPx())) }
-                drawCircle(gold, 12.dp.toPx(), Offset(size.width * .88f, size.height * .72f))
-                drawCircle(Color(0xFF124B3D), 10.dp.toPx(), Offset(size.width * .92f, size.height * .68f))
-            }.padding(15.dp)) {
-            Text("المناسبة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 14.sp,
-                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(9.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(occasion.first, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                Text(dateFormat.format(occasionHijri) + " هـ", color = gold, fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
-            }
-            Spacer(Modifier.height(6.dp))
-            HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
-            Spacer(Modifier.height(11.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("يوم المناسبة بالتقويم الميلادي", color = cream.copy(alpha = .88f), fontSize = 11.sp)
-                Text(dateFormat.format(occasion.second) + " م", color = cream, fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
-            }
-            Spacer(Modifier.height(11.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("متبقي", color = cream.copy(alpha = .88f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text(buildString {
-                    if (occasionMonths > 0) append("$occasionMonths شهر")
-                    if (occasionDays > 0) { if (isNotEmpty()) append(" و "); append("$occasionDays يوم") }
-                    if (occasionHours > 0 || isEmpty()) { if (isNotEmpty()) append(" و "); append("$occasionHours ساعة") }
-                }, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
-            }
-            Spacer(Modifier.height(13.dp))
-            Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
-                Box(Modifier.fillMaxWidth(occasionProgress).fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("قد يختلف الموعد بحسب رؤية الهلال.", Modifier.fillMaxWidth(),
-                color = cream.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
-        }
-
+                "occasion" -> {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))),
+                                RoundedCornerShape(23.dp)
+                            )
+                            .drawBehind {
+                                drawRoundRect(
+                                    gold.copy(alpha = .9f),
+                                    style = Stroke(1.dp.toPx()),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx())
+                                )
+                                val y = size.height * .13f
+                                listOf(.16f, .84f).forEach { x ->
+                                    drawLine(gold.copy(alpha = .72f), Offset(size.width * x, 0f), Offset(size.width * x, y), 1.dp.toPx())
+                                    drawCircle(gold, 4.dp.toPx(), Offset(size.width * x, y + 4.dp.toPx()), style = Stroke(1.dp.toPx()))
+                                }
+                                drawCircle(gold, 12.dp.toPx(), Offset(size.width * .88f, size.height * .72f))
+                                drawCircle(Color(0xFF124B3D), 10.dp.toPx(), Offset(size.width * .92f, size.height * .68f))
+                            }
+                            .padding(15.dp)
+                    ) {
+                        Text("المناسبة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(9.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(occasion.first, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                            Text(dateFormat.format(occasionHijri) + " هـ", color = gold, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
+                        Spacer(Modifier.height(11.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("يوم المناسبة بالتقويم الميلادي", color = cream.copy(alpha = .88f), fontSize = 11.sp)
+                            Text(dateFormat.format(occasion.second) + " م", color = cream, fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
+                        }
+                        Spacer(Modifier.height(11.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("متبقي", color = cream.copy(alpha = .88f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            Text(buildString {
+                                if (occasionMonths > 0) append("$occasionMonths شهر")
+                                if (occasionDays > 0) { if (isNotEmpty()) append(" و "); append("$occasionDays يوم") }
+                                if (occasionHours > 0 || isEmpty()) { if (isNotEmpty()) append(" و "); append("$occasionHours ساعة") }
+                            }, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
+                        }
+                        Spacer(Modifier.height(13.dp))
+                        Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
+                            Box(Modifier.fillMaxWidth(occasionProgress).fillMaxHeight()
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text("قد يختلف الموعد بحسب رؤية الهلال.", Modifier.fillMaxWidth(),
+                            color = cream.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
+                    }
                 }
                 "moon" -> {
         val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
