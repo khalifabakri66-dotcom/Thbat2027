@@ -595,10 +595,10 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 Text("الجمعة القادمة", Modifier.fillMaxWidth(), color = gold, fontSize = 13.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(9.dp))
-                Text(dateFormat.format(fridayHijri) + " هـ", Modifier.fillMaxWidth(), color = gold,
+                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(fridayHijri) + " هـ", Modifier.fillMaxWidth(), color = gold,
                     fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(4.dp))
-                Text(dateFormat.format(nextFriday) + " م", Modifier.fillMaxWidth(), color = cream,
+                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(nextFriday) + " م", Modifier.fillMaxWidth(), color = cream,
                     fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
@@ -650,8 +650,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 Text("عيد ميلادي", Modifier.fillMaxWidth(), color = gold, fontSize = 13.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(8.dp))
-                Text(validBirthday.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("ar"))
-                    .withDecimalStyle(DecimalStyle.STANDARD)) + " م",
+                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(validBirthday) + " م",
                     Modifier.fillMaxWidth(), color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(7.dp))
@@ -707,8 +706,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 Spacer(Modifier.height(7.dp))
-                Text(birthdayHijri.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("ar"))
-                    .withDecimalStyle(DecimalStyle.STANDARD)) + " هـ",
+                Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(birthdayHijri) + " هـ",
                     Modifier.fillMaxWidth(), color = cream.copy(alpha = .9f), fontSize = 10.sp,
                     textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(7.dp))
