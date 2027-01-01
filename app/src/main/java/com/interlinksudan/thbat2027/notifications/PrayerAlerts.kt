@@ -102,12 +102,14 @@ object PrayerAlerts {
     }
 
     fun saveCity(context: Context, city: City) {
+        migrateDeviceLocationPreferences(context)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state).apply()
         deviceLocationPreferences(context).edit().clear().putBoolean(KEY_DEVICE_LOCATION, false).apply()
     }
 
     fun saveDeviceLocation(context: Context, nearestCity: City, latitude: Double, longitude: Double) {
+        migrateDeviceLocationPreferences(context)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_CITY, nearestCity.name).putString(KEY_STATE, nearestCity.state).apply()
         deviceLocationPreferences(context).edit()
