@@ -223,7 +223,8 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 )
             }
 
-            if (current.events.isNotEmpty()) {
+            val visibleEvents = current.events.filter { it.endMillis >= nowMillis }
+            if (visibleEvents.isNotEmpty()) {
                 HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
                 Text(
                     "الحالات المتوقعة اليوم",
@@ -233,7 +234,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
-                current.events.forEach { event ->
+                visibleEvents.forEach { event ->
                     WeatherEventRow(event, nowMillis, foreground, gold)
                 }
             } else {
@@ -283,14 +284,23 @@ private fun WeatherEventRow(
             timeZone = TimeZone.getTimeZone("Africa/Khartoum")
         }
     }
-    val remaining = (event.startMillis - nowMillis).coerceAtLeast(0L)
+    val beforeStart = nowMillis < event.startMillis
+    val countdownTarget = if (beforeStart) event.startMillis else event.endMillis
+    val remaining = (countdownTarget - nowMillis).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining / 60_000L) % 60L
-    val progress = (1f - remaining.toFloat() / (24f * 60f * 60f * 1000f)).coerceIn(0f, 1f)
+    val duration = (event.endMillis - event.startMillis).coerceAtLeast(1L)
+    val progress = if (beforeStart) {
+        (1f - (event.startMillis - nowMillis).toFloat() / (24f * 60f * 60f * 1000f)).coerceIn(0f, 1f)
+    } else {
+        ((nowMillis - event.startMillis).toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    }
     val countdown = when {
-        event.startMillis <= nowMillis -> "بدأت الآن"
-        hours > 0 -> "بعد $hours س $minutes د"
-        else -> "بعد ${minutes.coerceAtLeast(1)} د"
+        beforeStart && hours > 0 -> "بعد $hours س $minutes د"
+        beforeStart -> "بعد ${minutes.coerceAtLeast(1)} د"
+        nowMillis < event.endMillis && hours > 0 -> "تنتهي بعد $hours س $minutes د"
+        nowMillis < event.endMillis -> "تنتهي بعد ${minutes.coerceAtLeast(1)} د"
+        else -> "انتهت"
     }
     Column(
         Modifier.fillMaxWidth()
@@ -303,6 +313,15 @@ private fun WeatherEventRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Column(horizontalAlignment = Alignment.Start) {
+                Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (beforeStart) "موعد البداية ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}"
+                    else "بدأت ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}",
+                    color = foreground.copy(alpha = .7f),
+                    fontSize = 8.sp
+                )
+            }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(event.icon, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -314,10 +333,6 @@ private fun WeatherEventRow(
                         style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
                     )
                 }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("الوقت المتوقع ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}", color = foreground.copy(alpha = .7f), fontSize = 8.sp)
             }
         }
         Box(
