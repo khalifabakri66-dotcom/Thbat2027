@@ -2038,7 +2038,6 @@ private fun SettingsScreen(
             }
             Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
-        }
         if (settingsCategory == "adhan") SectionCard("الأذان", dark) {
             Text("أذان صوتي", color = foreground, fontWeight = FontWeight.Bold)
             Text(if (selectedAudioUri == null) "الصوت الافتراضي" else "ملف صوت مخصص", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
@@ -2136,7 +2135,6 @@ private fun SettingsScreen(
                 }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
             }
             if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
-        }
         }
         if (settingsCategory == "alerts") SectionCard("التنبيهات", dark) {
 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2245,7 +2243,6 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     Text("بدون هذا الإذن قد يتأخر صوت الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 12.sp)
                 }
             }
-        }
         }
         if (showMediaPreview) {
             Dialog(onDismissRequest = { showMediaPreview = false }) {
