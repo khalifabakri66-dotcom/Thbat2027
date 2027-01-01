@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -62,8 +63,16 @@ private val Kufi = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent { ThbatApp() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (PrayerAlerts.isEnabled(this)) {
+            PrayerAlerts.enable(this, PrayerAlerts.selectedCity(this))
+        }
     }
 }
 
@@ -339,7 +348,7 @@ private fun SettingsScreen(
                 Text("الوضع الداكن", color = foreground)
                 Switch(checked = dark, onCheckedChange = onDark)
             }
-            Text("الخط المعتمد: كوفي (سيُضمَّن ملف الخط في مرحلة الهوية النهائية).", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+            Text("الخط الافتراضي: كوفي.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
     }
 }
