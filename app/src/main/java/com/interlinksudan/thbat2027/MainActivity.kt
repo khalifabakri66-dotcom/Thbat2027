@@ -1,6 +1,9 @@
 package com.interlinksudan.thbat2027
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.Intent
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -280,7 +283,8 @@ private fun SettingsScreen(
     foreground: Color,
     alertsEnabled: Boolean,
     onAlerts: (Boolean) -> Unit
-) {
+ ) {
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -314,6 +318,16 @@ private fun SettingsScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text("تنبيه الأذان الصوتي يعمل عند حلول الصلاة بعد تفعيل الإشعارات والسماح بالتنبيهات.", color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+            if (Build.VERSION.SDK_INT >= 31) {
+                val alarmManager = context.getSystemService(AlarmManager::class.java)
+                if (!alarmManager.canScheduleExactAlarms()) {
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(onClick = {
+                        context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+                    }) { Text("السماح بالتنبيهات الدقيقة", color = Gold) }
+                    Text("بدون هذا الإذن قد يتأخر الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 11.sp)
+                }
+            }
         }
         SectionCard("المظهر والخط", dark) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
