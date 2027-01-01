@@ -146,7 +146,7 @@ private data class AirQualityResult(
 object WeatherRepository {
     suspend fun load(context: Context, city: City): WeatherSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
-        val cacheKey = "snapshot_v1_${city.latitude}_${city.longitude}"
+        val cacheKey = "snapshot_v2_${city.latitude}_${city.longitude}"
         val oldCache = prefs.getString(cacheKey, null)?.let(WeatherSnapshot::fromCacheJson)
         val now = System.currentTimeMillis()
         if (oldCache != null && now - oldCache.fetchedAtMillis < 30 * 60 * 1000L) return oldCache
@@ -295,6 +295,10 @@ object WeatherRepository {
     ): List<WeatherEvent> {
         val future = hours.filter { it.timeMillis >= now && it.timeMillis <= now + 24 * 60 * 60 * 1000L }
         if (future.isEmpty()) return emptyList()
+        fun nearestValue(values: Map<Long, Double>?, time: Long): Double? {
+            val nearest = values?.minByOrNull { abs(it.key - time) } ?: return null
+            return nearest.value.takeIf { abs(nearest.key - time) <= 90 * 60 * 1000L }
+        }
         val definitions = listOf(
             Triple("thunder", "عواصف رعدية", "ϟ"),
             Triple("rain", "أمطار متوقعة", "☂"),
@@ -310,8 +314,8 @@ object WeatherRepository {
                     "rain" -> code in 51..82 || code in 95..99 ||
                         (hour.precipitationProbability ?: 0.0) >= 45.0 ||
                         (hour.precipitationMm ?: 0.0) >= 0.3
-                    "dust" -> (air?.dustByHour?.get(hour.timeMillis) ?: 0.0) >= 60.0 ||
-                        (air?.pm10ByHour?.get(hour.timeMillis) ?: 0.0) >= 100.0
+                    "dust" -> (nearestValue(air?.dustByHour, hour.timeMillis) ?: 0.0) >= 60.0 ||
+                        (nearestValue(air?.pm10ByHour, hour.timeMillis) ?: 0.0) >= 100.0
                     "fog" -> code == 45 || code == 48
                     "wind" -> (hour.windGustKmh ?: 0.0) >= 50.0
                     else -> false
