@@ -1695,11 +1695,11 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
         if (showMediaPreview) {
             Dialog(onDismissRequest = { showMediaPreview = false }) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 700.dp),
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f),
                     shape = RoundedCornerShape(22.dp),
                     color = if (dark) Deep else Color(0xFFF0E7D3)
                 ) {
-                    Box(Modifier.fillMaxWidth().height(640.dp)) {
+                    Box(Modifier.fillMaxSize()) {
                         AdhanScreen(city, dark, foreground)
                     }
                 }
