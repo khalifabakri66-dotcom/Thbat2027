@@ -264,6 +264,11 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             validBirthday.dayOfMonth.coerceAtMost(validBirthday.month.length(java.time.Year.isLeap((today.year + 1).toLong()))))
     }
     val birthdayTargetMillis = nextBirthday.atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val previousBirthday = nextBirthday.minusYears(1)
+    val birthdayPeriodStart = previousBirthday.atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val birthdayProgress = if (birthdayDate == null) 0f else
+        ((now - birthdayPeriodStart).toFloat() /
+            (birthdayTargetMillis - birthdayPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
     val birthdayRemaining = (birthdayTargetMillis - now).coerceAtLeast(0L)
     val birthdayMonths = ChronoUnit.MONTHS.between(today, nextBirthday).coerceAtLeast(0L)
     val birthdayDays = ChronoUnit.DAYS.between(today.plusMonths(birthdayMonths), nextBirthday).coerceAtLeast(0L)
@@ -603,6 +608,12 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             if (birthdayDate == null) {
                 Spacer(Modifier.height(5.dp))
                 Text("اختر تاريخ ميلادك ليُحفظ ويُحدّث العدّاد تلقائياً.", color = cream.copy(alpha = .72f), fontSize = 10.sp)
+            }
+            Spacer(Modifier.height(13.dp))
+            Box(Modifier.fillMaxWidth().height(7.dp)
+                .background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
+                Box(Modifier.fillMaxWidth(birthdayProgress).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
             }
         }
     }
