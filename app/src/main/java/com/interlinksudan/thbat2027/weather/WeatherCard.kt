@@ -103,7 +103,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
             "الطقس اليوم",
             Modifier.fillMaxWidth(),
             color = gold,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
@@ -122,12 +122,12 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(9.dp))
-                    Text("جارٍ جمع بيانات الطقس…", color = foreground, fontSize = 11.sp)
+                    Text("جارٍ جمع بيانات الطقس…", color = foreground, fontSize = 12.sp)
                 } else {
                     Text(
                         if (failed) "تعذّر جلب بيانات الطقس حالياً" else "لا تتوفر بيانات طقس كافية",
                         color = foreground.copy(alpha = .82f),
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -151,7 +151,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                             "الحالة الجوية",
                             Modifier.fillMaxWidth(),
                             color = gold,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.End
                         )
@@ -162,12 +162,12 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(icon, color = gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            Text(icon, color = gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 description,
                                 Modifier.fillMaxWidth(),
                                 color = foreground,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2
@@ -184,7 +184,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                             "درجة الحرارة",
                             Modifier.fillMaxWidth(),
                             color = gold,
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Start
                         )
@@ -198,7 +198,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                             Text(
                                 "${current.temperatureC.toInt()}°م",
                                 color = foreground,
-                                fontSize = 23.sp,
+                                fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr)
                             )
@@ -206,7 +206,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                                 current.apparentC?.let { "المحسوسة ${it.toInt()}°م" } ?: "الحرارة الحالية",
                                 Modifier.fillMaxWidth(),
                                 color = foreground.copy(alpha = .76f),
-                                fontSize = 9.sp,
+                                fontSize = 12.sp,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -234,7 +234,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                     "لا توجد حالات جوية متوقعة اليوم",
                     Modifier.fillMaxWidth(),
                     color = foreground.copy(alpha = .76f),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     textAlign = TextAlign.Center
                 )
             }
@@ -295,7 +295,7 @@ private fun WeatherEventRow(
                     Text(
                         event.title,
                         color = foreground,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
@@ -304,7 +304,7 @@ private fun WeatherEventRow(
                 Text(
                     countdown,
                     color = accent,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Start,
                     maxLines = 1
@@ -325,7 +325,7 @@ private fun WeatherEventRow(
             "تقدير انتهاء الحالة ${eventTimeLabel(event.endMillis, nowMillis, startFormat)}",
             Modifier.fillMaxWidth(),
             color = foreground.copy(alpha = .72f),
-            fontSize = 9.sp,
+            fontSize = 12.sp,
             textAlign = TextAlign.Center
         )
     }

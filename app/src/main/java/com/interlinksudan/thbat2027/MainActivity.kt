@@ -180,7 +180,7 @@ private fun thbatTypography(font: FontFamily) = Typography(
     displayMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 36.sp, letterSpacing = 0.sp),
     displaySmall = TextStyle(fontFamily = font, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp),
     headlineLarge = TextStyle(fontFamily = font, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = 0.sp),
-    headlineMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 30.sp, letterSpacing = 0.sp),
+    headlineMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = 0.sp),
     headlineSmall = TextStyle(fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp, letterSpacing = 0.sp),
     titleLarge = TextStyle(fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 26.sp, letterSpacing = 0.sp),
     titleMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
@@ -190,7 +190,7 @@ private fun thbatTypography(font: FontFamily) = Typography(
     bodySmall = TextStyle(fontFamily = font, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
     labelLarge = TextStyle(fontFamily = font, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp),
     labelMedium = TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
-    labelSmall = TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.sp)
+    labelSmall = TextStyle(fontFamily = font, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp)
 )
 private val Kufi = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
 private val Amiri = FontFamily(Font(R.font.amiri_regular, FontWeight.Normal))
@@ -285,6 +285,110 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         mutableFloatStateOf(preferences.getFloat("app_font_scale", 1.0f).coerceIn(0.8f, 1.4f))
     }
     var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
+
+    // First-run permission sequence: notifications first, then foreground location.
+    // Each prompt is attempted once; later retries remain available from Settings.
+    val firstRunLocationClient = remember(context) {
+        LocationServices.getFusedLocationProviderClient(context)
+    }
+    val firstRunScope = rememberCoroutineScope()
+
+    fun resolveFirstRunLocation() {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) return
+
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(
+                if (fineGranted) Priority.PRIORITY_HIGH_ACCURACY
+                else Priority.PRIORITY_BALANCED_POWER_ACCURACY
+            )
+            .setMaxUpdateAgeMillis(10_000L)
+            .setDurationMillis(20_000L)
+            .build()
+        val token = CancellationTokenSource()
+        firstRunLocationClient.getCurrentLocation(request, token.token)
+            .addOnSuccessListener { location ->
+                if (location != null) {
+                    firstRunScope.launch {
+                        val areaLabel = reverseGeocodeArea(
+                            context, location.latitude, location.longitude
+                        )
+                        val nearest = nearestSudaneseCity(
+                            location.latitude, location.longitude
+                        ).copy(
+                            isDeviceLocation = true,
+                            deviceAreaLabel = areaLabel
+                        )
+                        PrayerAlerts.saveDeviceLocation(
+                            context, nearest, location.latitude, location.longitude
+                        )
+                        city = PrayerAlerts.selectedCity(context)
+                    }
+                }
+            }
+    }
+
+    val firstRunLocationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        ) {
+            resolveFirstRunLocation()
+        }
+    }
+
+    fun requestFirstRunLocationPermission() {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (fineGranted || coarseGranted) {
+            resolveFirstRunLocation()
+        } else if (!preferences.getBoolean("first_run_location_prompted", false)) {
+            preferences.edit().putBoolean("first_run_location_prompted", true).apply()
+            firstRunLocationPermission.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+        }
+    }
+
+    val firstRunNotificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        statusNotificationsEnabled = granted
+        PrayerAlerts.setStatusEnabled(context, granted)
+        PrayerAlerts.configure(context, city)
+        requestFirstRunLocationPermission()
+    }
+
+    LaunchedEffect(Unit) {
+        if (!preferences.getBoolean("first_run_permissions_sequence_started", false)) {
+            preferences.edit()
+                .putBoolean("first_run_permissions_sequence_started", true)
+                .apply()
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !preferences.getBoolean("first_run_notifications_prompted", false)
+            ) {
+                preferences.edit().putBoolean("first_run_notifications_prompted", true).apply()
+                firstRunNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                requestFirstRunLocationPermission()
+            }
+        }
+    }
+
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         statusNotificationsEnabled = granted
         PrayerAlerts.setStatusEnabled(context, granted)
@@ -319,7 +423,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                 ) {
                     Text(
                         if (showSettings) "الإعدادات" else "ثبات",
-                        color = foreground, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                        color = foreground, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -374,7 +478,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                             showSettings = false
                             showAdhanDetails = false
                         },
-                        icon = { Text("⌂", fontSize = 22.sp, fontWeight = FontWeight.Bold) },
+                        icon = { Text("⌂", fontSize = 24.sp, fontWeight = FontWeight.Bold) },
                         label = { Text("الرئيسية", fontWeight = FontWeight.Bold) },
                         alwaysShowLabel = true
                     )
@@ -547,36 +651,36 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             Offset(size.width * .86f, size.height * .40f), stroke)
                     }
                     Spacer(Modifier.width(6.dp))
-                    Text("الجمعة القادمة", color = gold, fontSize = 13.sp,
+                    Text("الجمعة القادمة", color = gold, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 }
                 Spacer(Modifier.height(9.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("التاريخ الهجري", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                    Text("التاريخ الهجري", color = cream.copy(alpha = .78f), fontSize = 12.sp)
                     Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(fridayHijri) + " هـ",
-                        color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("التاريخ الميلادي", color = cream.copy(alpha = .78f), fontSize = 10.sp)
+                    Text("التاريخ الميلادي", color = cream.copy(alpha = .78f), fontSize = 12.sp)
                     Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(nextFriday) + " م",
-                        color = cream, fontSize = 10.sp, textAlign = TextAlign.Start,
+                        color = cream, fontSize = 12.sp, textAlign = TextAlign.Start,
                         style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
                 }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .6.dp)
                 Spacer(Modifier.height(8.dp))
                 Text("متبقي", Modifier.fillMaxWidth(), color = cream.copy(alpha = .8f),
-                    fontSize = 10.sp, textAlign = TextAlign.Center)
+                    fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(3.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("الأيام المتبقية", color = cream.copy(alpha = .8f), fontSize = 10.sp)
+                    Text("الأيام المتبقية", color = cream.copy(alpha = .8f), fontSize = 12.sp)
                     Text("$fridayDays يوم", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
                 }
                 Text("$fridayHours ساعة • $fridayMinutes دقيقة", Modifier.fillMaxWidth(),
-                    color = cream, fontSize = 9.sp, textAlign = TextAlign.Start, maxLines = 1,
+                    color = cream, fontSize = 12.sp, textAlign = TextAlign.Start, maxLines = 1,
                     style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Rtl))
                 Spacer(Modifier.height(9.dp))
                 Box(Modifier.fillMaxWidth().height(5.dp)
@@ -595,13 +699,13 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     drawRoundRect(gold.copy(alpha = .85f), style = Stroke(.8.dp.toPx()),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
                 }.padding(horizontal = 9.dp, vertical = 11.dp)) {
-                Text("عيد ميلادي", Modifier.fillMaxWidth(), color = gold, fontSize = 13.sp,
+                Text("عيد ميلادي", Modifier.fillMaxWidth(), color = gold, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("الميلادي", color = cream.copy(alpha = .78f), fontSize = 9.sp)
+                    Text("الميلادي", color = cream.copy(alpha = .78f), fontSize = 12.sp)
                     Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(validBirthday) + " م",
-                        color = gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start, maxLines = 1,
                         style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
                 }
@@ -611,7 +715,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     Box(Modifier.weight(.85f)) {
                         OutlinedButton(onClick = { birthdayConfirmTarget = "اليوم" },
                             modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 1.dp)) {
-                            Text("$birthdayDay", color = cream, fontSize = 9.sp, maxLines = 1)
+                            Text("$birthdayDay", color = cream, fontSize = 12.sp, maxLines = 1)
                         }
                         DropdownMenu(expanded = birthdayDayMenu, onDismissRequest = { birthdayDayMenu = false }) {
                             (1..birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))).forEach { day ->
@@ -625,7 +729,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         OutlinedButton(onClick = { birthdayConfirmTarget = "الشهر" },
                             modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 1.dp)) {
                             Text(birthdayMonth.getDisplayName(DateTextStyle.SHORT, Locale.forLanguageTag("ar")),
-                                color = cream, fontSize = 9.sp, maxLines = 1)
+                                color = cream, fontSize = 12.sp, maxLines = 1)
                         }
                         DropdownMenu(expanded = birthdayMonthMenu, onDismissRequest = { birthdayMonthMenu = false }) {
                             Month.values().forEach { month ->
@@ -642,7 +746,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     Box(Modifier.weight(1f)) {
                         OutlinedButton(onClick = { birthdayConfirmTarget = "السنة" },
                             modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 1.dp)) {
-                            Text(birthdayYear.toString(), color = cream, fontSize = 8.sp, maxLines = 1)
+                            Text(birthdayYear.toString(), color = cream, fontSize = 12.sp, maxLines = 1)
                         }
                         DropdownMenu(expanded = birthdayYearMenu, onDismissRequest = { birthdayYearMenu = false },
                             modifier = Modifier.heightIn(max = 300.dp)) {
@@ -659,9 +763,9 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 }
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("الهجري", color = cream.copy(alpha = .78f), fontSize = 9.sp)
+                    Text("الهجري", color = cream.copy(alpha = .78f), fontSize = 12.sp)
                     Text(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US).format(birthdayHijri) + " هـ",
-                        color = cream.copy(alpha = .9f), fontSize = 10.sp,
+                        color = cream.copy(alpha = .9f), fontSize = 12.sp,
                         textAlign = TextAlign.Start, maxLines = 1,
                         style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
                 }
@@ -673,12 +777,12 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("العمر الحالي", color = cream.copy(alpha = .82f), fontSize = 10.sp)
+                    Text("العمر الحالي", color = cream.copy(alpha = .82f), fontSize = 12.sp)
                     Text(
                         currentAge?.let { "${it.years} سنة • ${it.months} شهر • ${it.days} يوم" }
                             ?: if (birthdayDate == null) "حدد تاريخ ميلادك" else "تحقق من تاريخ الميلاد",
                         color = gold,
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
@@ -707,7 +811,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(dayName, color = cream, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    Text(dayName, color = cream, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                     Text(
                         DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
                             .withDecimalStyle(DecimalStyle.STANDARD).format(hijri) + " هـ",
@@ -761,8 +865,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(schedule.next.name, color = cream, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                    Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .95f), fontSize = 17.sp,
+                    Text(schedule.next.name, color = cream, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .95f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
                 }
                 Spacer(Modifier.height(12.dp))
@@ -770,13 +874,13 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 Text(
                     String.format(Locale.US, "%02d:%02d:%02d", h, m, s),
                     Modifier.fillMaxWidth(),
-                    color = gold, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                    color = gold, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr)
                 )
                 Spacer(Modifier.height(3.dp))
                 Text("متبقي على الأذان", Modifier.fillMaxWidth(), color = cream.copy(alpha = .78f),
-                    fontSize = 10.sp, textAlign = TextAlign.Center)
+                    fontSize = 12.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(9.dp))
                 Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
@@ -909,7 +1013,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
                         Spacer(Modifier.height(11.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("يوم المناسبة بالتقويم الميلادي", color = cream.copy(alpha = .88f), fontSize = 11.sp)
+                            Text("يوم المناسبة بالتقويم الميلادي", color = cream.copy(alpha = .88f), fontSize = 12.sp)
                             Text(dateFormat.format(occasion.second) + " م", color = cream, fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
                                 style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
@@ -921,7 +1025,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                 if (occasionMonths > 0) append("$occasionMonths شهر")
                                 if (occasionDays > 0) { if (isNotEmpty()) append(" و "); append("$occasionDays يوم") }
                                 if (occasionHours > 0 || isEmpty()) { if (isNotEmpty()) append(" و "); append("$occasionHours ساعة") }
-                            }, color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
+                            }, color = gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start,
                                 style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl))
                         }
                         Spacer(Modifier.height(13.dp))
@@ -931,7 +1035,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         }
                         Spacer(Modifier.height(8.dp))
                         Text("قد يختلف الموعد بحسب رؤية الهلال.", Modifier.fillMaxWidth(),
-                            color = cream.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
+                            color = cream.copy(alpha = .72f), fontSize = 12.sp, textAlign = TextAlign.Center)
                     }
                 }
                 "moon" -> {
@@ -1070,11 +1174,45 @@ private fun AdhanScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, screenMediaUri) {
+    DisposableEffect(lifecycleOwner, screenMediaUri, screenMediaType, videoFailed) {
+        // The default animated scene owns its bundled adhan soundtrack. If a user
+        // selected a video, VideoView plays that video's own audio track instead.
+        // Stop the background fallback service before starting the in-screen track
+        // so the same adhan is never heard twice.
+        PrayerAlerts.stopAdhan(context)
+        val useBundledSoundtrack = screenMediaUri == null ||
+            (videoFailed && playAudioOnVideoFailure)
+        val soundtrack = if (useBundledSoundtrack) {
+            runCatching { MediaPlayer.create(context, R.raw.adhan) }.getOrNull()
+        } else null
+        soundtrack?.let { player ->
+            runCatching {
+                player.setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                player.start()
+            }
+        }
+        var resumeSoundtrack = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP -> videoView?.pause()
-                Lifecycle.Event.ON_START -> if (videoPrepared) videoView?.start()
+                Lifecycle.Event.ON_STOP -> {
+                    videoView?.pause()
+                    if (runCatching { soundtrack?.isPlaying == true }.getOrDefault(false)) {
+                        runCatching { soundtrack?.pause() }
+                        resumeSoundtrack = true
+                    }
+                }
+                Lifecycle.Event.ON_START -> {
+                    if (videoPrepared) videoView?.start()
+                    if (resumeSoundtrack) {
+                        runCatching { soundtrack?.start() }
+                        resumeSoundtrack = false
+                    }
+                }
                 else -> Unit
             }
         }
@@ -1084,6 +1222,8 @@ private fun AdhanScreen(
             videoView?.stopPlayback()
             videoView = null
             videoPrepared = false
+            runCatching { soundtrack?.stop() }
+            runCatching { soundtrack?.release() }
         }
     }
 
@@ -1124,60 +1264,120 @@ private fun AdhanScreen(
                 }
             )
         } else {
-            // Procedural default animated-style scene: no bitmap assets are packaged.
+            // Redesigned procedural adhan scene: a luminous mihrab, crescent,
+            // layered mosque silhouette and restrained moving light. No bitmap art.
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                val horizon = h * .72f
-                val pulse = (animationTick % 24) / 24f
-                drawCircle(Color(0xFFD9B968).copy(alpha = .12f), w * (.105f + pulse * .008f), Offset(w * .78f, h * .2f))
-                drawCircle(Color(0xFFD9B968).copy(alpha = .9f), w * .075f, Offset(w * .78f, h * .2f))
-                for (i in 0..34) {
-                    val x = (i * 83f) % w
-                    val y = (i * 137f) % (h * .58f)
-                    val twinkle = .28f + ((animationTick + i * 3) % 12) / 18f
-                    drawCircle(Color(0xFFFFF4D6).copy(alpha = twinkle), 1.5.dp.toPx(), Offset(x, y))
+                val gold = Color(0xFFD9B968)
+                val cream = Color(0xFFFFF4D6)
+                val deep = Color(0xFF06251F)
+                val centerX = w * .5f
+                val horizon = h * .76f
+                val phase = (animationTick % 180) / 180f
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF174E40), Color(0xFF092F27), deep)
+                    )
+                )
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(gold.copy(alpha = .18f + phase * .05f), Color.Transparent)
+                    ),
+                    w * .56f,
+                    Offset(centerX, h * .43f)
+                )
+
+                val outerArch = Path().apply {
+                    moveTo(w * .14f, h * .78f)
+                    lineTo(w * .14f, h * .42f)
+                    cubicTo(w * .14f, h * .18f, w * .34f, h * .08f, centerX, h * .08f)
+                    cubicTo(w * .66f, h * .08f, w * .86f, h * .18f, w * .86f, h * .42f)
+                    lineTo(w * .86f, h * .78f)
                 }
-                val driftingLightX = ((animationTick % 500) / 500f) * w
-                drawCircle(Color(0xFFFFE7A8).copy(alpha = .8f), 2.dp.toPx(), Offset(driftingLightX, h * .3f))
-                val skyline = Path().apply {
+                val innerArch = Path().apply {
+                    moveTo(w * .21f, h * .78f)
+                    lineTo(w * .21f, h * .43f)
+                    cubicTo(w * .21f, h * .23f, w * .37f, h * .15f, centerX, h * .15f)
+                    cubicTo(w * .63f, h * .15f, w * .79f, h * .23f, w * .79f, h * .43f)
+                    lineTo(w * .79f, h * .78f)
+                }
+                drawPath(outerArch, gold.copy(alpha = .12f), style = Stroke(2.dp.toPx()))
+                drawPath(innerArch, gold.copy(alpha = .28f), style = Stroke(1.dp.toPx()))
+
+                // Crescent and a softly breathing halo.
+                val moonCenter = Offset(w * .77f, h * .20f)
+                drawCircle(gold.copy(alpha = .10f + phase * .05f), w * .105f, moonCenter)
+                drawCircle(cream, w * .055f, moonCenter)
+                drawCircle(Color(0xFF174E40), w * .050f, Offset(moonCenter.x + w * .024f, moonCenter.y - h * .012f))
+
+                for (i in 0..42) {
+                    val x = ((i * 97f) % w)
+                    val y = ((i * 139f) % (h * .58f))
+                    val twinkle = .22f + ((animationTick + i * 5) % 18) / 28f
+                    drawCircle(cream.copy(alpha = twinkle), (1.1f + (i % 3) * .35f).dp.toPx(), Offset(x, y))
+                }
+                val lightX = w * (.20f + phase * .60f)
+                drawCircle(cream.copy(alpha = .72f), 2.dp.toPx(), Offset(lightX, h * .31f))
+
+                // Distant minarets and central dome.
+                val mosque = Path().apply {
                     moveTo(0f, horizon)
-                    lineTo(w * .12f, horizon)
-                    lineTo(w * .12f, h * .52f)
-                    quadraticTo(w * .2f, h * .36f, w * .28f, h * .52f)
-                    lineTo(w * .28f, horizon)
-                    lineTo(w * .4f, horizon)
-                    lineTo(w * .4f, h * .44f)
-                    lineTo(w * .43f, h * .44f)
-                    lineTo(w * .43f, h * .34f)
-                    lineTo(w * .46f, h * .34f)
-                    lineTo(w * .49f, h * .44f)
-                    lineTo(w * .49f, horizon)
-                    lineTo(w * .62f, horizon)
-                    lineTo(w * .62f, h * .55f)
-                    quadraticTo(w * .72f, h * .39f, w * .82f, h * .55f)
-                    lineTo(w * .82f, horizon)
+                    lineTo(w * .13f, horizon)
+                    lineTo(w * .13f, h * .48f)
+                    lineTo(w * .16f, h * .44f)
+                    lineTo(w * .19f, h * .48f)
+                    lineTo(w * .19f, horizon)
+                    lineTo(w * .31f, horizon)
+                    lineTo(w * .31f, h * .61f)
+                    quadraticTo(centerX, h * .43f, w * .69f, h * .61f)
+                    lineTo(w * .69f, horizon)
+                    lineTo(w * .81f, horizon)
+                    lineTo(w * .81f, h * .49f)
+                    lineTo(w * .84f, h * .45f)
+                    lineTo(w * .87f, h * .49f)
+                    lineTo(w * .87f, horizon)
                     lineTo(w, horizon)
                     lineTo(w, h)
                     lineTo(0f, h)
                     close()
                 }
-                drawPath(skyline, Color(0xFF0C493B))
-                drawLine(Color(0xFFC6A45A).copy(alpha = .7f), Offset(0f, horizon), Offset(w, horizon), 2.dp.toPx())
+                drawPath(mosque, Color(0xFF041D18).copy(alpha = .94f))
+                drawLine(gold.copy(alpha = .62f), Offset(0f, horizon), Offset(w, horizon), 1.5.dp.toPx())
+
+                // A fine illuminated doorway grounds the mihrab composition.
+                drawRoundRect(
+                    gold.copy(alpha = .25f),
+                    topLeft = Offset(centerX - w * .105f, h * .56f),
+                    size = androidx.compose.ui.geometry.Size(w * .21f, h * .20f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * .105f, w * .105f),
+                    style = Stroke(1.dp.toPx())
+                )
             }
-            Text(
-                "حان وقت الصلاة",
+            Column(
                 Modifier.align(Alignment.TopCenter).padding(top = 54.dp),
-                color = Color(0xFFFFF4D6),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "حان وقت الصلاة",
+                    color = Color(0xFFFFF4D6),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "حيّ على الصلاة",
+                    color = Color(0xFFD9B968),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         Button(
             onClick = onClose,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 28.dp)
-                .fillMaxWidth(.82f).heightIn(min = 58.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 28.dp, vertical = 36.dp)
+                .fillMaxWidth(.88f).heightIn(min = 58.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFFC6A45A),
                 contentColor = Color(0xFF072720)
@@ -1303,7 +1503,7 @@ private fun SectionCard(title: String, dark: Boolean, content: @Composable Colum
             }
             .padding(16.dp)
     ) {
-        Text(title, color = if (dark) Color(0xFFE0C477) else Color(0xFF174638), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(title, color = if (dark) Color(0xFFE0C477) else Color(0xFF174638), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Spacer(Modifier.height(10.dp))
         content()
     }
@@ -1587,7 +1787,7 @@ private fun SettingsScreen(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("⌖", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text("⌖", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(9.dp))
                 Text(
                     if (city.isDeviceLocation) city.locationLabel else listOf(city.name, city.state).filter { it.isNotBlank() }.joinToString("، "),
@@ -1614,12 +1814,12 @@ private fun SettingsScreen(
                 }
                 Spacer(Modifier.width(10.dp))
                 OutlinedButton(onClick = { expanded = true }) {
-                    Text("▦", color = Gold, fontSize = 17.sp)
+                    Text("▦", color = Gold, fontSize = 18.sp)
                     Spacer(Modifier.width(6.dp))
                     Text("تحديد المدينة", color = Gold)
                 }
             }
-            if (locationMessage.isNotBlank()) Text(locationMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            if (locationMessage.isNotBlank()) Text(locationMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false; citySearch = "" },
@@ -1710,10 +1910,10 @@ private fun SettingsScreen(
                 enabled = audioPlayer != null && audioDurationMs > 0
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(audioTimeLabel(audioPositionMs), color = foreground.copy(alpha = .78f), fontSize = 11.sp)
-                Text(audioTimeLabel(audioDurationMs), color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+                Text(audioTimeLabel(audioPositionMs), color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+                Text(audioTimeLabel(audioDurationMs), color = foreground.copy(alpha = .78f), fontSize = 12.sp)
             }
-            if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
             Spacer(Modifier.height(18.dp))
             HorizontalDivider(color = foreground.copy(alpha = .12f))
             Spacer(Modifier.height(14.dp))
@@ -1746,7 +1946,7 @@ private fun SettingsScreen(
                     screenMediaMessage = "تمت استعادة شاشة الأذان الافتراضية."
                 }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
             }
-            if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
         }
         SectionCard("التنبيهات", dark) {
 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1803,7 +2003,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                 }
             }
             if (screenPermissionMessage.isNotBlank()) {
-                Text(screenPermissionMessage, color = foreground.copy(alpha = .8f), fontSize = 11.sp)
+                Text(screenPermissionMessage, color = foreground.copy(alpha = .8f), fontSize = 12.sp)
             }
             if (Build.VERSION.SDK_INT >= 34) {
                 OutlinedButton(onClick = {
@@ -1823,7 +2023,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                 Text(
                     if (exactAlarmAllowed) "دقة التنبيهات: مسموح بالتنبيهات الدقيقة."
                     else "دقة التنبيهات: قد يصل التنبيه متأخراً، وقد يمنع Android تشغيل ملف الأذان من الخلفية. اسمح بالتنبيهات الدقيقة لتمكين تشغيله في موعده.",
-                    color = foreground.copy(alpha = .78f), fontSize = 11.sp
+                    color = foreground.copy(alpha = .78f), fontSize = 12.sp
                 )
                 if (!exactAlarmAllowed) {
                     OutlinedButton(onClick = {
@@ -1852,7 +2052,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     OutlinedButton(onClick = {
                         context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                     }) { Text("السماح بالتنبيهات الدقيقة", color = Gold) }
-                    Text("بدون هذا الإذن قد يتأخر صوت الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 11.sp)
+                    Text("بدون هذا الإذن قد يتأخر صوت الأذان بسبب قيود توفير الطاقة.", color = foreground.copy(alpha = .7f), fontSize = 12.sp)
                 }
             }
         }
@@ -1917,7 +2117,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     Modifier.fillMaxWidth().padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("معاينة الخط والحجم", color = foreground.copy(alpha = .65f), fontSize = 11.sp)
+                    Text("معاينة الخط والحجم", color = foreground.copy(alpha = .65f), fontSize = 12.sp)
                     Text("الصلاة القادمة", color = foreground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("مواقيت الصلاة • اللهم بارك لنا", color = foreground, fontSize = 16.sp)
                 }
@@ -1966,7 +2166,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                             Text(
                                 "ثبات • الصلاة القادمة • اللهم بارك لنا",
                                 fontFamily = fontFamilyFor(pendingFontName),
-                                fontSize = 17.sp,
+                                fontSize = 18.sp,
                                 color = foreground
                             )
                         }
