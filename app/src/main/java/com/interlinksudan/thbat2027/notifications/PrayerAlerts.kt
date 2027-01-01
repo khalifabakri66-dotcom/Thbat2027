@@ -116,10 +116,13 @@ object PrayerAlerts {
             NotificationManagerCompat.from(context).cancel(STATUS_ID)
         }
 
-        if (isAdhanEnabled(context)) {
+        if (isAdhanEnabled(context) || isStatusEnabled(context)) {
+            // Keep the next-prayer alarm for status refresh even when adhan audio is off.
             scheduleNext(context, city)
         } else {
             alarms.cancel(nextPendingIntent(context))
+        }
+        if (!isAdhanEnabled(context)) {
             context.stopService(Intent(context, AdhanPlaybackService::class.java))
         }
     }
@@ -218,15 +221,19 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        // This alarm is only scheduled while sound is enabled, but re-check at delivery.
-        if (PrayerAlerts.isAdhanEnabled(context)) {
+        val adhanEnabled = PrayerAlerts.isAdhanEnabled(context)
+        val statusEnabled = PrayerAlerts.isStatusEnabled(context)
+        if (adhanEnabled) {
             ContextCompat.startForegroundService(
                 context, Intent(context, AdhanPlaybackService::class.java)
             )
-            PrayerAlerts.scheduleNext(context, city)
         }
-        if (PrayerAlerts.isStatusEnabled(context)) {
+        if (statusEnabled) {
             PrayerAlerts.showStatus(context, city)
+        }
+        // The same prayer-boundary alarm refreshes the status-only configuration too.
+        if (adhanEnabled || statusEnabled) {
+            PrayerAlerts.scheduleNext(context, city)
         }
     }
 }
