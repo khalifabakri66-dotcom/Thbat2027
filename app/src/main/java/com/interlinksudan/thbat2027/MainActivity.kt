@@ -267,6 +267,53 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     }
 }
 
+@Composable
+private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
+    val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city) }
+    val remaining = (schedule.next.time.time - now).coerceAtLeast(0L)
+    val hours = remaining / 3_600_000L
+    val minutes = (remaining / 60_000L) % 60L
+    val seconds = (remaining / 1000L) % 60L
+    val gold = Color(0xFFD9B968)
+    val cream = Color(0xFFFFF8E8)
+    val ink = Color(0xFF123B30)
+    Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))), RoundedCornerShape(25.dp)).drawBehind {
+            drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(25.dp.toPx()))
+            drawRoundRect(gold.copy(alpha = .32f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(21.dp.toPx()))
+        }.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("موعد الأذان القادم", color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(schedule.next.name, color = cream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(PrayerCalculator.formatTime(schedule.next.time), color = cream, fontSize = 17.sp, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+            Spacer(Modifier.height(14.dp))
+            Text(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds), color = gold, fontSize = 30.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr))
+            Text("الوقت المتبقي حتى دخول الصلاة", color = cream.copy(alpha = .8f), fontSize = 11.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("الموقع: ${city.name} · ${city.state}", color = cream.copy(alpha = .9f), fontSize = 12.sp)
+        }
+        SectionCard("جدول مواقيت اليوم", dark) {
+            schedule.moments.forEachIndexed { index, item ->
+                val isNext = item.prayer == schedule.next.prayer
+                Row(Modifier.fillMaxWidth().background(if (isNext) gold.copy(alpha = if (dark) .2f else .24f) else Color.Transparent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.name, color = if (isNext && !dark) ink else foreground, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium, fontSize = 13.sp)
+                    Text(PrayerCalculator.formatTime(item.time), color = if (isNext && !dark) ink else foreground, fontWeight = FontWeight.Bold, fontSize = 13.sp, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+                }
+                if (index != schedule.moments.lastIndex) HorizontalDivider(color = gold.copy(alpha = .25f), thickness = .5.dp)
+            }
+        }
+        SectionCard("حالة التنبيهات", dark) {
+            val enabled = PrayerAlerts.isEnabled(LocalContext.current)
+            Text(if (enabled) "التنبيهات مفعّلة. سيعمل الأذان عند حلول الصلاة." else "التنبيهات غير مفعّلة. فعّلها من الإعدادات لتلقي الأذان والإشعار الدائم.", color = foreground, fontSize = 12.sp)
+            Spacer(Modifier.height(5.dp))
+            Text("يُشغَّل صوت الأذان تلقائياً عند حلول وقت الصلاة، ويمكن إيقافه من إشعار تشغيل الأذان.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
 private fun nextIslamicOccasion(today: LocalDate): Pair<String, LocalDate> {
     val hijriYear = HijrahDate.from(today).get(java.time.temporal.ChronoField.YEAR)
     val occasions = listOf(
