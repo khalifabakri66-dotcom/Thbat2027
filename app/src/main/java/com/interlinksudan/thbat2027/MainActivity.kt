@@ -508,7 +508,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("متبقي", color = cream.copy(alpha = .9f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Text("$fridayDays يوم و $fridayHours ساعة و $fridayMinutes دقيقة", color = gold,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
             }
             Spacer(Modifier.height(13.dp))
             Box(Modifier.fillMaxWidth().height(7.dp)
@@ -536,7 +537,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 Text("بالتقويم الميلادي", color = cream.copy(alpha = .9f), fontSize = 12.sp)
                 Text(validBirthday.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
                     .withDecimalStyle(DecimalStyle.STANDARD)) + " م",
-                    color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -594,7 +596,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 Text("بالتقويم الهجري", color = cream.copy(alpha = .9f), fontSize = 12.sp)
                 Text(birthdayHijri.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
                     .withDecimalStyle(DecimalStyle.STANDARD)) + " هـ",
-                    color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
             }
             Spacer(Modifier.height(11.dp))
             HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
@@ -603,7 +606,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("متبقي", color = cream.copy(alpha = .9f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Text(if (birthdayDate == null) "حدد تاريخ ميلادك" else "$birthdayMonths شهر و $birthdayDays يوم و $birthdayHours ساعة",
-                    color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
             }
             if (birthdayDate == null) {
                 Spacer(Modifier.height(5.dp))
