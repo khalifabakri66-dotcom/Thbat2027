@@ -902,7 +902,7 @@ private fun SettingsScreen(
         "ISHA" to "العشاء"
     )
     var prayerScreenEnabled by remember {
-        mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.isPrayerScreenEnabled(context, it.first) })
+        mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.isPrayerFeatureEnabled(context, it.first) })
     }
     var pendingScreenPrayer by remember { mutableStateOf<String?>(null) }
     var screenPermissionMessage by remember { mutableStateOf("") }
@@ -1070,17 +1070,10 @@ private fun SettingsScreen(
                 Switch(checked = statusNotificationsEnabled, onCheckedChange = onStatusNotifications)
             }
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("صوت الأذان", color = foreground)
-                    Text("يشغّل صوت الأذان عند دخول وقت الصلاة، بصورة مستقلة عن الإشعار الدائم.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
-                }
-                Switch(checked = adhanEnabled, onCheckedChange = onAdhan)
-            }
             Spacer(Modifier.height(18.dp))
-            Text("عرض شاشة الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
+            Text("الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
             Text(
-                "عند دخول وقت الصلاة يظهر تنبيه بارز فوق التطبيقات. وعند قفل الهاتف يحاول النظام فتح شاشة الأذان كاملة إذا كان إذن الشاشة الكاملة متاحاً.",
+                "كل مفتاح يشغّل صوت الأذان ويعرض شاشة الأذان للصلاة المحددة فقط. وعند قفل الهاتف يحاول النظام فتح الشاشة كاملة إذا كان إذن الشاشة الكاملة متاحاً.",
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
             )
             prayerScreenOptions.forEach { (prayerName, prayerLabel) ->
