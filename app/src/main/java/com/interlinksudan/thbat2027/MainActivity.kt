@@ -48,7 +48,7 @@ import java.time.ZoneId
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
-import java.time.format.TextStyle
+import java.time.format.TextStyle as DateTextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -153,7 +153,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
     val shariaDate = if (now >= maghribMillis) today.plusDays(1) else today
     val shariaHijri = HijrahDate.from(shariaDate)
     val arabicDateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
-    val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
+    val shariaDayName = shariaDate.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
     val remaining = (schedule.next.time.time - now).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining / 60_000L) % 60L
