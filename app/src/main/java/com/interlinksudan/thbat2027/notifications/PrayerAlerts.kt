@@ -244,6 +244,7 @@ object PrayerAlerts {
             setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
             setTextViewText(R.id.status_remaining_label, "متبقي")
             setChronometer(R.id.status_countdown, SystemClock.elapsedRealtime() + (next.time.time - System.currentTimeMillis()).coerceAtLeast(0L), null, true)
+            setChronometerCountDown(R.id.status_countdown, true)
             setProgressBar(R.id.status_progress, 100, progress, false)
         }
         val expanded = RemoteViews(context.packageName, R.layout.notification_prayer_status_expanded).apply {
@@ -252,6 +253,7 @@ object PrayerAlerts {
             setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
             setTextViewText(R.id.status_remaining_label, "متبقي")
             setChronometer(R.id.status_countdown, SystemClock.elapsedRealtime() + (next.time.time - System.currentTimeMillis()).coerceAtLeast(0L), null, true)
+            setChronometerCountDown(R.id.status_countdown, true)
             setProgressBar(R.id.status_progress, 100, progress, false)
         }
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
