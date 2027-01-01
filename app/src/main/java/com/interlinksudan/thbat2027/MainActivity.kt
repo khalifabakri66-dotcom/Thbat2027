@@ -602,7 +602,7 @@ private fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
-    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday")
+    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah")
     var homeCardOrder by remember(context) {
         val saved = preferences.getString("home_card_order", null)
         val restored = saved?.split(",")?.filter { it in defaultHomeCardOrder }?.distinct().orEmpty()
@@ -1062,6 +1062,11 @@ private fun HomeScreen(
                                 "weather" -> "الطقس"
                                 "friday" -> "الجمعة القادمة"
                                 "birthday" -> "عيد ميلادي"
+                                "quran" -> "القرآن الكريم"
+                                "duas" -> "الأدعية"
+                                "adhkar" -> "الأذكار"
+                                "asma_allah" -> "أسماء الله الحسنى"
+                                "ruqyah" -> "الرقية الشرعية"
                                 else -> "الإعدادات"
                             }
                             val subtitle = when (key) {
@@ -1071,6 +1076,11 @@ private fun HomeScreen(
                                 "weather" -> city.locationLabel
                                 "friday" -> "$fridayDays يوم متبقٍ"
                                 "birthday" -> if (birthdayDate == null) "أضف تاريخ ميلادك" else "العد التنازلي والعمر"
+                                "quran" -> "تلاوة وقراءة القرآن الكريم"
+                                "duas" -> "أدعية مختارة"
+                                "adhkar" -> "أذكار الصباح والمساء"
+                                "asma_allah" -> "معاني أسماء الله وصفاته"
+                                "ruqyah" -> "آيات وأدعية الرقية الشرعية"
                                 else -> "الموقع والأذان والتنبيهات والمظهر"
                             }
                             Surface(
@@ -1116,6 +1126,11 @@ private fun HomeScreen(
                 "weather" -> "الطقس"
                 "friday" -> "الجمعة القادمة"
                 "birthday" -> "عيد ميلادي"
+                "quran" -> "القرآن الكريم"
+                "duas" -> "الأدعية"
+                "adhkar" -> "الأذكار"
+                "asma_allah" -> "أسماء الله الحسنى"
+                "ruqyah" -> "الرقية الشرعية"
                 else -> ""
             }
             val sectionSubtitle = when (selectedHomeCard) {
@@ -1125,6 +1140,11 @@ private fun HomeScreen(
                 "weather" -> "أحوال الطقس في ${city.locationLabel}"
                 "friday" -> "الوقت المتبقي حتى دخول يوم الجمعة"
                 "birthday" -> "تاريخ الميلاد والعمر والموعد القادم"
+                "quran" -> "اقرأ واستمع إلى آيات القرآن الكريم"
+                "duas" -> "مجموعة من الأدعية المأثورة والمختارة"
+                "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة"
+                "asma_allah" -> "تعرّف على أسماء الله الحسنى ومعانيها"
+                "ruqyah" -> "آيات قرآنية وأدعية ثابتة للرقية الشرعية"
                 else -> ""
             }
             Column(
