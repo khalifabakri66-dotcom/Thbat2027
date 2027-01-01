@@ -41,4 +41,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    // Use a real JVM JSON implementation in local unit tests; Android stubs throw "not mocked".
+    testImplementation("org.json:json:20240303")
 }
