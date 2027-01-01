@@ -147,7 +147,7 @@ private data class AirQualityResult(
     val currentPm10: Double?
 )
 
-object WeatherRepository {
+internal object WeatherRepository {
     suspend fun load(context: Context, city: City): WeatherSnapshot? {
         val prefs = context.applicationContext.getSharedPreferences(WEATHER_PREFS, Context.MODE_PRIVATE)
         val cacheKey = "snapshot_v3_${weatherCoordinate(city.latitude)}_${weatherCoordinate(city.longitude)}"
