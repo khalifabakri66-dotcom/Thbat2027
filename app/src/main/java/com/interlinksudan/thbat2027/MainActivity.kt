@@ -1,8 +1,13 @@
 package com.interlinksudan.thbat2027
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -28,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.ZoneId
@@ -52,9 +59,25 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ThbatApp() {
-    var city by remember { mutableStateOf(SudanCities.default) }
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
+    var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
-    var dark by remember { mutableStateOf(true) }
+    var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
+    var alertsEnabled by remember { mutableStateOf(PrayerAlerts.isEnabled(context)) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            alertsEnabled = true
+            PrayerAlerts.enable(context, city)
+        } else {
+            alertsEnabled = false
+            PrayerAlerts.disable(context)
+        }
+    }
+    LaunchedEffect(city, alertsEnabled) {
+        PrayerAlerts.saveCity(context, city)
+        if (alertsEnabled) PrayerAlerts.enable(context, city)
+    }
     val background = if (dark) Deep else Ivory
     val foreground = if (dark) Ivory else Ink
 
@@ -75,8 +98,27 @@ private fun ThbatApp() {
                         Text(if (showSettings) "الرئيسية" else "الإعدادات", color = Gold)
                     }
                 }
-                if (showSettings) SettingsScreen(city, { city = it }, dark, { dark = it }, foreground)
-                else HomeScreen(city, dark, foreground)
+                if (showSettings) SettingsScreen(
+                    city = city,
+                    onCity = { city = it },
+                    dark = dark,
+                    onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
+                    foreground = foreground,
+                    alertsEnabled = alertsEnabled,
+                    onAlerts = { enabled ->
+                        if (enabled) {
+                            if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                alertsEnabled = true
+                                PrayerAlerts.enable(context, city)
+                            }
+                        } else {
+                            alertsEnabled = false
+                            PrayerAlerts.disable(context)
+                        }
+                    }
+                ) else HomeScreen(city, dark, foreground)
             }
         }
     }
@@ -209,7 +251,9 @@ private fun SettingsScreen(
     onCity: (City) -> Unit,
     dark: Boolean,
     onDark: (Boolean) -> Unit,
-    foreground: Color
+    foreground: Color,
+    alertsEnabled: Boolean,
+    onAlerts: (Boolean) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(
@@ -235,10 +279,15 @@ private fun SettingsScreen(
             Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
         SectionCard("الأذان والتنبيهات", dark) {
-            Text(
-                "تجهيز خدمة الأذان والإشعار الدائم قيد التنفيذ. لن نعتبر التنبيه مكتملاً قبل اختباره على الهاتف.",
-                color = foreground, lineHeight = 21.sp
-            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("الإشعار الدائم والعد التنازلي", color = foreground)
+                    Text("يُحدَّث شريط التقدم دورياً، ويُفتح التطبيق عند الضغط على الإشعار.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+                }
+                Switch(checked = alertsEnabled, onCheckedChange = onAlerts)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("تنبيه الأذان الصوتي يعمل عند حلول الصلاة بعد تفعيل الإشعارات والسماح بالتنبيهات.", color = foreground.copy(alpha = .78f), fontSize = 12.sp)
         }
         SectionCard("المظهر والخط", dark) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
