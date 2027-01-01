@@ -602,7 +602,7 @@ private fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
-    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah")
+    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah")
     var homeCardOrder by remember(context) {
         val saved = preferences.getString("home_card_order", null)
         val restored = saved?.split(",")?.filter { it in defaultHomeCardOrder }?.distinct().orEmpty()
@@ -1039,12 +1039,14 @@ private fun HomeScreen(
                 "weather" -> WeatherCard(city, dark, now)
                 "friday" -> fridayCard(Modifier.fillMaxWidth())
                 "birthday" -> birthdayCard(Modifier.fillMaxWidth())
-                "quran", "duas", "adhkar", "asma_allah", "ruqyah" -> {
+                "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah" -> {
                     val sectionDescription = when (cardKey) {
                         "quran" -> "قسم القرآن الكريم"
                         "duas" -> "قسم الأدعية"
                         "adhkar" -> "قسم الأذكار"
                         "asma_allah" -> "قسم أسماء الله الحسنى"
+                        "prophets_stories" -> "قصص الأنبياء"
+                        "seerah" -> "السيرة النبوية"
                         else -> "قسم الرقية الشرعية"
                     }
                     Column(
@@ -1063,6 +1065,8 @@ private fun HomeScreen(
                                 "duas" -> "الأدعية المأثورة والأدعية المصنفة حسب المناسبات."
                                 "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة."
                                 "asma_allah" -> "أسماء الله الحسنى مع معانيها وشرحها."
+                                "prophets_stories" -> "قصص الأنبياء وما فيها من العبر والدروس المستفادة."
+                                "seerah" -> "محطات من سيرة النبي محمد ﷺ وأحداث حياته الشريفة."
                                 else -> "آيات الرقية الشرعية والأدعية الواردة فيها."
                             },
                             color = if (dark) cream else ink, fontSize = 14.sp,
@@ -1098,6 +1102,8 @@ private fun HomeScreen(
                                 "adhkar" -> "الأذكار"
                                 "asma_allah" -> "أسماء الله الحسنى"
                                 "ruqyah" -> "الرقية الشرعية"
+                                "prophets_stories" -> "قصص الأنبياء"
+                                "seerah" -> "السيرة النبوية"
                                 else -> "الإعدادات"
                             }
                             val subtitle = when (key) {
