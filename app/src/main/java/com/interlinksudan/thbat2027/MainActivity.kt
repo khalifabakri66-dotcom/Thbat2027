@@ -478,7 +478,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                 .background(Color(0xFFE9DFC7).copy(alpha = .62f), RoundedCornerShape(9.dp))
                                 .clickable {
                                     if (item.prayer != Prayer.SUNRISE) {
-                                        val calendar = java.util.Calendar.getInstance(Khartoum)
+                                        val calendar = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(Khartoum))
                                         calendar.time = item.time
                                         TimePickerDialog(
                                             context,
