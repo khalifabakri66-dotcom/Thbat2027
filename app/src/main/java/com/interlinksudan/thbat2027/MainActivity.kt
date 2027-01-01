@@ -150,133 +150,117 @@ private fun ThbatApp() {
     }
 }
 
+
 @Composable
 private fun HomeScreen(city: City, dark: Boolean, foreground: Color) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
+    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city) }
     val today = LocalDate.now(Khartoum)
-    val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
-    val shariaDate = if (now >= maghribMillis) today.plusDays(1) else today
-    val shariaHijri = HijrahDate.from(shariaDate)
-    val arabicDateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
-    val shariaDayName = shariaDate.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
+    val maghrib = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
+    val shariaDate = if (now >= maghrib) today.plusDays(1) else today
+    val hijri = HijrahDate.from(shariaDate)
+    val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
+    val dayName = shariaDate.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
     val remaining = (schedule.next.time.time - now).coerceAtLeast(0L)
-    val hours = remaining / 3_600_000L
-    val minutes = (remaining / 60_000L) % 60L
-    val seconds = (remaining / 1000L) % 60L
+    val h = remaining / 3_600_000L
+    val m = (remaining / 60_000L) % 60L
+    val s = (remaining / 1000L) % 60L
     val previous = schedule.moments.filter { it.prayer != Prayer.SUNRISE && it.time.before(schedule.next.time) }.lastOrNull()?.time
     val interval = if (previous == null) 6 * 60 * 60 * 1000L else (schedule.next.time.time - previous.time).coerceAtLeast(1L)
     val progress = (1f - remaining.toFloat() / interval.toFloat()).coerceIn(0f, 1f)
     val occasion = remember(today) { nextIslamicOccasion(today) }
     val occasionHijri = HijrahDate.from(occasion.second)
     val daysLeft = ChronoUnit.DAYS.between(today, occasion.second).coerceAtLeast(0)
+    val gold = Color(0xFFD9B968)
+    val cream = Color(0xFFFFF8E8)
+    val ink = Color(0xFF123B30)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
+        Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))
+            .verticalScroll(rememberScrollState()).padding(horizontal = 13.dp, vertical = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text("الموقع الحالي", color = Gold, fontSize = 10.sp)
-                Text("${city.name} · ${city.state}", color = foreground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(shariaDayName, color = Gold, fontSize = 11.sp)
-                Text(arabicDateFormat.format(shariaHijri) + " هـ", color = foreground, fontSize = 13.sp)
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column { Text("الموقع", color = gold, fontSize = 10.sp); Text("${city.name} · ${city.state}", color = foreground, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            Column(horizontalAlignment = Alignment.End) { Text(dayName, color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold); Text(dateFormat.format(hijri) + " هـ", color = foreground, fontSize = 12.sp) }
         }
 
-        Box(
-            Modifier.fillMaxWidth()
-                .background(Brush.linearGradient(listOf(Color(0xFF145344), Deep)), RoundedCornerShape(26.dp))
-                .drawBehind {
-                    val arch = Path().apply {
-                        moveTo(size.width * .12f, size.height)
-                        lineTo(size.width * .12f, size.height * .42f)
-                        quadraticTo(size.width * .5f, -size.height * .30f, size.width * .88f, size.height * .42f)
-                        lineTo(size.width * .88f, size.height)
-                    }
-                    drawPath(arch, Gold.copy(alpha = .16f), style = Stroke(1.2.dp.toPx()))
-                    drawCircle(Gold.copy(alpha = .10f), size.minDimension * .28f, Offset(size.width * .86f, size.height * .20f), style = Stroke(1.dp.toPx()))
-                    drawCircle(Gold.copy(alpha = .08f), size.minDimension * .18f, Offset(size.width * .86f, size.height * .20f), style = Stroke(1.dp.toPx()))
-                }
-                .padding(horizontal = 20.dp, vertical = 19.dp)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                Text("الصلاة القادمة", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(4.dp))
-                Text(schedule.next.name, color = Ivory, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    PrayerCalculator.formatTime(schedule.next.time),
-                    color = Ivory.copy(alpha = .86f), fontSize = 15.sp,
-                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds),
-                    color = Gold, fontSize = 29.sp, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr)
-                )
-                Text("متبقي على الأذان", color = Ivory.copy(alpha = .76f), fontSize = 11.sp)
+        // Hero prayer panel: layered emerald, double frame and a drawn mihrab silhouette.
+        Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF0B392F), Color(0xFF06271F))), RoundedCornerShape(27.dp))
+            .drawBehind {
+                drawRoundRect(gold, style = Stroke(1.25.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(27.dp.toPx()))
+                drawRoundRect(gold.copy(alpha = .34f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
+                val arch = Path().apply { moveTo(size.width * .16f, size.height * .78f); lineTo(size.width * .16f, size.height * .38f); quadraticTo(size.width * .5f, -size.height * .22f, size.width * .84f, size.height * .38f); lineTo(size.width * .84f, size.height * .78f) }
+                drawPath(arch, gold.copy(alpha = .13f), style = Stroke(1.dp.toPx()))
+                for (i in 0..6) drawCircle(gold.copy(alpha = .12f), 2.dp.toPx(), Offset(size.width * (.16f + i * .113f), size.height * .14f))
+            }.padding(17.dp)) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الصلاة القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(2.dp))
+                Text(schedule.next.name, color = cream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text(PrayerCalculator.formatTime(schedule.next.time), color = cream.copy(alpha = .92f), fontSize = 15.sp,
+                    style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+                Spacer(Modifier.height(11.dp))
+                Text(String.format(Locale.US, "%02d:%02d:%02d", h, m, s), color = gold, fontSize = 27.sp, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr))
+                Text("متبقي على الأذان", color = cream.copy(alpha = .78f), fontSize = 10.sp)
                 Spacer(Modifier.height(13.dp))
-                Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = .16f), RoundedCornerShape(50))) {
-                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Gold, Color(0xFFE9D69C))), RoundedCornerShape(50)))
+                Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White.copy(alpha = .18f), RoundedCornerShape(50))) {
+                    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFFB18A3E), gold, Color(0xFFF6E2A5))), RoundedCornerShape(50)))
                 }
             }
         }
 
-        SectionCard("مواقيت الصلاة", dark) {
+        // Warm ivory timetable with fine double border and clear upcoming-prayer state.
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(cream, Color(0xFFF2E5C5))), RoundedCornerShape(23.dp))
+            .drawBehind {
+                drawRoundRect(Color(0xFFC6A45A), style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
+                drawRoundRect(Color(0xFFC6A45A).copy(alpha = .35f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()), style = Stroke(.55.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
+            }.padding(horizontal = 15.dp, vertical = 13.dp)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text("مواقيت الصلاة", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
+                Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
+            }
+            Spacer(Modifier.height(7.dp))
             schedule.moments.forEachIndexed { index, item ->
                 val isNext = item.prayer == schedule.next.prayer
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (isNext) Gold.copy(alpha = if (dark) .12f else .16f) else Color.Transparent, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(item.name, color = if (isNext) Gold else foreground, fontSize = 14.sp, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium)
-                    Text(
-                        PrayerCalculator.formatTime(item.time),
-                        color = if (isNext) Gold else foreground,
-                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
-                    )
+                Row(Modifier.fillMaxWidth().background(if (isNext) Color(0xFFE8D6A7) else Color.Transparent, RoundedCornerShape(11.dp))
+                    .padding(horizontal = 11.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.name, color = if (isNext) Color(0xFF805B19) else ink, fontSize = 13.sp, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium)
+                    Text(PrayerCalculator.formatTime(item.time), color = if (isNext) Color(0xFF805B19) else ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
                 }
-                if (index != schedule.moments.lastIndex) HorizontalDivider(color = Gold.copy(alpha = .12f), thickness = .5.dp)
+                if (index != schedule.moments.lastIndex) HorizontalDivider(color = Color(0xFFB99A5A).copy(alpha = .34f), thickness = .55.dp)
             }
         }
 
-        Column(
-            Modifier.fillMaxWidth()
-                .background(Brush.linearGradient(if (dark) listOf(Color(0xFF104438), Deep) else listOf(Color(0xFFFFF9E9), Color(0xFFF0E4C7))), RoundedCornerShape(22.dp))
-                .drawBehind { drawRoundRect(Gold.copy(alpha = .72f), style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx())) }
-                .padding(17.dp)
-        ) {
-            Text("المناسبة الإسلامية القادمة", color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Spacer(Modifier.height(5.dp))
-            Text(occasion.first, color = foreground, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        // Occasion panel: lanterns and crescent are Canvas geometry, never raster artwork.
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
+            .drawBehind {
+                drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
+                drawRoundRect(gold.copy(alpha = .28f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()), style = Stroke(.6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
+                val y = size.height * .19f
+                listOf(.16f, .84f).forEach { x -> drawLine(gold.copy(alpha = .72f), Offset(size.width * x, 0f), Offset(size.width * x, y), 1.dp.toPx()); drawCircle(gold, 4.dp.toPx(), Offset(size.width * x, y + 4.dp.toPx()), style = Stroke(1.dp.toPx())) }
+                drawCircle(gold, 12.dp.toPx(), Offset(size.width * .88f, size.height * .72f))
+                drawCircle(Color(0xFF124B3D), 10.dp.toPx(), Offset(size.width * .92f, size.height * .68f))
+            }.padding(18.dp)) {
+            Text("المناسبة الإسلامية القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(occasion.first, color = cream, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
-            Text("الميلادي: " + arabicDateFormat.format(occasion.second), color = foreground, fontSize = 12.sp)
-            Text("الهجري: " + arabicDateFormat.format(occasionHijri) + " هـ", color = foreground, fontSize = 12.sp)
-            Spacer(Modifier.height(10.dp))
+            Text("الميلادي: " + dateFormat.format(occasion.second), color = cream.copy(alpha = .92f), fontSize = 11.sp)
+            Text("الهجري: " + dateFormat.format(occasionHijri) + " هـ", color = cream.copy(alpha = .92f), fontSize = 11.sp)
+            Spacer(Modifier.height(9.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("$daysLeft", color = Gold, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("يوماً متبقياً", color = foreground, fontSize = 13.sp)
+                Text("$daysLeft", color = gold, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                Text("يوماً متبقياً", color = cream, fontSize = 12.sp)
             }
-            Text("قد يختلف الموعد بحسب رؤية الهلال.", color = foreground.copy(alpha = .70f), fontSize = 10.sp)
+            Text("قد يختلف الموعد بحسب رؤية الهلال.", color = cream.copy(alpha = .72f), fontSize = 10.sp)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
     }
 }
 
