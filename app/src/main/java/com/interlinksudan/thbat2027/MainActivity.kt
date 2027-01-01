@@ -288,6 +288,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDetails: () -> Unit) {
     val context = LocalContext.current
