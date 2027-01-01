@@ -39,6 +39,11 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.CurrentLocationRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
@@ -96,7 +101,6 @@ private fun ThbatApp() {
         }
     }
     LaunchedEffect(city, alertsEnabled) {
-        PrayerAlerts.saveCity(context, city)
         if (alertsEnabled) PrayerAlerts.enable(context, city)
     }
     val background = if (dark) Deep else Ivory
@@ -127,7 +131,11 @@ private fun ThbatApp() {
                 }
                 if (showSettings) SettingsScreen(
                     city = city,
-                    onCity = { city = it },
+                    onCity = { selected -> PrayerAlerts.saveCity(context, selected); city = selected },
+                    onDeviceLocation = { nearest, latitude, longitude ->
+                        PrayerAlerts.saveDeviceLocation(context, nearest, latitude, longitude)
+                        city = PrayerAlerts.selectedCity(context)
+                    },
                     dark = dark,
                     onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
                     foreground = foreground,
@@ -186,7 +194,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column { Text("الموقع", color = gold, fontSize = 10.sp); Text("${city.name} · ${city.state}", color = foreground, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            Column { Text("الموقع", color = gold, fontSize = 10.sp); Text(city.locationLabel, color = foreground, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             Column(horizontalAlignment = Alignment.End) { Text(dayName, color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold); Text(dateFormat.format(hijri) + " هـ", color = foreground, fontSize = 12.sp) }
         }
 
@@ -292,7 +300,7 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
             Text(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds), color = gold, fontSize = 30.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr))
             Text("الوقت المتبقي حتى دخول الصلاة", color = cream.copy(alpha = .8f), fontSize = 11.sp)
             Spacer(Modifier.height(8.dp))
-            Text("الموقع: ${city.name} · ${city.state}", color = cream.copy(alpha = .9f), fontSize = 12.sp)
+            Text("الموقع: ${city.locationLabel}", color = cream.copy(alpha = .9f), fontSize = 12.sp)
         }
         SectionCard("جدول مواقيت اليوم", dark) {
             schedule.moments.forEachIndexed { index, item ->
@@ -359,10 +367,26 @@ private fun SectionCard(title: String, dark: Boolean, content: @Composable Colum
     }
 }
 
+
+private fun nearestSudaneseCity(latitude: Double, longitude: Double): City {
+    fun distanceKm(city: City): Double {
+        val dLat = Math.toRadians(city.latitude - latitude)
+        val dLon = Math.toRadians(city.longitude - longitude)
+        val lat1 = Math.toRadians(latitude)
+        val lat2 = Math.toRadians(city.latitude)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+            kotlin.math.cos(lat1) * kotlin.math.cos(lat2) *
+            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return 6371.0 * 2 * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
+    }
+    return SudanCities.cities.minByOrNull(::distanceKm) ?: SudanCities.default
+}
+
 @Composable
 private fun SettingsScreen(
     city: City,
     onCity: (City) -> Unit,
+    onDeviceLocation: (City, Double, Double) -> Unit,
     dark: Boolean,
     onDark: (Boolean) -> Unit,
     foreground: Color,
@@ -371,14 +395,69 @@ private fun SettingsScreen(
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    var locating by remember { mutableStateOf(false) }
+    var locationMessage by remember { mutableStateOf("") }
+    val fusedLocationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
+
+    fun fetchDeviceLocation() {
+        locating = true
+        locationMessage = "جارٍ تحديد موقعك..."
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+            .setMaxUpdateAgeMillis(10_000L)
+            .setDurationMillis(20_000L)
+            .build()
+        val token = CancellationTokenSource()
+        fusedLocationClient.getCurrentLocation(request, token.token)
+            .addOnSuccessListener { location ->
+                locating = false
+                if (location == null) {
+                    locationMessage = "تعذّر تحديد الموقع الآن. تحقق من تشغيل خدمة الموقع وحاول مجدداً، أو اختر المدينة يدوياً."
+                } else {
+                    val nearest = nearestSudaneseCity(location.latitude, location.longitude)
+                    onDeviceLocation(nearest, location.latitude, location.longitude)
+                    locationMessage = "تم اعتماد إحداثيات موقعك الفعلية لحساب المواقيت."
+                }
+            }
+            .addOnFailureListener {
+                locating = false
+                locationMessage = "تعذّر الوصول إلى الموقع. تحقق من إعدادات الموقع أو اختر المدينة يدوياً."
+            }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (allowed) fetchDeviceLocation()
+        else {
+            locating = false
+            locationMessage = "لم يتم منح إذن الموقع. يمكنك اختيار المدينة يدوياً."
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionCard("الموقع ومواقيت الصلاة", dark) {
-            Text("المدينة الحالية: ${city.name} – ${city.state}", color = foreground)
+            Text(if (city.isDeviceLocation) "الموقع المعتمد: ${city.locationLabel}" else "المدينة الحالية: ${city.name} – ${city.state}", color = foreground)
+            if (city.isDeviceLocation) {
+                Text("تُحسب المواقيت على إحداثيات هاتفك الفعلية، والمدينة المعروضة للتعريف التقريبي فقط.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
+            }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { expanded = true }) { Text("اختيار المدينة", color = Gold) }
+            OutlinedButton(onClick = {
+                val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (fine || coarse) fetchDeviceLocation()
+                else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+            }, enabled = !locating) {
+                if (locating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else Text("تحديد موقعي الحالي", color = Gold)
+            }
+            if (locationMessage.isNotBlank()) Text(locationMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            OutlinedButton(onClick = { expanded = true }) { Text("اختيار المدينة يدوياً", color = Gold) }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -391,7 +470,7 @@ private fun SettingsScreen(
                     )
                 }
             }
-            Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+            Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي · المنطقة الزمنية: الخرطوم", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
         SectionCard("الأذان والتنبيهات", dark) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -1,6 +1,8 @@
 package com.interlinksudan.thbat2027.data
 
-data class City(val name: String, val state: String, val latitude: Double, val longitude: Double)
+data class City(val name: String, val state: String, val latitude: Double, val longitude: Double, val isDeviceLocation: Boolean = false) {
+    val locationLabel: String get() = if (isDeviceLocation) "موقعك الحالي قرب $name" else "$name · $state"
+}
 
 object SudanCities {
     val cities = listOf(

@@ -34,6 +34,9 @@ object PrayerAlerts {
     private const val KEY_CITY = "city_name"
     private const val KEY_STATE = "state_name"
     private const val KEY_ENABLED = "prayer_alerts_enabled"
+    private const val KEY_DEVICE_LOCATION = "device_location_enabled"
+    private const val KEY_LATITUDE = "device_location_latitude"
+    private const val KEY_LONGITUDE = "device_location_longitude"
     const val STATUS_CHANNEL = "thbat_prayer_status_v2"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
     const val STATUS_ID = 7001
@@ -44,21 +47,33 @@ object PrayerAlerts {
 
     fun saveCity(context: Context, city: City) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state).apply()
+            .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state)
+            .putBoolean(KEY_DEVICE_LOCATION, false).remove(KEY_LATITUDE).remove(KEY_LONGITUDE).apply()
+    }
+
+    fun saveDeviceLocation(context: Context, nearestCity: City, latitude: Double, longitude: Double) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CITY, nearestCity.name).putString(KEY_STATE, nearestCity.state)
+            .putBoolean(KEY_DEVICE_LOCATION, true)
+            .putString(KEY_LATITUDE, latitude.toString()).putString(KEY_LONGITUDE, longitude.toString()).apply()
     }
 
     fun selectedCity(context: Context): City {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val name = prefs.getString(KEY_CITY, null)
         val state = prefs.getString(KEY_STATE, null)
-        return SudanCities.cities.firstOrNull { it.name == name && it.state == state } ?: SudanCities.default
+        val nearest = SudanCities.cities.firstOrNull { it.name == name && it.state == state } ?: SudanCities.default
+        if (!prefs.getBoolean(KEY_DEVICE_LOCATION, false)) return nearest
+        val latitude = prefs.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
+        val longitude = prefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
+        return if (latitude != null && longitude != null && latitude in -90.0..90.0 && longitude in -180.0..180.0)
+            nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true) else nearest
     }
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
 
     fun enable(context: Context, city: City) {
-        saveCity(context, city)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, true).apply()
         createChannels(context)
         showStatus(context, city)
@@ -117,10 +132,10 @@ object PrayerAlerts {
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setContentTitle("ثبات")
-            .setContentText("الصلاة القادمة: ${next.name} · ${city.name} · ${PrayerCalculator.formatTime(next.time)}")
+            .setContentText("الصلاة القادمة: ${next.name} · ${city.locationLabel} · ${PrayerCalculator.formatTime(next.time)}")
             .setSubText("${shariaDayName} · ${shariaHijri} هـ")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "الصلاة القادمة: ${next.name}\n${city.name} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
+                "الصلاة القادمة: ${next.name}\n${city.locationLabel} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
             ))
             .setWhen(next.time.time)
             .setUsesChronometer(true)
