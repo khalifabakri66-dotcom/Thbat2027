@@ -362,19 +362,28 @@ class AdhanPlaybackService : Service() {
             runCatching { old.release() }
         }
         val customUri = PrayerAlerts.adhanAudioUri(this)?.let(Uri::parse)
+        fun startCandidate(candidate: MediaPlayer?): Boolean {
+            if (candidate == null) return false
+            return runCatching {
+                candidate.setOnCompletionListener { stopSelf() }
+                candidate.setOnErrorListener { _, _, _ -> stopSelf(); true }
+                candidate.start()
+            }.isSuccess
+        }
+
         val customPlayer = customUri?.let { uri ->
             runCatching { MediaPlayer.create(this, uri) }.getOrNull()
         }
-        val fallbackPlayer = if (customPlayer == null) {
-            runCatching { MediaPlayer.create(this, R.raw.adhan) }.getOrNull()
-        } else null
-        player = (customPlayer ?: fallbackPlayer)?.apply {
-            setOnCompletionListener { stopSelf() }
-            setOnErrorListener { _, _, _ -> stopSelf(); true }
-            runCatching { start() }.onFailure {
-                runCatching { release() }
+        if (startCandidate(customPlayer)) {
+            player = customPlayer
+        } else {
+            runCatching { customPlayer?.release() }
+            val fallbackPlayer = runCatching { MediaPlayer.create(this, R.raw.adhan) }.getOrNull()
+            if (startCandidate(fallbackPlayer)) {
+                player = fallbackPlayer
+            } else {
+                runCatching { fallbackPlayer?.release() }
                 player = null
-                stopSelf()
             }
         }
         if (player == null) stopSelf()
