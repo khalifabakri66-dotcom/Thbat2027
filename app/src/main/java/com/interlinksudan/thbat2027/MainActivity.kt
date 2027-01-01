@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         if (intent?.getBooleanExtra(EXTRA_OPEN_ADHAN_SCREEN, false) == true) {
             if (Build.VERSION.SDK_INT >= 27) {
                 setShowWhenLocked(true)
@@ -180,7 +182,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         ) {
         ProvideTextStyle(value = TextStyle(fontFamily = selectedFont)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Column(Modifier.fillMaxSize().background(background)) {
+            Column(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
@@ -751,7 +753,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city) }
+    val context = LocalContext.current
+    val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city, context = context) }
     val remaining = (schedule.next.time.time - now).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining / 60_000L) % 60L
@@ -973,6 +976,18 @@ private fun SettingsScreen(
     onStatusNotifications: (Boolean) -> Unit
  ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    fun hasExactAlarmAccess(): Boolean =
+        Build.VERSION.SDK_INT < 31 ||
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+    var exactAlarmAllowed by remember { mutableStateOf(hasExactAlarmAccess()) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) exactAlarmAllowed = hasExactAlarmAccess()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var expanded by remember { mutableStateOf(false) }
     var citySearch by remember { mutableStateOf("") }
     var showFontConfirmation by remember { mutableStateOf(false) }
@@ -1236,6 +1251,27 @@ private fun SettingsScreen(
                     }
                 }) {
                     Text("إعداد إذن شاشة القفل", color = Gold)
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                Text(
+                    if (exactAlarmAllowed) "دقة التنبيهات: مسموح بالتنبيهات الدقيقة."
+                    else "دقة التنبيهات: سيستخدم التطبيق تنبيهاً تقريبياً وقد يتأخر الأذان. اسمح بالتنبيهات الدقيقة لتحسين الالتزام بالموعد.",
+                    color = foreground.copy(alpha = .78f), fontSize = 11.sp
+                )
+                if (!exactAlarmAllowed) {
+                    OutlinedButton(onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                    .setData(Uri.parse("package:${context.packageName}"))
+                            )
+                        }.onFailure {
+                            screenPermissionMessage = "افتح إعدادات التطبيق ثم المنبهات والتذكيرات واسمح بالتنبيهات الدقيقة."
+                        }
+                    }) {
+                        Text("السماح بالتنبيهات الدقيقة", color = Gold)
+                    }
                 }
             }
             HorizontalDivider(color = foreground.copy(alpha = .12f))
