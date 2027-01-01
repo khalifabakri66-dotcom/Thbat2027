@@ -254,14 +254,20 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 }
                 Spacer(Modifier.height(13.dp))
                 // فاصل بصري يتوسطه عنوان الصلاة القادمة.
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    HorizontalDivider(Modifier.weight(1f), color = gold.copy(alpha = .55f), thickness = 1.dp)
-                    Text("الصلاة القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    HorizontalDivider(Modifier.weight(1f), color = gold.copy(alpha = .55f), thickness = 1.dp)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        HorizontalDivider(Modifier.weight(1f), color = gold.copy(alpha = .55f), thickness = 1.dp)
+                        Spacer(Modifier.width(9.dp))
+                        HorizontalDivider(Modifier.weight(1f), color = gold.copy(alpha = .55f), thickness = 1.dp)
+                    }
+                    Text(
+                        "الصلاة القادمة",
+                        Modifier.background(Color(0xFF0B392F)).padding(horizontal = 9.dp),
+                        color = gold,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
                 }
                 Spacer(Modifier.height(9.dp))
                 // اسم الصلاة يميناً ووقتها إلى أقصى اليسار.
