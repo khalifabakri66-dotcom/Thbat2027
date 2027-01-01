@@ -269,8 +269,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val birthdayDays = ChronoUnit.DAYS.between(today.plusMonths(birthdayMonths), nextBirthday).coerceAtLeast(0L)
     val birthdayHours = (birthdayRemaining % 86_400_000L) / 3_600_000L
     val birthdayHijri = HijrahDate.from(validBirthday)
-    fun saveBirthday() {
-        val selected = validBirthday
+    fun saveBirthday(day: Int = birthdayDay, month: Month = birthdayMonth, year: Int = birthdayYear) {
+        val selected = LocalDate.of(year, month, day.coerceAtMost(month.length(java.time.Year.isLeap(year.toLong()))))
         birthdayDate = selected
         preferences.edit().putString("birthday_date", selected.toString()).apply()
     }
@@ -543,7 +543,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     DropdownMenu(expanded = birthdayDayMenu, onDismissRequest = { birthdayDayMenu = false }) {
                         (1..birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))).forEach { day ->
                             DropdownMenuItem(text = { Text(day.toString()) }, onClick = {
-                                birthdayDay = day; birthdayDayMenu = false; saveBirthday()
+                                birthdayDay = day; birthdayDayMenu = false; saveBirthday(day = day)
                             })
                         }
                     }
