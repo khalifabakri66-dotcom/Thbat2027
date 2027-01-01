@@ -733,7 +733,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 340.dp) {
+            if (maxWidth >= 320.dp) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     fridayCard(Modifier.weight(1f))
                     birthdayCard(Modifier.weight(1f))
