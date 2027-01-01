@@ -336,7 +336,7 @@ object PrayerAlerts {
         if (!isStatusEnabled(context)) return
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         createChannels(context)
-        val schedule = PrayerCalculator.calculate(city)
+        val schedule = PrayerCalculator.calculate(city, context = context)
         val next = schedule.next
         val now = System.currentTimeMillis()
         val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
@@ -390,8 +390,8 @@ object PrayerAlerts {
     fun scheduleNext(context: Context, city: City) {
         val now = Date()
         val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
-        val candidates = PrayerCalculator.calculateForDate(city, today) +
-            PrayerCalculator.calculateForDate(city, today.plusDays(1))
+        val candidates = PrayerCalculator.calculateForDate(city, today, context) +
+            PrayerCalculator.calculateForDate(city, today.plusDays(1), context)
         val scheduleEveryPrayer = isAdhanEnabled(context) || isStatusEnabled(context)
         val next = candidates.firstOrNull { moment ->
             moment.prayer != Prayer.SUNRISE && moment.time.after(now) &&
@@ -437,7 +437,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val statusEnabled = PrayerAlerts.isStatusEnabled(context)
         val prayerName = intent?.getStringExtra(PrayerAlerts.EXTRA_PRAYER_NAME)
         if (prayerName != null) {
-            val prayerLabel = PrayerCalculator.calculate(city).moments
+            val prayerLabel = PrayerCalculator.calculate(city, context = context).moments
                 .firstOrNull { it.prayer.name == prayerName }?.name ?: prayerName
             PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
         }
