@@ -131,7 +131,6 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ThbatApp(adhanScreenRequest: Int) {
-    val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
@@ -262,6 +261,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
 
 @Composable
 private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDetails: () -> Unit) {
+    val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
     var manualTimesRevision by remember { mutableIntStateOf(0) }
@@ -525,6 +525,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 confirmButton = {
                     TextButton(onClick = {
                         PrayerCalculator.saveManualTime(context, prayerToEdit.prayer, selectedTime.first, selectedTime.second)
+                        PrayerAlerts.configure(context, city)
                         manualTimesRevision++
                         pendingPrayerEdit = null
                         pendingPrayerTime = null
