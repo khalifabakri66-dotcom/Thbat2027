@@ -791,7 +791,7 @@ private fun HomeScreen(
         // Hero prayer panel adapts its surface and contrast to the selected app theme.
         val prayerCardText = if (dark) cream else ink
         val prayerCardAccent = if (dark) gold else Color(0xFF8C6B2C)
-        val prayerCardMuted = if (dark) prayerCardMuted else ink.copy(alpha = .72f)
+        val prayerCardMuted = if (dark) cream else ink.copy(alpha = .72f)
         val prayerCardBackground = if (dark) {
             Brush.linearGradient(listOf(Color(0xFF14513F), Color(0xFF092E25)))
         } else {
