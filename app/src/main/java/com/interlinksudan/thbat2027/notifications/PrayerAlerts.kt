@@ -120,7 +120,7 @@ object PrayerAlerts {
             .setContentText("الصلاة القادمة: ${next.name} · ${city.name} · ${PrayerCalculator.formatTime(next.time)}")
             .setSubText("${shariaDayName} · ${shariaHijri} هـ")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                "${city.name} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
+                "الصلاة القادمة: ${next.name}\n${city.name} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
             ))
             .setWhen(next.time.time)
             .setUsesChronometer(true)
