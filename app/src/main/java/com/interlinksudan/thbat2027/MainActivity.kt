@@ -1675,7 +1675,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
             if (Build.VERSION.SDK_INT >= 31) {
                 Text(
                     if (exactAlarmAllowed) "دقة التنبيهات: مسموح بالتنبيهات الدقيقة."
-                    else "دقة التنبيهات: سيستخدم التطبيق تنبيهاً تقريبياً وقد يتأخر الأذان. اسمح بالتنبيهات الدقيقة لتحسين الالتزام بالموعد.",
+                    else "دقة التنبيهات: قد يصل التنبيه متأخراً، وقد يمنع Android تشغيل ملف الأذان من الخلفية. اسمح بالتنبيهات الدقيقة لتمكين تشغيله في موعده.",
                     color = foreground.copy(alpha = .78f), fontSize = 11.sp
                 )
                 if (!exactAlarmAllowed) {
