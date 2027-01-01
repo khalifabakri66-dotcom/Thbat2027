@@ -313,7 +313,7 @@ object WeatherRepository {
                 val code = hour.code ?: 0
                 when (key) {
                     "thunder" -> code in setOf(95, 96, 99)
-                    "rain" -> code in 51..82 || code in 95..99 ||
+                    "rain" -> (code in 51..67 || code in 80..82 || code in 95..99) ||
                         (hour.precipitationProbability ?: 0.0) >= 45.0 ||
                         (hour.precipitationMm ?: 0.0) >= 0.3
                     "dust" -> (nearestValue(air?.dustByHour, hour.timeMillis) ?: 0.0) >= 60.0 ||
@@ -329,7 +329,7 @@ object WeatherRepository {
                 val code = hour.code ?: 0
                 when (key) {
                     "thunder" -> code !in setOf(95, 96, 99)
-                    "rain" -> code !in 51..82 && code !in 95..99 &&
+                    "rain" -> code !in 51..67 && code !in 80..82 && code !in 95..99 &&
                         (hour.precipitationProbability ?: 0.0) < 45.0 &&
                         (hour.precipitationMm ?: 0.0) < 0.3
                     "dust" -> (air?.dustByHour?.get(hour.timeMillis) ?: 0.0) < 60.0
