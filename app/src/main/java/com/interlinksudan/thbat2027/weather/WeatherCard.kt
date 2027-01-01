@@ -115,48 +115,46 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
             val description = weatherDescription(current.weatherCode, current.dustUgM3)
             val icon = weatherGlyph(current.weatherCode, current.dustUgM3)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 72.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
                     Column(
-                        horizontalAlignment = Alignment.Start,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        horizontalAlignment = Alignment.Start
                     ) {
                         Text("درجة الحرارة", color = foreground.copy(alpha = .68f), fontSize = 9.sp)
                         Text(
-                            "${current.temperatureC.toInt()}°",
+                            "${current.temperatureC.toInt()}°م",
                             color = foreground,
-                            fontSize = 31.sp,
+                            fontSize = 29.sp,
                             fontWeight = FontWeight.Bold,
                             style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr)
                         )
                         current.apparentC?.let {
-                            Text("المحسوسة ${it.toInt()}°", color = foreground.copy(alpha = .72f), fontSize = 9.sp)
+                            Text("المحسوسة ${it.toInt()}°م", color = foreground.copy(alpha = .72f), fontSize = 9.sp,
+                                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl))
                         }
                     }
                     Column(
-                        modifier = Modifier.weight(1.15f),
+                        modifier = Modifier.align(Alignment.Center).widthIn(max = 165.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("الحالة الجوية", color = gold, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            description,
-                            color = foreground,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl),
-                            maxLines = 2
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.weight(.85f),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(icon, color = gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(3.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(icon, color = gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                description,
+                                color = foreground,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl),
+                                maxLines = 2
+                            )
+                        }
                     }
                 }
             }
