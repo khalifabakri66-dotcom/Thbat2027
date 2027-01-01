@@ -67,6 +67,7 @@ import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
+import com.interlinksudan.thbat2027.weather.WeatherCard
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -603,6 +604,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 
         val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
         MoonPhaseCard(moonPhase.name, moonPhase.illumination, moonPhase.waxing, moonPhase.fraction)
+
+        WeatherCard(city, dark, now)
 
         // Secondary information cards: compact, balanced, and less decorative than the primary cards.
         val fridayHijri = HijrahDate.from(nextFriday)
