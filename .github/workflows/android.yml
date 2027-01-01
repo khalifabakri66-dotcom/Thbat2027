@@ -23,7 +23,7 @@ jobs:
           mkdir -p app/src/main/res/raw app/src/main/res/font
           curl -fL --retry 3 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg' -o app/src/main/res/raw/adhan.ogg
           echo 'a1fa4fd942401922c5c3301816384aae86956522  app/src/main/res/raw/adhan.ogg' | sha1sum -c -
-          curl --globoff -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/652edd9688496f88c4cf41706c892fe10f9f3c92/ofl/notokufiarabic/NotoKufiArabic[wght].ttf' -o app/src/main/res/font/noto_kufi_arabic.ttf
+          curl --globoff -fL --retry 3 'https://raw.githubusercontent.com/notofonts/arabic/652edd9688496f88c4cf41706c892fe10f9f3c92/NotoKufiArabic/googlefonts/variable/NotoKufiArabic[wght].ttf' -o app/src/main/res/font/noto_kufi_arabic.ttf
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
