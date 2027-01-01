@@ -1383,9 +1383,9 @@ private fun SettingsScreen(
         "ISHA" to "العشاء"
     )
     val availablePrayerModes = listOf(
-        PrayerAlerts.PrayerAlertMode.SOUND to "صوت فقط",
-        PrayerAlerts.PrayerAlertMode.VIDEO to "فيديو",
-        PrayerAlerts.PrayerAlertMode.OFF to "إيقاف"
+        PrayerAlerts.PrayerAlertMode.SOUND to "أذان صوتي",
+        PrayerAlerts.PrayerAlertMode.VIDEO to "أذان مرئي",
+        PrayerAlerts.PrayerAlertMode.OFF to "صامت"
     )
     var prayerModes by remember {
         mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.prayerAlertMode(context, it.first) })
@@ -1635,7 +1635,7 @@ private fun SettingsScreen(
             Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
         }
         SectionCard("الأذان", dark) {
-            Text("صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            Text("أذان صوتي", color = foreground, fontWeight = FontWeight.Bold)
             Text(if (selectedAudioUri == null) "الصوت الافتراضي" else "ملف صوت مخصص", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
             Row(
                 Modifier.fillMaxWidth(),
@@ -1699,7 +1699,9 @@ private fun SettingsScreen(
             }
             if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
             Spacer(Modifier.height(18.dp))
-            Text("فيديو الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            HorizontalDivider(color = foreground.copy(alpha = .12f))
+            Spacer(Modifier.height(14.dp))
+            Text("أذان مرئي", color = foreground, fontWeight = FontWeight.Bold)
             Text(
                 if (selectedScreenMediaType == "video") {
                     "سيُعرض الفيديو بملء الشاشة مع صوته الأصلي، ولن يعمل صوت أذان منفصل معه."
@@ -1717,7 +1719,7 @@ private fun SettingsScreen(
                     Text("اختيار فيديو", color = Gold)
                 }
                 OutlinedButton(onClick = { showMediaPreview = true }) {
-                    Text("معاينة الفيديو", color = Gold)
+                    Text("اضغط للمشاهدة", color = Gold)
                 }
             }
             if (selectedScreenMediaUri != null) {
@@ -1742,7 +1744,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
             Spacer(Modifier.height(8.dp))
             Text("تنبيه الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
             Text(
-                "اختر لكل صلاة: صوت الأذان فقط دون شاشة، أو فيديو بصوته المدمج مع شاشة الإيقاف، أو إيقاف التنبيه.",
+                "الوضع الافتراضي أذان صوتي. ويمكنك اختيار أذان مرئي أو صامت لكل صلاة على حدة.",
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
             )
             prayerScreenOptions.forEach { (prayerName, prayerLabel) ->
@@ -1755,7 +1757,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     Box {
                         OutlinedButton(onClick = { expandedPrayerMode = prayerName }) {
                             Text(
-                                availablePrayerModes.first { it.first == (prayerModes[prayerName] ?: PrayerAlerts.PrayerAlertMode.OFF) }.second,
+                                availablePrayerModes.first { it.first == (prayerModes[prayerName] ?: PrayerAlerts.PrayerAlertMode.SOUND) }.second,
                                 color = Gold
                             )
                         }
