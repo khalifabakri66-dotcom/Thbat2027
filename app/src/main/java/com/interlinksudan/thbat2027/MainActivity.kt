@@ -287,10 +287,23 @@ private fun nextIslamicOccasion(today: LocalDate): Pair<String, LocalDate> {
 private fun SectionCard(title: String, dark: Boolean, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth()
-            .background(if (dark) Emerald.copy(alpha = .84f) else Color.White, RoundedCornerShape(22.dp))
-            .padding(17.dp)
+            .background(
+                Brush.verticalGradient(
+                    if (dark) listOf(Color(0xFF12483B), Color(0xFF0A3027))
+                    else listOf(Color(0xFFFFF9EB), Color(0xFFF4E9D1))
+                ),
+                RoundedCornerShape(21.dp)
+            )
+            .drawBehind {
+                val frame = if (dark) Color(0xFFD7B565) else Color(0xFFB79550)
+                drawRoundRect(frame.copy(alpha = .9f), style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(21.dp.toPx()))
+                drawRoundRect(frame.copy(alpha = .3f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()),
+                    style = Stroke(.6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(17.dp.toPx()))
+            }
+            .padding(16.dp)
     ) {
-        Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(title, color = if (dark) Color(0xFFE0C477) else Color(0xFF174638), fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Spacer(Modifier.height(10.dp))
         content()
     }
