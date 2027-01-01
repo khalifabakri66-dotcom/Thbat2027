@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import android.widget.VideoView
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.CurrentLocationRequest
@@ -884,6 +885,16 @@ private fun SettingsScreen(
     var selectedScreenMediaUri by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaUri(context)) }
     var selectedScreenMediaType by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaType(context)) }
     var screenMediaMessage by remember { mutableStateOf("") }
+    var showMediaPreview by remember { mutableStateOf(false) }
+    var previewVideoView by remember { mutableStateOf<VideoView?>(null) }
+    var previewVideoPrepared by remember { mutableStateOf(false) }
+    DisposableEffect(showMediaPreview, selectedScreenMediaUri) {
+        onDispose {
+            previewVideoView?.stopPlayback()
+            previewVideoView = null
+            previewVideoPrepared = false
+        }
+    }
     fun saveScreenMedia(uri: Uri?, type: String) {
         if (uri == null) return
         val persisted = runCatching {
@@ -1055,6 +1066,11 @@ private fun SettingsScreen(
                 OutlinedButton(onClick = { screenVideoPicker.launch(arrayOf("video/*")) }) { Text("اختيار فيديو", color = Gold) }
             }
             if (selectedScreenMediaUri != null) {
+                OutlinedButton(onClick = { showMediaPreview = true }) {
+                    Text(if (selectedScreenMediaType == "video") "معاينة الفيديو" else "معاينة الصورة", color = Gold)
+                }
+            }
+            if (selectedScreenMediaUri != null) {
                 OutlinedButton(onClick = {
                     PrayerAlerts.clearAdhanScreenMedia(context)
                     selectedScreenMediaUri = null
@@ -1063,6 +1079,70 @@ private fun SettingsScreen(
                 }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
             }
             if (screenMediaMessage.isNotBlank()) Text(screenMediaMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
+            if (showMediaPreview && selectedScreenMediaUri != null) {
+                val previewUri = remember(selectedScreenMediaUri) { Uri.parse(selectedScreenMediaUri) }
+                Dialog(onDismissRequest = { showMediaPreview = false }) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        color = if (dark) Emerald else Color.White
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("معاينة شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
+                            if (selectedScreenMediaType == "image") {
+                                AsyncImage(
+                                    model = previewUri,
+                                    contentDescription = "معاينة صورة شاشة الأذان",
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 360.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                            } else {
+                                AndroidView(
+                                    modifier = Modifier.fillMaxWidth().height(230.dp),
+                                    factory = { view ->
+                                        VideoView(view).apply {
+                                            previewVideoView = this
+                                            setVideoURI(previewUri)
+                                            setOnPreparedListener { player ->
+                                                player.isLooping = true
+                                                player.setVolume(0f, 0f)
+                                                previewVideoPrepared = true
+                                                start()
+                                            }
+                                            setOnErrorListener { _, _, _ ->
+                                                screenMediaMessage = "تعذّر تشغيل معاينة الفيديو."
+                                                true
+                                            }
+                                        }
+                                    },
+                                    update = { previewVideoView = it },
+                                    onRelease = { released ->
+                                        released.stopPlayback()
+                                        if (previewVideoView === released) previewVideoView = null
+                                        previewVideoPrepared = false
+                                    }
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        previewVideoView?.let { player ->
+                                            if (player.isPlaying) player.pause() else if (previewVideoPrepared) player.start()
+                                        }
+                                    },
+                                    enabled = previewVideoPrepared,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                ) { Text("إيقاف / تشغيل الفيديو", color = Gold) }
+                            }
+                            TextButton(
+                                onClick = { showMediaPreview = false },
+                                modifier = Modifier.align(Alignment.End)
+                            ) { Text("إغلاق", color = Gold) }
+                        }
+                    }
+                }
+            }
             if (Build.VERSION.SDK_INT >= 31 && (adhanEnabled || statusNotificationsEnabled)) {
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 if (!alarmManager.canScheduleExactAlarms()) {
