@@ -223,12 +223,6 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             .verticalScroll(rememberScrollState()).padding(horizontal = 13.dp, vertical = 5.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column { Text("الموقع", color = gold, fontSize = 10.sp); Text(city.locationLabel, color = foreground, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-            Column(horizontalAlignment = Alignment.End) { Text(dayName, color = gold, fontSize = 11.sp, fontWeight = FontWeight.Bold); Text(dateFormat.format(hijri) + " هـ", color = foreground, fontSize = 12.sp) }
-        }
-
         // Hero prayer panel: layered emerald, double frame and a drawn mihrab silhouette.
         Box(Modifier.fillMaxWidth().clickable { onAdhanDetails() }.background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF0B392F), Color(0xFF06271F))), RoundedCornerShape(27.dp))
             .drawBehind {
@@ -239,6 +233,21 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 for (i in 0..6) drawCircle(gold.copy(alpha = .12f), 2.dp.toPx(), Offset(size.width * (.16f + i * .113f), size.height * .14f))
             }.padding(17.dp)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(city.locationLabel, color = cream, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "$dayName ${DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD).format(hijri)} هـ",
+                        color = gold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.End
+                    )
+                }
+                Spacer(Modifier.height(9.dp))
                 Text("الصلاة القادمة", color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(2.dp))
                 Text(schedule.next.name, color = cream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
