@@ -9,6 +9,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -644,6 +647,42 @@ class BootReceiver : BroadcastReceiver() {
 
 class AdhanPlaybackService : Service() {
     private var player: MediaPlayer? = null
+    private var audioManager: AudioManager? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var pausedForFocus = false
+    private val audioAttributes: AudioAttributes by lazy {
+        AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+    }
+    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> stopSelf()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                player?.let { current ->
+                    runCatching { if (current.isPlaying) current.pause() }
+                    pausedForFocus = true
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK ->
+                runCatching { player?.setVolume(0.2f, 0.2f) }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                runCatching { player?.setVolume(1f, 1f) }
+                if (pausedForFocus) {
+                    pausedForFocus = false
+                    runCatching { player?.start() }
+                }
+            }
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        audioFocusRequest?.let { request -> audioManager?.abandonAudioFocusRequest(request) }
+        audioFocusRequest = null
+        audioManager = null
+        pausedForFocus = false
+    }
 
     companion object {
         const val ACTION_STOP = "com.interlinksudan.thbat2027.STOP_ADHAN"
@@ -654,9 +693,10 @@ class AdhanPlaybackService : Service() {
         if (intent?.action == ACTION_STOP) {
             player?.let { current ->
                 runCatching { if (current.isPlaying) current.stop() }
-                current.release()
+                runCatching { current.release() }
             }
             player = null
+            abandonAudioFocus()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
             return START_NOT_STICKY
@@ -689,6 +729,19 @@ class AdhanPlaybackService : Service() {
             .setOnlyAlertOnce(true)
             .build()
         startForeground(PrayerAlerts.PLAYBACK_ID, notification)
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(audioAttributes)
+            .setOnAudioFocusChangeListener(audioFocusListener)
+            .setWillPauseWhenDucked(true)
+            .build()
+        audioFocusRequest = focusRequest
+        if (audioManager?.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            abandonAudioFocus()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         player?.let { old ->
             runCatching { if (old.isPlaying) old.stop() }
             runCatching { old.release() }
@@ -697,6 +750,7 @@ class AdhanPlaybackService : Service() {
         fun startCandidate(candidate: MediaPlayer?): Boolean {
             if (candidate == null) return false
             return runCatching {
+                candidate.setAudioAttributes(audioAttributes)
                 candidate.setOnCompletionListener { stopSelf() }
                 candidate.setOnErrorListener { _, _, _ -> stopSelf(); true }
                 candidate.start()
@@ -723,8 +777,12 @@ class AdhanPlaybackService : Service() {
     }
 
     override fun onDestroy() {
-        player?.release()
+        player?.let { current ->
+            runCatching { if (current.isPlaying) current.stop() }
+            runCatching { current.release() }
+        }
         player = null
+        abandonAudioFocus()
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
