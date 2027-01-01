@@ -357,7 +357,8 @@ object PrayerAlerts {
 
         // Android limits the collapsed custom notification height; keep its two key rows concise.
         val compact = RemoteViews(context.packageName, R.layout.notification_prayer_status_compact).apply {
-            setTextViewText(R.id.status_date, "$shariaDayName $shariaHijri")
+            setTextViewText(R.id.status_day, shariaDayName)
+            setTextViewText(R.id.status_hijri, shariaHijri)
             setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
             setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
             setTextViewText(R.id.status_remaining_label, "متبقي")
@@ -366,7 +367,8 @@ object PrayerAlerts {
             setProgressBar(R.id.status_progress, 100, progress, false)
         }
         val expanded = RemoteViews(context.packageName, R.layout.notification_prayer_status_expanded).apply {
-            setTextViewText(R.id.status_date, "$shariaDayName $shariaHijri")
+            setTextViewText(R.id.status_day, shariaDayName)
+            setTextViewText(R.id.status_hijri, shariaHijri)
             setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
             setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
             setTextViewText(R.id.status_remaining_label, "متبقي")
