@@ -98,16 +98,19 @@ private fun ThbatApp() {
         ProvideTextStyle(value = TextStyle(fontFamily = Kufi)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Column(Modifier.fillMaxSize().background(background)) {
-                Row(
+                Box(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         if (showSettings) "الإعدادات" else "ثبات",
                         color = foreground, fontSize = 25.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f), textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center
                     )
-                    TextButton(onClick = { showSettings = !showSettings }) {
+                    TextButton(
+                        onClick = { showSettings = !showSettings },
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    ) {
                         Text(if (showSettings) "الرئيسية" else "الإعدادات", color = Gold)
                     }
                 }
