@@ -485,6 +485,12 @@ object PrayerAlerts {
         val schedule = PrayerCalculator.calculate(city, context = context)
         val next = schedule.next
         val now = System.currentTimeMillis()
+        val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
+        val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
+        val shariaDate = PrayerCalculator.shariaDate(today, now, maghribMillis)
+        val shariaHijri = DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag("ar"))
+            .withDecimalStyle(DecimalStyle.STANDARD).format(HijrahDate.from(shariaDate))
+        val shariaDayName = shariaDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ar"))
         val previous = schedule.moments
             .filter { it.prayer != Prayer.SUNRISE && it.time.before(next.time) }
             .lastOrNull()?.time
@@ -514,6 +520,7 @@ object PrayerAlerts {
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setContentTitle("ثبات")
+            .setSubText("$shariaDayName، $shariaHijri")
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(compact)
             .setCustomBigContentView(expanded)
