@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.sp
 import com.interlinksudan.thbat2027.data.City
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -181,7 +184,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
             )
             Text(
                 "النماذج: " + current.sourceNames.joinToString(" • ") + " • عبر Open-Meteo" +
-                    if (current.dustUgM3 != null || current.pm10UgM3 != null) " • الغبار: CAMS Global" else "",
+                    if (current.dustUgM3 != null || current.pm10UgM3 != null || current.events.any { it.key == "dust" }) " • الغبار: CAMS Global" else "",
                 Modifier.fillMaxWidth(),
                 color = foreground.copy(alpha = .58f),
                 fontSize = 8.sp,
@@ -287,7 +290,7 @@ private fun WeatherEventRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("الوقت المتوقع ${startFormat.format(Date(event.startMillis))}", color = foreground.copy(alpha = .7f), fontSize = 8.sp)
+                Text("الوقت المتوقع ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}", color = foreground.copy(alpha = .7f), fontSize = 8.sp)
             }
         }
         Box(
@@ -300,13 +303,25 @@ private fun WeatherEventRow(
             )
         }
         Text(
-            "المدة المتوقعة حتى ${startFormat.format(Date(event.endMillis))}",
+            "تقدير انتهاء الحالة ${eventTimeLabel(event.endMillis, nowMillis, startFormat)}",
             Modifier.fillMaxWidth(),
             color = foreground.copy(alpha = .58f),
             fontSize = 8.sp,
             textAlign = TextAlign.Start
         )
     }
+}
+
+private fun eventTimeLabel(timeMillis: Long, nowMillis: Long, format: SimpleDateFormat): String {
+    val zone = ZoneId.of("Africa/Khartoum")
+    val eventDate = Instant.ofEpochMilli(timeMillis).atZone(zone).toLocalDate()
+    val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+    val day = when (eventDate) {
+        today -> "اليوم"
+        today.plusDays(1) -> "غداً"
+        else -> DateTimeFormatter.ofPattern("dd/MM", Locale.US).format(eventDate)
+    }
+    return "$day ${format.format(Date(timeMillis))}"
 }
 
 private fun weatherDescription(code: Int, dust: Double?): String {
