@@ -46,6 +46,7 @@ object PrayerAlerts {
     }
 
     private const val PREFS = "thbat_preferences"
+    private const val LOCATION_PREFS = "thbat_device_location"
     private const val KEY_CITY = "city_name"
     private const val KEY_STATE = "state_name"
     private const val KEY_LEGACY_ENABLED = "prayer_alerts_enabled"
@@ -75,32 +76,59 @@ object PrayerAlerts {
     const val EXTRA_PRAYER_NAME = "com.interlinksudan.thbat2027.PRAYER_NAME"
     private val screenPrayerNames = listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA")
 
+    /**
+     * Keep precise device coordinates in a dedicated preferences file so Android
+     * Auto Backup and device-to-device transfer can exclude them without losing
+     * the user's ordinary app settings.
+     */
+    private fun deviceLocationPreferences(context: Context) =
+        context.getSharedPreferences(LOCATION_PREFS, Context.MODE_PRIVATE)
+
+    private fun migrateDeviceLocationPreferences(context: Context) {
+        val appPrefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!appPrefs.contains(KEY_DEVICE_LOCATION)) return
+        val locationPrefs = deviceLocationPreferences(context)
+        if (!locationPrefs.contains(KEY_DEVICE_LOCATION)) {
+            locationPrefs.edit()
+                .putBoolean(KEY_DEVICE_LOCATION, appPrefs.getBoolean(KEY_DEVICE_LOCATION, false))
+                .putString(KEY_LATITUDE, appPrefs.getString(KEY_LATITUDE, null))
+                .putString(KEY_LONGITUDE, appPrefs.getString(KEY_LONGITUDE, null))
+                .putString(KEY_DEVICE_AREA_LABEL, appPrefs.getString(KEY_DEVICE_AREA_LABEL, null))
+                .apply()
+        }
+        appPrefs.edit()
+            .remove(KEY_DEVICE_LOCATION).remove(KEY_LATITUDE).remove(KEY_LONGITUDE)
+            .remove(KEY_DEVICE_AREA_LABEL).apply()
+    }
+
     fun saveCity(context: Context, city: City) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state)
-            .putBoolean(KEY_DEVICE_LOCATION, false).remove(KEY_LATITUDE).remove(KEY_LONGITUDE)
-            .remove(KEY_DEVICE_AREA_LABEL).apply()
+            .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state).apply()
+        deviceLocationPreferences(context).edit().clear().putBoolean(KEY_DEVICE_LOCATION, false).apply()
     }
 
     fun saveDeviceLocation(context: Context, nearestCity: City, latitude: Double, longitude: Double) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_CITY, nearestCity.name).putString(KEY_STATE, nearestCity.state)
+            .putString(KEY_CITY, nearestCity.name).putString(KEY_STATE, nearestCity.state).apply()
+        deviceLocationPreferences(context).edit()
             .putBoolean(KEY_DEVICE_LOCATION, true)
             .putString(KEY_LATITUDE, latitude.toString()).putString(KEY_LONGITUDE, longitude.toString())
             .putString(KEY_DEVICE_AREA_LABEL, nearestCity.deviceAreaLabel).apply()
     }
 
     fun selectedCity(context: Context): City {
+        migrateDeviceLocationPreferences(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val locationPrefs = deviceLocationPreferences(context)
         val name = prefs.getString(KEY_CITY, null)
         val state = prefs.getString(KEY_STATE, null)
-        val areaLabel = prefs.getString(KEY_DEVICE_AREA_LABEL, null)
+        val areaLabel = locationPrefs.getString(KEY_DEVICE_AREA_LABEL, null)
         val nearest = SudanCities.cities.firstOrNull { it.name == name && it.state == state } ?: SudanCities.default
-        if (!prefs.getBoolean(KEY_DEVICE_LOCATION, false)) return nearest
-        val latitude = prefs.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
-        val longitude = prefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
+        if (!locationPrefs.getBoolean(KEY_DEVICE_LOCATION, false)) return nearest
+        val latitude = locationPrefs.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
+        val longitude = locationPrefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
         if (latitude == null || longitude == null || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return nearest
-        if (name == "موقعك الحالي" && prefs.getBoolean(KEY_DEVICE_LOCATION, false)) {
+        if (name == "موقعك الحالي") {
             return City("موقعك الحالي", "", latitude, longitude, isDeviceLocation = true, deviceAreaLabel = areaLabel)
         }
         return nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true, deviceAreaLabel = areaLabel)
@@ -207,7 +235,7 @@ object PrayerAlerts {
             context, requestCode, openScreen,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, SCREEN_CHANNEL)
+        val notificationBuilder = NotificationCompat.Builder(context, SCREEN_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setContentTitle("حان وقت صلاة $prayerLabel")
             .setContentText("شاشة الأذان")
@@ -215,12 +243,17 @@ object PrayerAlerts {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(screenIntent)
-            .setFullScreenIntent(screenIntent, true)
             .setAutoCancel(true)
             .setTimeoutAfter(60_000L)
             .setOngoing(false)
-            .build()
-        NotificationManagerCompat.from(context).notify(requestCode, notification)
+
+        // Android 14+ gates full-screen intents behind special app access.
+        // Keep a high-priority heads-up notification as the graceful fallback.
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT < 34 || notificationManager.canUseFullScreenIntent()) {
+            notificationBuilder.setFullScreenIntent(screenIntent, true)
+        }
+        NotificationManagerCompat.from(context).notify(requestCode, notificationBuilder.build())
     }
 
     fun adhanAudioUri(context: Context): String? =
