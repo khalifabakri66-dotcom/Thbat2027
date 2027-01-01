@@ -578,6 +578,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 .firstOrNull { it.prayer.name == name }?.name ?: name
         } ?: "الصلاة"
         if (prayerName != null) {
+            if (PrayerAlerts.isPrayerVideoEnabled(context, prayerName)) {
+                // Prevent an earlier audio-only adhan from overlapping a video alert.
+                PrayerAlerts.stopAdhan(context)
+            }
             PrayerAlerts.showPrayerScreenAlert(context, prayerName, prayerLabel)
         }
         val shouldPlayAdhan = adhanEnabled ||
