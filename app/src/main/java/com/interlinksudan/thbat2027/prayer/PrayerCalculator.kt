@@ -32,6 +32,20 @@ object PrayerCalculator {
         return DailyPrayerTimes(today, next)
     }
 
+    /**
+     * Returns the current Islamic civil date. The Hijri day changes at local Maghrib,
+     * while prayer calculations continue to use the Gregorian civil date.
+     */
+    fun currentShariaDate(city: City, nowMillis: Long = System.currentTimeMillis(), context: Context? = null): LocalDate {
+        val civilDate = java.time.Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
+        val maghrib = calculateForDate(city, civilDate, context)
+            .first { it.prayer == Prayer.MAGHRIB }.time.time
+        return shariaDate(civilDate, nowMillis, maghrib)
+    }
+
+    internal fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
+        if (nowMillis >= maghribMillis) civilDate.plusDays(1) else civilDate
+
     fun calculateForDate(city: City, date: LocalDate, context: Context? = null): List<PrayerMoment> {
         val coordinates = Coordinates(city.latitude, city.longitude)
         val parameters = CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters.apply {
