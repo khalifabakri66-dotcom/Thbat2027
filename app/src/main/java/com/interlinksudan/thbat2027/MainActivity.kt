@@ -336,6 +336,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     val firstRunLocationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
+        preferences.edit().putBoolean("first_run_location_processed", true).apply()
         if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         ) {
@@ -344,6 +345,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     }
 
     fun requestFirstRunLocationPermission() {
+        if (preferences.getBoolean("first_run_location_processed", false)) return
         val fineGranted = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
@@ -351,6 +353,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
             context, Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         if (fineGranted || coarseGranted) {
+            preferences.edit().putBoolean("first_run_location_processed", true).apply()
             resolveFirstRunLocation()
         } else if (!preferences.getBoolean("first_run_location_prompted", false)) {
             preferences.edit().putBoolean("first_run_location_prompted", true).apply()
@@ -373,19 +376,14 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     }
 
     LaunchedEffect(Unit) {
-        if (!preferences.getBoolean("first_run_permissions_sequence_started", false)) {
-            preferences.edit()
-                .putBoolean("first_run_permissions_sequence_started", true)
-                .apply()
-            if (Build.VERSION.SDK_INT >= 33 &&
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-                !preferences.getBoolean("first_run_notifications_prompted", false)
-            ) {
-                preferences.edit().putBoolean("first_run_notifications_prompted", true).apply()
-                firstRunNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                requestFirstRunLocationPermission()
-            }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !preferences.getBoolean("first_run_notifications_prompted", false)
+        ) {
+            preferences.edit().putBoolean("first_run_notifications_prompted", true).apply()
+            firstRunNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requestFirstRunLocationPermission()
         }
     }
 
@@ -1164,6 +1162,8 @@ private fun AdhanScreen(
     var videoView by remember(screenMediaUri) { mutableStateOf<VideoView?>(null) }
     var videoPrepared by remember(screenMediaUri) { mutableStateOf(false) }
     var videoFailed by remember(screenMediaUri) { mutableStateOf(false) }
+    val currentVideoView by rememberUpdatedState(videoView)
+    val currentVideoPrepared by rememberUpdatedState(videoPrepared)
     var animationTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(screenMediaUri, videoFailed) {
         if (screenMediaUri == null || screenMediaType != "video" || videoFailed) {
