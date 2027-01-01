@@ -248,9 +248,9 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     )
                 }
                 Spacer(Modifier.height(5.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
                     Text(city.locationLabel, color = cream.copy(alpha = .9f), fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+                        fontWeight = FontWeight.Medium, textAlign = TextAlign.Start)
                 }
                 Spacer(Modifier.height(13.dp))
                 // فاصل بصري يتوسطه عنوان الصلاة القادمة.
