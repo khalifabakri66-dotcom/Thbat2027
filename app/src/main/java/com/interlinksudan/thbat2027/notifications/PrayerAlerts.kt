@@ -277,6 +277,9 @@ object PrayerAlerts {
     fun isAnyPrayerAdhanEnabled(context: Context): Boolean =
         screenPrayerNames.any { isPrayerAdhanEnabled(context, it) }
 
+    fun isAnyPrayerDefaultVideoAudioEnabled(context: Context): Boolean =
+        screenPrayerNames.any { shouldPlayDefaultVideoAudio(context, it) }
+
     fun showPrayerScreenAlert(context: Context, prayerName: String, prayerLabel: String) {
         if (!isPrayerScreenEnabled(context, prayerName)) return
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -426,7 +429,10 @@ object PrayerAlerts {
         } else {
             alarms.cancel(nextPendingIntent(context, "CANCEL"))
         }
-        if (!isAdhanEnabled(context) && !isAnyPrayerAdhanEnabled(context)) {
+        if (!isAdhanEnabled(context) &&
+            !isAnyPrayerAdhanEnabled(context) &&
+            !isAnyPrayerDefaultVideoAudioEnabled(context)
+        ) {
             context.stopService(Intent(context, AdhanPlaybackService::class.java))
         }
     }
