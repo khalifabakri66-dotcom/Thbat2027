@@ -60,6 +60,7 @@ import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.Month
 import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 import java.time.ZoneId
@@ -241,6 +242,38 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
     val fridayPeriodStart = nextFriday.minusWeeks(1).atStartOfDay(Khartoum).toInstant().toEpochMilli()
     val fridayProgress = ((now - fridayPeriodStart).toFloat() /
         (fridayTargetMillis - fridayPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
+    var birthdayDate by remember(context) {
+        mutableStateOf(preferences.getString("birthday_date", null)?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+        })
+    }
+    var birthdayDay by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.dayOfMonth ?: 1) }
+    var birthdayMonth by remember(birthdayDate) { mutableStateOf(birthdayDate?.month ?: Month.JANUARY) }
+    var birthdayYear by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.year ?: today.year) }
+    var birthdayDayMenu by remember { mutableStateOf(false) }
+    var birthdayMonthMenu by remember { mutableStateOf(false) }
+    var birthdayYearMenu by remember { mutableStateOf(false) }
+    val validBirthday = LocalDate.of(birthdayYear, birthdayMonth, birthdayDay.coerceAtMost(birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))))
+    val nextBirthday = remember(validBirthday, today) {
+        val candidate = LocalDate.of(today.year, validBirthday.month,
+            validBirthday.dayOfMonth.coerceAtMost(validBirthday.month.length(java.time.Year.isLeap(today.year.toLong()))))
+        if (candidate.isAfter(today)) candidate else LocalDate.of(today.year + 1, validBirthday.month,
+            validBirthday.dayOfMonth.coerceAtMost(validBirthday.month.length(java.time.Year.isLeap((today.year + 1).toLong()))))
+    }
+    val birthdayTargetMillis = nextBirthday.atStartOfDay(Khartoum).toInstant().toEpochMilli()
+    val birthdayRemaining = (birthdayTargetMillis - now).coerceAtLeast(0L)
+    val birthdayMonths = ChronoUnit.MONTHS.between(today, nextBirthday).coerceAtLeast(0L)
+    val birthdayDays = ChronoUnit.DAYS.between(today.plusMonths(birthdayMonths), nextBirthday).coerceAtLeast(0L)
+    val birthdayHours = (birthdayRemaining % 86_400_000L) / 3_600_000L
+    val birthdayHijri = HijrahDate.from(validBirthday)
+    fun saveBirthday() {
+        val selected = validBirthday
+        birthdayDate = selected
+        preferences.edit().putString("birthday_date", selected.toString()).apply()
+    }
     var selectedPrayerDate by remember(today) { mutableStateOf(today) }
     val selectedDayMoments = remember(city, selectedPrayerDate) {
         PrayerCalculator.calculateForDate(city, selectedPrayerDate)
@@ -480,6 +513,98 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
             }
         }
         Spacer(Modifier.height(10.dp))
+
+        // Birthday card with persisted Gregorian date selection and automatic Hijri conversion.
+        Column(Modifier.fillMaxWidth()
+            .background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))), RoundedCornerShape(23.dp))
+            .drawBehind {
+                drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(23.dp.toPx()))
+                drawRoundRect(gold.copy(alpha = .3f), topLeft = Offset(4.dp.toPx(), 4.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()),
+                    style = Stroke(.6.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
+            }.padding(18.dp)) {
+            Text("عيد ميلادي", Modifier.fillMaxWidth(), color = gold, fontSize = 15.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("بالتقويم الميلادي", color = cream.copy(alpha = .9f), fontSize = 12.sp)
+                Text(validBirthday.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
+                    .withDecimalStyle(DecimalStyle.STANDARD)) + " م",
+                    color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    OutlinedButton(onClick = { birthdayDayMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text("اليوم: $birthdayDay", color = cream, fontSize = 10.sp)
+                    }
+                    DropdownMenu(expanded = birthdayDayMenu, onDismissRequest = { birthdayDayMenu = false }) {
+                        (1..birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))).forEach { day ->
+                            DropdownMenuItem(text = { Text(day.toString()) }, onClick = {
+                                birthdayDay = day; birthdayDayMenu = false; saveBirthday()
+                            })
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { birthdayMonthMenu = true }, modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 5.dp, vertical = 3.dp)) {
+                        Text(birthdayMonth.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar")),
+                            color = cream, fontSize = 10.sp, maxLines = 1)
+                    }
+                    DropdownMenu(expanded = birthdayMonthMenu, onDismissRequest = { birthdayMonthMenu = false }) {
+                        Month.values().forEach { month ->
+                            DropdownMenuItem(text = { Text(month.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))) },
+                                onClick = {
+                                    birthdayMonth = month
+                                    birthdayDay = birthdayDay.coerceAtMost(month.length(java.time.Year.isLeap(birthdayYear.toLong())))
+                                    birthdayMonthMenu = false
+                                    saveBirthday()
+                                })
+                        }
+                    }
+                }
+                Box {
+                    OutlinedButton(onClick = { birthdayYearMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
+                        Text(birthdayYear.toString(), color = cream, fontSize = 10.sp)
+                    }
+                    DropdownMenu(expanded = birthdayYearMenu, onDismissRequest = { birthdayYearMenu = false },
+                        modifier = Modifier.heightIn(max = 300.dp)) {
+                        (today.year downTo 1920).forEach { year ->
+                            DropdownMenuItem(text = { Text(year.toString()) }, onClick = {
+                                birthdayYear = year
+                                birthdayDay = birthdayDay.coerceAtMost(birthdayMonth.length(java.time.Year.isLeap(year.toLong())))
+                                birthdayYearMenu = false
+                                saveBirthday()
+                            })
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("بالتقويم الهجري", color = cream.copy(alpha = .9f), fontSize = 12.sp)
+                Text(birthdayHijri.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
+                    .withDecimalStyle(DecimalStyle.STANDARD)) + " هـ",
+                    color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(11.dp))
+            HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
+            Spacer(Modifier.height(11.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("متبقي", color = cream.copy(alpha = .9f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text("$birthdayMonths شهر و $birthdayDays يوم و $birthdayHours ساعة",
+                    color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            if (birthdayDate == null) {
+                Spacer(Modifier.height(5.dp))
+                Text("اختر تاريخ ميلادك ليُحفظ ويُحدّث العدّاد تلقائياً.", color = cream.copy(alpha = .72f), fontSize = 10.sp)
+            }
+        }
     }
 }
 
