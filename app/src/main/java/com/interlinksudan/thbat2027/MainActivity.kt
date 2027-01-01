@@ -42,6 +42,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
@@ -74,6 +75,9 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
+import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModelFactory
+import androidx.compose.runtime.collectAsState
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
@@ -202,7 +206,15 @@ class MainActivity : ComponentActivity() {
 private fun ThbatApp(adhanScreenRequest: Int) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
-    var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
+    )
+    val settingsState by settingsViewModel.state.collectAsState()
+    val city = settingsState.city
+    val dark = settingsState.dark
+    val selectedFontName = settingsState.fontName
+    val appFontScale = settingsState.fontScale
+    val statusNotificationsEnabled = settingsState.statusNotificationsEnabled
     var showSettings by remember { mutableStateOf(false) }
     var showAdhanDetails by remember { mutableStateOf(adhanScreenRequest > 0) }
     BackHandler(enabled = showSettings && !showAdhanDetails) { showSettings = false }
@@ -230,13 +242,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
             showAdhanDetails = true
         }
     }
-    var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
-    var selectedFontName by remember { mutableStateOf(preferences.getString("app_font", "kufi") ?: "kufi") }
     val selectedFont = fontFamilyFor(selectedFontName)
-    var appFontScale by remember {
-        mutableFloatStateOf(preferences.getFloat("app_font_scale", 1.0f).coerceIn(0.8f, 1.4f))
-    }
-    var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
 
     // First-run permission sequence: notifications first, then foreground location.
     // Each prompt is attempted once; later retries remain available from Settings.
@@ -279,7 +285,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         PrayerAlerts.saveDeviceLocation(
                             context, nearest, location.latitude, location.longitude
                         )
-                        city = PrayerAlerts.selectedCity(context)
+                        settingsViewModel.refreshStatusNotifications()
                     }
                 }
             }
@@ -321,7 +327,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     val firstRunNotificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        statusNotificationsEnabled = granted
+        settingsViewModel.setStatusNotifications(granted)
         PrayerAlerts.setStatusEnabled(context, granted)
         PrayerAlerts.configure(context, city)
         requestFirstRunLocationPermission()
@@ -386,24 +392,16 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (showSettings) SettingsScreen(
                         city = city,
-                        onCity = { selected -> PrayerAlerts.saveCity(context, selected); city = selected },
+                        onCity = settingsViewModel::selectCity,
                         onDeviceLocation = { nearest, latitude, longitude ->
-                            PrayerAlerts.saveDeviceLocation(context, nearest, latitude, longitude)
-                            city = PrayerAlerts.selectedCity(context)
+                            settingsViewModel.setDeviceLocation(nearest, latitude, longitude)
                         },
                         dark = dark,
-                        onDark = { value -> dark = value; preferences.edit().putBoolean("dark_mode", value).apply() },
+                        onDark = settingsViewModel::setDark,
                         selectedFontName = selectedFontName,
-                        onFontSelected = { value ->
-                            selectedFontName = value
-                            preferences.edit().putString("app_font", value).apply()
-                            PrayerAlerts.configure(context, city)
-                        },
+                        onFontSelected = settingsViewModel::setFont,
                         fontScale = appFontScale,
-                        onFontScale = { value ->
-                            appFontScale = value.coerceIn(0.8f, 1.4f)
-                            preferences.edit().putFloat("app_font_scale", appFontScale).apply()
-                        },
+                        onFontScale = settingsViewModel::setFontScale,
                         foreground = foreground,
                         statusNotificationsEnabled = statusNotificationsEnabled,
                         onStatusNotifications = { enabled ->
@@ -412,9 +410,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                             ) {
                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                statusNotificationsEnabled = enabled
-                                PrayerAlerts.setStatusEnabled(context, enabled)
-                                PrayerAlerts.configure(context, city)
+                                settingsViewModel.setStatusNotifications(enabled)
                             }
                         }
                     ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
