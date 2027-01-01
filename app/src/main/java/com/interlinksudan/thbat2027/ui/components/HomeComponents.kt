@@ -116,4 +116,3 @@ internal fun HomeSectionIcon(key: String, dark: Boolean) {
     }
 }
 
-@Composable
