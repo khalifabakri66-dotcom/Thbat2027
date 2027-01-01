@@ -1087,22 +1087,108 @@ private fun HomeScreen(
                                 else -> "الموقع والأذان والتنبيهات والمظهر"
                             }
                             Surface(
-                                modifier = Modifier.weight(1f).height(66.dp).clickable {
+                                modifier = Modifier.weight(1f).height(78.dp).clickable {
                                     if (key == "settings_entry") onSettings() else selectedHomeCard = key
                                 },
-                                shape = RoundedCornerShape(16.dp),
-                                color = if (dark) Color(0xFF12483B) else Color(0xFFFFF9EB),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .68f))
+                                shape = RoundedCornerShape(19.dp),
+                                color = if (dark) Color(0xFF103D32) else Color(0xFFFFFCF5),
+                                shadowElevation = 3.dp,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp, if (dark) Gold.copy(alpha = .58f) else Color(0xFFB99A5A).copy(alpha = .62f)
+                                )
                             ) {
                                 Column(
-                                    Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp),
+                                    Modifier.fillMaxSize()
+                                        .background(
+                                            if (dark) Brush.verticalGradient(listOf(Color(0xFF174B3D), Color(0xFF0D352B)))
+                                            else Brush.verticalGradient(listOf(Color(0xFFFFFEFA), Color(0xFFF1E8D7))),
+                                            RoundedCornerShape(19.dp)
+                                        )
+                                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
-                                    Text(title, color = if (dark) Color(0xFFE0C477) else Ink,
-                                        fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(subtitle, color = foreground.copy(alpha = .78f),
-                                        fontSize = 12.sp, maxLines = 1)
+                                    Box(
+                                        Modifier.size(27.dp)
+                                            .background(
+                                                if (dark) Color(0xFF0B3027) else Color(0xFFE9DFC9),
+                                                RoundedCornerShape(10.dp)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Canvas(Modifier.size(17.dp)) {
+                                            val stroke = 1.55.dp.toPx()
+                                            val cx = size.width / 2f
+                                            val cy = size.height / 2f
+                                            val iconColor = if (dark) Color(0xFFE2C77F) else Color(0xFF80632E)
+                                            when (key) {
+                                                "prayer_times" -> {
+                                                    drawCircle(iconColor, radius = size.minDimension * .39f, center = Offset(cx, cy), style = Stroke(stroke))
+                                                    drawLine(iconColor, Offset(cx, cy), Offset(cx, size.height * .25f), stroke)
+                                                    drawLine(iconColor, Offset(cx, cy), Offset(size.width * .69f, size.height * .59f), stroke)
+                                                }
+                                                "occasion" -> {
+                                                    val star = Path()
+                                                    for (i in 0..9) {
+                                                        val angle = Math.PI * (i * 36.0 - 90.0) / 180.0
+                                                        val radius = size.minDimension * if (i % 2 == 0) .43f else .19f
+                                                        val point = Offset(cx + kotlin.math.cos(angle).toFloat() * radius, cy + kotlin.math.sin(angle).toFloat() * radius)
+                                                        if (i == 0) star.moveTo(point.x, point.y) else star.lineTo(point.x, point.y)
+                                                    }
+                                                    star.close()
+                                                    drawPath(star, iconColor, style = Stroke(stroke))
+                                                }
+                                                "moon" -> {
+                                                    drawCircle(iconColor, size.minDimension * .39f, Offset(cx * .88f, cy), style = Stroke(stroke))
+                                                    drawCircle(if (dark) Color(0xFF0B3027) else Color(0xFFE9DFC9), size.minDimension * .34f, Offset(cx * 1.25f, cy * .78f))
+                                                }
+                                                "weather" -> {
+                                                    drawCircle(iconColor, size.minDimension * .22f, Offset(size.width * .35f, size.height * .55f), style = Stroke(stroke))
+                                                    drawCircle(iconColor, size.minDimension * .28f, Offset(size.width * .57f, size.height * .43f), style = Stroke(stroke))
+                                                    drawCircle(iconColor, size.minDimension * .19f, Offset(size.width * .73f, size.height * .59f), style = Stroke(stroke))
+                                                    drawLine(iconColor, Offset(size.width * .2f, size.height * .72f), Offset(size.width * .83f, size.height * .72f), stroke)
+                                                }
+                                                "friday" -> {
+                                                    val dome = Path().apply {
+                                                        moveTo(size.width * .18f, size.height * .78f)
+                                                        lineTo(size.width * .18f, size.height * .55f)
+                                                        quadraticTo(cx, size.height * -.02f, size.width * .82f, size.height * .55f)
+                                                        lineTo(size.width * .82f, size.height * .78f)
+                                                    }
+                                                    drawPath(dome, iconColor, style = Stroke(stroke))
+                                                    drawLine(iconColor, Offset(size.width * .12f, size.height * .8f), Offset(size.width * .88f, size.height * .8f), stroke)
+                                                    drawLine(iconColor, Offset(cx, size.height * .14f), Offset(cx, size.height * .02f), stroke)
+                                                }
+                                                "birthday" -> {
+                                                    drawRoundRect(iconColor, Offset(size.width * .18f, size.height * .48f), androidx.compose.ui.geometry.Size(size.width * .64f, size.height * .39f), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = Stroke(stroke))
+                                                    drawLine(iconColor, Offset(cx, size.height * .48f), Offset(cx, size.height * .87f), stroke)
+                                                    drawLine(iconColor, Offset(size.width * .16f, size.height * .62f), Offset(size.width * .84f, size.height * .62f), stroke)
+                                                    drawArc(iconColor, 205f, 135f, false, Offset(size.width * .28f, size.height * .12f), androidx.compose.ui.geometry.Size(size.width * .22f, size.height * .27f), style = Stroke(stroke))
+                                                    drawArc(iconColor, 20f, 135f, false, Offset(size.width * .5f, size.height * .12f), androidx.compose.ui.geometry.Size(size.width * .22f, size.height * .27f), style = Stroke(stroke))
+                                                }
+                                                else -> {
+                                                    drawCircle(iconColor, size.minDimension * .23f, Offset(cx, cy), style = Stroke(stroke))
+                                                    for (i in 0..7) {
+                                                        val angle = Math.PI * i / 4.0
+                                                        val inner = size.minDimension * .31f
+                                                        val outer = size.minDimension * .44f
+                                                        drawLine(
+                                                            iconColor,
+                                                            Offset(cx + kotlin.math.cos(angle).toFloat() * inner, cy + kotlin.math.sin(angle).toFloat() * inner),
+                                                            Offset(cx + kotlin.math.cos(angle).toFloat() * outer, cy + kotlin.math.sin(angle).toFloat() * outer),
+                                                            stroke
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(title, color = if (dark) Color(0xFFE7D19A) else Color(0xFF263E34),
+                                        fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                        textAlign = TextAlign.Center)
+                                    Text(subtitle, color = if (dark) Color(0xFFC5D5CB) else Color(0xFF746B5A),
+                                        fontSize = 11.sp, maxLines = 1, textAlign = TextAlign.Center)
                                 }
                             }
                         }
