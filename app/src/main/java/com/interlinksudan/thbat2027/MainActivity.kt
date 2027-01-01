@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.graphicsLayer
 import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.longPressDraggableHandle
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -390,7 +389,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         birthdayDate = selected
         preferences.edit().putString("birthday_date", selected.toString()).apply()
     }
-    var selectedPrayerDate by remember(today) { mutableStateOf(today) }
+    var selectedPrayerDate by remember(shariaDate) { mutableStateOf(shariaDate) }
     var pendingPrayerEdit by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val selectedDayMoments = remember(city, selectedPrayerDate, manualTimesRevision) {
@@ -701,7 +700,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             Modifier.fillMaxWidth()
                                 .background(if (isSelected) Color(0xFF174F40) else Color(0xFFE9DFC7), RoundedCornerShape(9.dp))
                                 .clickable { selectedPrayerDate = date }
-                                .height(34.dp)
+                                .heightIn(min = 48.dp)
                                 .padding(horizontal = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
@@ -713,13 +712,13 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     }
                 }
                 Spacer(Modifier.width(9.dp))
-                VerticalDivider(Modifier.height(263.dp), color = Color(0xFFB99A5A).copy(alpha = .55f), thickness = 1.dp)
+                VerticalDivider(Modifier.height(360.dp), color = Color(0xFFB99A5A).copy(alpha = .55f), thickness = 1.dp)
                 Spacer(Modifier.width(9.dp))
                 // Left column: times refresh immediately when a weekday is selected.
                 Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     selectedDayMoments.forEach { item ->
                         Row(
-                            Modifier.fillMaxWidth().height(34.dp)
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .background(Color(0xFFE9DFC7).copy(alpha = .62f), RoundedCornerShape(9.dp))
                                 .clickable {
                                     if (item.prayer != Prayer.SUNRISE) {
@@ -1023,12 +1022,16 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
         SectionCard("حالة التنبيهات", dark) {
             val context = LocalContext.current
             val statusOn = PrayerAlerts.isStatusEnabled(context)
-            val adhanOn = PrayerAlerts.isAdhanEnabled(context)
+            val adhanOn = PrayerAlerts.isAdhanEnabled(context) || PrayerAlerts.isAnyPrayerAdhanEnabled(context)
+            val screenOn = PrayerAlerts.isAnyPrayerScreenEnabled(context)
+            val activeAlertFeatures = buildList {
+                if (statusOn) add("الإشعار الدائم")
+                if (adhanOn) add("صوت الأذان")
+                if (screenOn) add("شاشة الأذان")
+            }
             Text(
-                if (statusOn && adhanOn) "الإشعار الدائم وصوت الأذان مفعّلان."
-                else if (statusOn) "الإشعار الدائم مفعّل، وصوت الأذان متوقف."
-                else if (adhanOn) "صوت الأذان مفعّل، والإشعار الدائم متوقف."
-                else "الإشعار الدائم وصوت الأذان متوقفان.",
+                if (activeAlertFeatures.isEmpty()) "جميع التنبيهات متوقفة."
+                else activeAlertFeatures.joinToString("، ") + " مفعّلة.",
                 color = foreground, fontSize = 12.sp
             )
             Spacer(Modifier.height(5.dp))
