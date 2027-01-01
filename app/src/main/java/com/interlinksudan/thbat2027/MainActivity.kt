@@ -86,6 +86,7 @@ import com.interlinksudan.thbat2027.domain.islamic.nextIslamicOccasion
 import com.interlinksudan.thbat2027.ui.screens.zakat.ZakatCalculatorScreen
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsScreen
 import com.interlinksudan.thbat2027.ui.screens.adhan.AdhanScreen
+import com.interlinksudan.thbat2027.ui.screens.adhan.AdhanScreen
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,169 @@ import java.util.Locale
 import kotlin.math.cos
 
 private val Khartoum = ZoneId.of("Africa/Khartoum")
+
+internal fun nearestSudaneseCity(latitude: Double, longitude: Double): City =
+    SudanCities.nearestCity(latitude, longitude)
+
+internal fun Address.toArabicAreaLabel(): String? {
+    val neighborhood = subLocality?.trim()?.takeIf { it.isNotEmpty() }
+    val localityName = locality?.trim()?.takeIf { it.isNotEmpty() }
+    val subDistrict = subAdminArea?.trim()?.takeIf { it.isNotEmpty() }
+    val stateName = adminArea?.trim()?.takeIf { it.isNotEmpty() }
+    val primary = neighborhood ?: localityName ?: subDistrict ?: stateName
+        ?: featureName?.trim()?.takeIf { it.isNotEmpty() }
+        ?: return null
+    val secondary = when {
+        neighborhood != null && localityName != null -> localityName
+        primary != stateName && stateName != null -> stateName
+        else -> null
+    }
+    return listOfNotNull(primary, secondary).distinct().joinToString("، ")
+}
+
+internal suspend fun reverseGeocodeArea(context: android.content.Context, latitude: Double, longitude: Double): String? {
+    if (!Geocoder.isPresent()) return null
+    val geocoder = Geocoder(context, Locale("ar"))
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        suspendCancellableCoroutine { continuation ->
+            try {
+                geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
+                    override fun onGeocode(addresses: MutableList<Address>) {
+                        if (continuation.isActive) continuation.resume(addresses.firstOrNull()?.toArabicAreaLabel())
+                    }
+                    override fun onError(errorMessage: String?) {
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+                })
+            } catch (_: Exception) {
+                if (continuation.isActive) continuation.resume(null)
+            }
+        }
+    } else {
+        withContext(Dispatchers.IO) {
+            try {
+                @Suppress("DEPRECATION")
+                geocoder.getFromLocation(latitude, longitude, 1)?.firstOrNull()?.toArabicAreaLabel()
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoonPhaseCard(
+    phaseName: String,
+    illumination: Int,
+    waxing: Boolean,
+    fraction: Double,
+    dark: Boolean
+) {
+    val cardShape = RoundedCornerShape(20.dp)
+    val cardBackground = if (dark) {
+        Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFFFFFCF3), Color(0xFFF1EAD8)))
+    }
+    val titleColor = if (dark) Color(0xFFD9B968) else Color(0xFF124B3D)
+    val primaryText = if (dark) Color(0xFFFFF8E8) else Color(0xFF183B32)
+    val secondaryText = if (dark) Color(0xFFD9B968) else Color(0xFF80652E)
+    val borderColor = if (dark) Color(0xFFD9B968).copy(alpha = .85f) else Color(0xFFB99A55).copy(alpha = .8f)
+
+    Column(
+        Modifier.fillMaxWidth()
+            .background(cardBackground, cardShape)
+            .drawBehind {
+                drawRoundRect(
+                    borderColor,
+                    style = Stroke(1.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx())
+                )
+            }
+            .padding(horizontal = 16.dp, vertical = 13.dp)
+    ) {
+        Text(
+            "القمر اليوم",
+            Modifier.fillMaxWidth(),
+            color = titleColor,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Rtl)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    phaseName,
+                    color = primaryText,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                    maxLines = 2
+                )
+                Text(
+                    if (waxing) "في طور التزايد" else "في طور التناقص",
+                    color = secondaryText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    maxLines = 1
+                )
+                Text(
+                    "الإضاءة $illumination%",
+                    color = secondaryText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                )
+            }
+            Box(
+                modifier = Modifier.size(width = 100.dp, height = 112.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(Modifier.size(88.dp)) {
+                    val radius = size.minDimension * .43f
+                    val centerX = size.width / 2f
+                    val centerY = size.height / 2f
+                    drawCircle(Color(0xFF172B27), radius, Offset(centerX, centerY))
+                    val terminator = cos(2.0 * Math.PI * fraction).toFloat()
+                    val direction = if (waxing) 1f else -1f
+                    val path = Path().apply {
+                        moveTo(centerX, centerY - radius)
+                        cubicTo(
+                            centerX + direction * radius * 1.35f, centerY - radius * .55f,
+                            centerX + direction * radius * 1.35f, centerY + radius * .55f,
+                            centerX, centerY + radius
+                        )
+                        cubicTo(
+                            centerX + direction * terminator * radius * 2f, centerY + radius * .72f,
+                            centerX + direction * terminator * radius * 2f, centerY - radius * .72f,
+                            centerX, centerY - radius
+                        )
+                        close()
+                    }
+                    drawPath(path, Color(0xFFF6E7B8))
+                    drawCircle(
+                        Color(0xFFD9B968).copy(alpha = .55f),
+                        radius,
+                        Offset(centerX, centerY),
+                        style = Stroke(1.dp.toPx())
+                    )
+                }
+            }
+        }
+    }
+}
 
 class MainActivity : ComponentActivity() {
     private val adhanScreenRequest = mutableIntStateOf(0)
