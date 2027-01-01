@@ -3,6 +3,7 @@ package com.interlinksudan.thbat2027
 import android.Manifest
 import android.location.Address
 import android.location.Geocoder
+import android.location.LocationManager
 import android.media.MediaPlayer
 import android.app.AlarmManager
 import android.content.Context
@@ -1760,6 +1761,26 @@ private fun SettingsScreen(
     val locationScope = rememberCoroutineScope()
 
     fun fetchDeviceLocation() {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val locationEnabled = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                locationManager.isLocationEnabled
+            } else {
+                locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            }
+        }.getOrDefault(false)
+        if (!locationEnabled) {
+            locating = false
+            locationMessage = "خدمة الموقع مغلقة. افتح إعدادات الموقع وشغّلها، ثم ارجع واضغط «الموقع الحالي»."
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            }.onFailure {
+                locationMessage = "خدمة الموقع مغلقة. افتح إعدادات الهاتف ثم الموقع وشغّله، وبعدها حاول مجدداً."
+            }
+            return
+        }
+
         locating = true
         locationMessage = "جارٍ تحديد موقعك..."
         val hasFineLocation = ContextCompat.checkSelfPermission(
