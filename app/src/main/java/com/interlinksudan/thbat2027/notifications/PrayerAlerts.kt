@@ -400,7 +400,8 @@ object PrayerAlerts {
     }
 
     fun stopAdhan(context: Context) {
-        context.startService(Intent(context, AdhanPlaybackService::class.java).setAction(AdhanPlaybackService.ACTION_STOP))
+        // stopService is safe from an alarm receiver and releases the active player in onDestroy().
+        context.stopService(Intent(context, AdhanPlaybackService::class.java))
     }
 
     // Configure each feature independently; neither switch controls the other.
