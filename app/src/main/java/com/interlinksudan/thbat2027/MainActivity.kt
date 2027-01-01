@@ -1200,14 +1200,14 @@ private fun AdhanScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
-                    videoView?.pause()
+                    currentVideoView?.pause()
                     if (runCatching { soundtrack?.isPlaying == true }.getOrDefault(false)) {
                         runCatching { soundtrack?.pause() }
                         resumeSoundtrack = true
                     }
                 }
                 Lifecycle.Event.ON_START -> {
-                    if (videoPrepared) videoView?.start()
+                    if (currentVideoPrepared) currentVideoView?.start()
                     if (resumeSoundtrack) {
                         runCatching { soundtrack?.start() }
                         resumeSoundtrack = false
