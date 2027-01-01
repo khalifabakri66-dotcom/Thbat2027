@@ -18,6 +18,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -63,6 +64,7 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.batoulapps.adhan.Prayer
 import kotlinx.coroutines.delay
@@ -597,6 +599,9 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 color = cream.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
         }
 
+        val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
+        MoonPhaseCard(moonPhase.name, moonPhase.illumination, moonPhase.fraction < 0.5)
+
         // Secondary information cards: compact, balanced, and less decorative than the primary cards.
         val fridayHijri = HijrahDate.from(nextFriday)
         val fridayCard: @Composable (Modifier) -> Unit = { cardModifier ->
@@ -873,6 +878,63 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
             Text("يمكن التحكم في كل ميزة بصورة مستقلة من الإعدادات.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun MoonPhaseCard(phaseName: String, illumination: Int, waxing: Boolean) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(Brush.linearGradient(listOf(Color(0xFF124B3D), Color(0xFF082B23))), RoundedCornerShape(20.dp))
+            .drawBehind {
+                drawRoundRect(Color(0xFFD9B968).copy(alpha = .85f), style = Stroke(1.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()))
+            }
+            .padding(horizontal = 16.dp, vertical = 13.dp)
+    ) {
+        Text("القمر اليوم", Modifier.fillMaxWidth(), color = Color(0xFFD9B968),
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceEvenly) {
+            Canvas(Modifier.size(76.dp)) {
+                val radius = size.minDimension * .43f
+                val centerX = size.width / 2f
+                val centerY = size.height / 2f
+                drawCircle(Color(0xFF172B27), radius, Offset(centerX, centerY))
+                val phase = MoonPhaseCalculator.calculate()
+                val waxingNow = phase.waxing
+                val fraction = phase.fraction
+                val terminator = cos(2.0 * Math.PI * fraction).toFloat()
+                val direction = if (waxingNow) 1f else -1f
+                val path = Path().apply {
+                    moveTo(centerX, centerY - radius)
+                    cubicTo(centerX + direction * radius * 1.35f, centerY - radius * .55f,
+                        centerX + direction * radius * 1.35f, centerY + radius * .55f,
+                        centerX, centerY + radius)
+                    cubicTo(centerX + direction * terminator * radius * 2f, centerY + radius * .72f,
+                        centerX + direction * terminator * radius * 2f, centerY - radius * .72f,
+                        centerX, centerY - radius)
+                    close()
+                }
+                drawPath(path, Color(0xFFF6E7B8))
+                drawCircle(Color(0xFFD9B968).copy(alpha = .55f), radius, Offset(centerX, centerY),
+                    style = Stroke(1.dp.toPx()))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(phaseName, color = Color(0xFFFFF8E8), fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(5.dp))
+                Text("الإضاءة: $illumination٪", color = Color(0xFFD9B968), fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium)
+                Text(if (waxing) "في طور التزايد" else "في طور التناقص",
+                    color = Color(0xFFFFF8E8).copy(alpha = .75f), fontSize = 10.sp)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("يتجدد شكل القمر تلقائياً مع تغيّر طوره.",
+            Modifier.fillMaxWidth(), color = Color(0xFFFFF8E8).copy(alpha = .65f),
+            fontSize = 9.sp, textAlign = TextAlign.Center)
     }
 }
 
