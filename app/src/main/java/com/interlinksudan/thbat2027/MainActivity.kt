@@ -398,7 +398,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar"))
                             .withDecimalStyle(DecimalStyle.STANDARD).format(hijri) + " هـ",
                         color = gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Rtl)
                     )
                 }
                 Spacer(Modifier.height(5.dp))
