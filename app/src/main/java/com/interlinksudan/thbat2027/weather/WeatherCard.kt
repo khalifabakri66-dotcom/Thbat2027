@@ -157,6 +157,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                         )
                         Column(
                             Modifier.fillMaxWidth()
+                                .height(104.dp)
                                 .background(innerBackground, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 7.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -190,6 +191,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                         )
                         Column(
                             Modifier.fillMaxWidth()
+                                .height(104.dp)
                                 .background(innerBackground, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 7.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
