@@ -72,7 +72,7 @@ object PrayerAlerts {
     private const val KEY_LATITUDE = "device_location_latitude"
     private const val KEY_LONGITUDE = "device_location_longitude"
     private const val KEY_DEVICE_AREA_LABEL = "device_location_area_label"
-    const val STATUS_CHANNEL = "thbat_prayer_status_v3"
+    const val STATUS_CHANNEL = "thbat_prayer_status_v4"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
     const val ADHAN_FALLBACK_CHANNEL = "thbat_adhan_fallback_v1"
     const val SCREEN_CHANNEL = "thbat_adhan_screen_v2"
@@ -443,10 +443,13 @@ object PrayerAlerts {
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "إشعار صامت ظاهر يعرض الصلاة القادمة والعد التنازلي"
-                setSound(null, null)
-                enableVibration(false)
+            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "إشعار عادي يعرض الصلاة القادمة والعد التنازلي مع صوت التنبيه والاهتزاز الافتراضيين"
+                setSound(
+                    android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+                )
+                enableVibration(true)
                 setShowBadge(false)
             })
             manager.createNotificationChannel(NotificationChannel(SCREEN_CHANNEL, "شاشة الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
