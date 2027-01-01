@@ -416,15 +416,23 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                 Modifier.fillMaxSize().background(background)
                     .then(if (showAdhanDetails) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
             ) {
-                if (!showAdhanDetails) Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center
+                if (!showAdhanDetails) Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         if (showSettings) "الإعدادات" else "ثبات",
-                        color = foreground, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                        color = foreground, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
+                    TextButton(onClick = {
+                        showSettings = !showSettings
+                        showAdhanDetails = false
+                    }) {
+                        Text(if (showSettings) "الرئيسية" else "الإعدادات",
+                            color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (showSettings) SettingsScreen(
@@ -466,32 +474,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                     }
                     else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
                 }
-                if (!showAdhanDetails) NavigationBar(
-                    containerColor = if (dark) Emerald else Color.White,
-                    contentColor = foreground,
-                    tonalElevation = 3.dp
-                ) {
-                    NavigationBarItem(
-                        selected = !showSettings,
-                        onClick = {
-                            showSettings = false
-                            showAdhanDetails = false
-                        },
-                        icon = { Text("⌂", fontSize = 24.sp, fontWeight = FontWeight.Bold) },
-                        label = { Text("الرئيسية", fontWeight = FontWeight.Bold) },
-                        alwaysShowLabel = true
-                    )
-                    NavigationBarItem(
-                        selected = showSettings,
-                        onClick = {
-                            showSettings = true
-                            showAdhanDetails = false
-                        },
-                        icon = { Text("⚙", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-                        label = { Text("الإعدادات", fontWeight = FontWeight.Bold) },
-                        alwaysShowLabel = true
-                    )
-                }
+                // لا يوجد شريط تنقل سفلي؛ التنقل بين الرئيسية والإعدادات من الرأس.
             }
         }
         }
