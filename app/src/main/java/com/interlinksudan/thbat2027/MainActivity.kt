@@ -470,8 +470,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("متبقي", color = cream.copy(alpha = .9f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Text("$fridayDays يوم و $fridayHours ساعة و $fridayMinutes دقيقة", color = gold,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(13.dp))
             Box(Modifier.fillMaxWidth().height(7.dp)
