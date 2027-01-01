@@ -893,7 +893,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                     Column(
                         Modifier.fillMaxWidth()
                             .background(
-                                Brush.verticalGradient(listOf(Color(0xFF14513F), Color(0xFF092E25))),
+                                if (dark) Brush.verticalGradient(listOf(Color(0xFF14513F), Color(0xFF092E25)))
+                                else Brush.verticalGradient(listOf(Color(0xFFFFF8E8), Color(0xFFEFE3C9))),
                                 RoundedCornerShape(20.dp)
                             )
                             .drawBehind {
@@ -906,7 +907,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             .padding(horizontal = 11.dp, vertical = 12.dp)
                     ) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text("مواقيت الصلاة", color = cream, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("مواقيت الصلاة", color = if (dark) cream else ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Box(Modifier.align(Alignment.CenterStart).size(7.dp).background(gold, RoundedCornerShape(50)))
                             Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(gold, RoundedCornerShape(50)))
                         }
@@ -924,9 +925,11 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                             .height(70.dp)
                                             .background(
                                                 when {
-                                                    isNextPrayer -> Color(0xFFFFF8E8)
-                                                    isSunrise -> Color(0xFF17483C)
-                                                    else -> Color(0xFF103D32)
+                                                    isNextPrayer -> if (dark) Color(0xFF17483C) else Color(0xFF103D32)
+                                                    dark && isSunrise -> Color(0xFF17483C)
+                                                    dark -> Color(0xFF103D32)
+                                                    isSunrise -> Color(0xFFE8DDBF)
+                                                    else -> Color(0xFFFFF8E8)
                                                 },
                                                 RoundedCornerShape(12.dp)
                                             )
@@ -948,7 +951,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                     ) {
                                         Text(
                                             item.name,
-                                            color = if (isNextPrayer) ink else cream,
+                                            color = if (dark) cream else ink,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
@@ -958,7 +961,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                                         Text(
                                             PrayerCalculator.formatTime(item.time) +
                                                 if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
-                                            color = if (isNextPrayer) Color(0xFF805B19) else Color(0xFFD9B968),
+                                            color = if (dark) Color(0xFFD9B968) else Color(0xFF805B19),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
