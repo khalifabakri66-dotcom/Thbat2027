@@ -937,6 +937,7 @@ private fun SettingsScreen(
  ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    var citySearch by remember { mutableStateOf("") }
     var showFontConfirmation by remember { mutableStateOf(false) }
     var pendingFontName by remember { mutableStateOf(selectedFontName) }
     val prayerScreenOptions = listOf(
@@ -947,7 +948,7 @@ private fun SettingsScreen(
         "ISHA" to "العشاء"
     )
     val availablePrayerModes = listOf(
-        PrayerAlerts.PrayerAlertMode.FULL to "كامل",
+        PrayerAlerts.PrayerAlertMode.FULL to "صوت + شاشة",
         PrayerAlerts.PrayerAlertMode.SOUND to "صوت فقط",
         PrayerAlerts.PrayerAlertMode.SCREEN to "شاشة فقط",
         PrayerAlerts.PrayerAlertMode.OFF to "إيقاف"
@@ -1101,14 +1102,30 @@ private fun SettingsScreen(
             OutlinedButton(onClick = { expanded = true }) { Text("اختيار المدينة يدوياً", color = Gold) }
             DropdownMenu(
                 expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.heightIn(max = 420.dp)
+                onDismissRequest = { expanded = false; citySearch = "" },
+                modifier = Modifier.heightIn(max = 460.dp)
             ) {
-                SudanCities.cities.forEach { candidate ->
-                    DropdownMenuItem(
-                        text = { Text("${candidate.name} – ${candidate.state}") },
-                        onClick = { onCity(candidate); expanded = false }
-                    )
+                OutlinedTextField(
+                    value = citySearch,
+                    onValueChange = { citySearch = it },
+                    modifier = Modifier.padding(horizontal = 10.dp).widthIn(min = 240.dp, max = 320.dp),
+                    singleLine = true,
+                    label = { Text("ابحث عن مدينة") },
+                    placeholder = { Text("اسم المدينة أو الولاية") }
+                )
+                val matchingCities = SudanCities.cities.filter {
+                    it.name.contains(citySearch.trim(), ignoreCase = true) ||
+                        it.state.contains(citySearch.trim(), ignoreCase = true)
+                }
+                if (matchingCities.isEmpty()) {
+                    DropdownMenuItem(text = { Text("لا توجد مدينة مطابقة") }, onClick = {}, enabled = false)
+                } else {
+                    matchingCities.forEach { candidate ->
+                        DropdownMenuItem(
+                            text = { Text("${candidate.name} – ${candidate.state}") },
+                            onClick = { onCity(candidate); expanded = false; citySearch = "" }
+                        )
+                    }
                 }
             }
             Text("طريقة الحساب: رابطة العالم الإسلامي · المذهب: الشافعي · المنطقة الزمنية: الخرطوم", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
@@ -1121,8 +1138,8 @@ private fun SettingsScreen(
                 }
                 Switch(checked = statusNotificationsEnabled, onCheckedChange = onStatusNotifications)
             }
-            Spacer(Modifier.height(12.dp))
-            Spacer(Modifier.height(18.dp))
+            HorizontalDivider(color = foreground.copy(alpha = .12f))
+            Spacer(Modifier.height(8.dp))
             Text("تنبيه الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
             Text(
                 "اختر لكل صلاة تشغيل الصوت والشاشة معاً، أو الصوت وحده، أو الشاشة وحدها، أو إيقاف التنبيه.",
@@ -1184,8 +1201,9 @@ private fun SettingsScreen(
                     Text("إعداد إذن شاشة القفل", color = Gold)
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Text("ملف صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            HorizontalDivider(color = foreground.copy(alpha = .12f))
+            Spacer(Modifier.height(10.dp))
+            Text("تخصيص صوت الأذان", color = foreground, fontWeight = FontWeight.Bold)
             Text(if (selectedAudioUri == null) "الصوت الافتراضي مفعّل حالياً." else "تم اختيار ملف صوت مخصص.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { audioPicker.launch(arrayOf("audio/*")) }) { Text("اختيار ملف صوتي", color = Gold) }
@@ -1293,6 +1311,9 @@ private fun SettingsScreen(
                     }
                 }
             }
+            HorizontalDivider(color = foreground.copy(alpha = .12f))
+            Spacer(Modifier.height(8.dp))
+            Text("أذونات النظام", color = foreground, fontWeight = FontWeight.Bold)
             if (Build.VERSION.SDK_INT >= 31 &&
                 (PrayerAlerts.isAnyPrayerAdhanEnabled(context) || statusNotificationsEnabled)
             ) {
@@ -1345,12 +1366,20 @@ private fun SettingsScreen(
                 steps = 11,
                 modifier = Modifier.fillMaxWidth()
             )
-            Text(
-                "معاينة حجم النص: الصلاة القادمة • مواقيت الصلاة",
-                color = foreground,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = if (dark) Color.White.copy(alpha = .07f) else Ink.copy(alpha = .06f)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("معاينة الخط والحجم", color = foreground.copy(alpha = .65f), fontSize = 11.sp)
+                    Text("الصلاة القادمة", color = foreground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("مواقيت الصلاة • اللهم بارك لنا", color = foreground, fontSize = 16.sp)
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { onFontScale(1.0f) }) {
                     Text("إعادة للحجم الافتراضي")
