@@ -5,13 +5,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -33,7 +30,7 @@ internal data class WeatherModelSource(val id: String, val label: String, val fa
 
 internal val GLOBAL_WEATHER_MODELS = listOf(
     WeatherModelSource("ecmwf_ifs025", "ECMWF IFS", "ECMWF"),
-    WeatherModelSource("ecmwf_aifs025_single", "ECMWF AIFS", "ECMWF-AI"),
+    WeatherModelSource("ecmwf_aifs025_single", "ECMWF AIFS", "ECMWF"),
     WeatherModelSource("ncep_gfs_global", "NOAA GFS", "NOAA"),
     WeatherModelSource("icon_global", "DWD ICON", "DWD"),
     WeatherModelSource("cmc_gem_gdps", "Canada GEM", "CMC"),
@@ -162,26 +159,43 @@ object WeatherRepository {
         if (models.isEmpty()) return oldCache
 
         val air = withContext(Dispatchers.IO) { fetchAirQuality(city) }
-        val currentTemps = models.mapNotNull { it.currentTemperature }.filter { it in -30.0..60.0 }.sorted()
-        if (currentTemps.isEmpty()) return oldCache
+        // First combine models from the same national centre (e.g. ECMWF IFS + AIFS),
+        // then compare centres. This prevents one provider from receiving two votes.
+        val familyModels = models.groupBy { it.source.family }
+        val familyTemperatures = familyModels.values.mapNotNull { family ->
+            median(family.mapNotNull { it.currentTemperature }.filter { it in -30.0..60.0 })
+        }.sorted()
+        if (familyTemperatures.isEmpty()) return oldCache
 
+        val centre = median(familyTemperatures) ?: return oldCache
+        val deviations = familyTemperatures.map { abs(it - centre) }
+        val mad = median(deviations) ?: 0.0
+        val outlierLimit = maxOf(2.0, mad * 3.5)
+        val currentTemps = familyTemperatures.filter { abs(it - centre) <= outlierLimit }.ifEmpty { familyTemperatures }
         val currentTime = System.currentTimeMillis()
         val temperature = median(currentTemps) ?: return oldCache
-        val apparent = median(models.mapNotNull { it.apparentTemperature })
-        val codes = models.mapNotNull { it.currentCode }.groupingBy { it }.eachCount()
-        val commonCode = codes.maxByOrNull { it.value }?.key ?: 0
-        val spread = (currentTemps.last() - currentTemps.first()).coerceAtLeast(0.0)
+        val apparent = median(familyModels.values.mapNotNull { family ->
+            median(family.mapNotNull { it.apparentTemperature })
+        })
+        val familyCodes = familyModels.values.mapNotNull { family ->
+            mode(family.mapNotNull { it.currentCode })
+        }
+        val commonCode = mode(familyCodes) ?: 0
+        val spread = (currentTemps.maxOrNull()!! - currentTemps.minOrNull()!!).coerceAtLeast(0.0)
 
-        val groupedHours = models.flatMap { it.hours }.groupBy { it.timeMillis }
-        val aggregateHours = groupedHours.mapNotNull { (time, rows) ->
+        val groupedHours = models.flatMap { model ->
+            model.hours.map { model.source.family to it }
+        }.groupBy { it.second.timeMillis }
+        val aggregateHours = groupedHours.mapNotNull { (time, familyRows) ->
             if (time < currentTime - 30 * 60 * 1000L) return@mapNotNull null
+            val byFamily = familyRows.groupBy { it.first }.values.map { rows -> rows.map { it.second } }
             WeatherHour(
                 timeMillis = time,
-                temperature = median(rows.mapNotNull { it.temperature }),
-                code = rows.mapNotNull { it.code }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key,
-                precipitationProbability = median(rows.mapNotNull { it.precipitationProbability }),
-                precipitationMm = median(rows.mapNotNull { it.precipitationMm }),
-                windGustKmh = median(rows.mapNotNull { it.windGustKmh })
+                temperature = median(byFamily.mapNotNull { rows -> median(rows.mapNotNull { it.temperature }) }),
+                code = mode(byFamily.mapNotNull { rows -> mode(rows.mapNotNull { it.code }) }),
+                precipitationProbability = median(byFamily.mapNotNull { rows -> median(rows.mapNotNull { it.precipitationProbability }) }),
+                precipitationMm = median(byFamily.mapNotNull { rows -> median(rows.mapNotNull { it.precipitationMm }) }),
+                windGustKmh = median(byFamily.mapNotNull { rows -> median(rows.mapNotNull { it.windGustKmh }) })
             )
         }.sortedBy { it.timeMillis }
 
@@ -190,8 +204,8 @@ object WeatherRepository {
             temperatureC = temperature,
             apparentC = apparent,
             weatherCode = commonCode,
-            modelCount = models.size,
-            modelTotal = GLOBAL_WEATHER_MODELS.size,
+            modelCount = currentTemps.size,
+            modelTotal = GLOBAL_WEATHER_MODELS.map { it.family }.distinct().size,
             sourceNames = models.map { it.source.label },
             temperatureSpreadC = spread,
             fetchedAtMillis = currentTime,
@@ -352,6 +366,9 @@ object WeatherRepository {
         LocalDateTime.parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
             .atZone(KHARTOUM_ZONE).toInstant().toEpochMilli()
     }.getOrNull()
+
+    private fun mode(values: List<Int>): Int? =
+        values.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
     private fun median(values: List<Double>): Double? {
         val sorted = values.filter { it.isFinite() }.sorted()
