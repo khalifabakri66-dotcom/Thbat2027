@@ -16,6 +16,7 @@ import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -1031,6 +1032,7 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 @Composable
 private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: () -> Unit) {
     val context = LocalContext.current
+    BackHandler(enabled = true) { onClose() }
     val screenMediaUri = remember(context) { PrayerAlerts.adhanScreenMediaUri(context) }?.let(Uri::parse)
     val screenMediaType = remember(context) { PrayerAlerts.adhanScreenMediaType(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
