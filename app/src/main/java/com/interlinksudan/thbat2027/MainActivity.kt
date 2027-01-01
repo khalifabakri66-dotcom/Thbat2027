@@ -545,7 +545,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 verticalAlignment = Alignment.CenterVertically) {
                 Box {
                     OutlinedButton(onClick = { birthdayDayMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text("اليوم: $birthdayDay", color = cream, fontSize = 10.sp)
+                        Text("اليوم: $birthdayDay", color = cream, fontSize = 10.sp,
+                            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
                     }
                     DropdownMenu(expanded = birthdayDayMenu, onDismissRequest = { birthdayDayMenu = false }) {
                         (1..birthdayMonth.length(java.time.Year.isLeap(birthdayYear.toLong()))).forEach { day ->
@@ -575,7 +576,8 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                 }
                 Box {
                     OutlinedButton(onClick = { birthdayYearMenu = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)) {
-                        Text(birthdayYear.toString(), color = cream, fontSize = 10.sp)
+                        Text(birthdayYear.toString(), color = cream, fontSize = 10.sp,
+                            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr))
                     }
                     DropdownMenu(expanded = birthdayYearMenu, onDismissRequest = { birthdayYearMenu = false },
                         modifier = Modifier.heightIn(max = 300.dp)) {
