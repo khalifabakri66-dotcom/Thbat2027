@@ -254,6 +254,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
+    BackHandler(enabled = showSettings && !showAdhanDetails) { showSettings = false }
     var showAdhanDetails by remember { mutableStateOf(adhanScreenRequest > 0) }
     LaunchedEffect(showAdhanDetails) {
         if (Build.VERSION.SDK_INT >= 27) {
@@ -426,12 +427,10 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         color = foreground, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
-                    TextButton(onClick = {
-                        showSettings = !showSettings
-                        showAdhanDetails = false
-                    }) {
-                        Text(if (showSettings) "الرئيسية" else "الإعدادات",
-                            color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    if (showSettings) {
+                        TextButton(onClick = { showSettings = false }) {
+                            Text("رجوع", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -472,9 +471,15 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         PrayerAlerts.stopAdhan(context)
                         showAdhanDetails = false
                     }
-                    else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
+                    else HomeScreen(
+                        city = city,
+                        dark = dark,
+                        foreground = foreground,
+                        onAdhanDetails = { showAdhanDetails = true },
+                        onSettings = { showSettings = true }
+                    )
                 }
-                // لا يوجد شريط تنقل سفلي؛ التنقل بين الرئيسية والإعدادات من الرأس.
+                // الإعدادات جزء من بطاقات الرئيسية، ولا يوجد شريط تنقل سفلي أو زر إعدادات ثابت.
             }
         }
         }
@@ -485,7 +490,13 @@ private fun ThbatApp(adhanScreenRequest: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDetails: () -> Unit) {
+private fun HomeScreen(
+    city: City,
+    dark: Boolean,
+    foreground: Color,
+    onAdhanDetails: () -> Unit,
+    onSettings: () -> Unit
+) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
@@ -1052,6 +1063,28 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                             .graphicsLayer { alpha = if (isDragging) 0.88f else 1f }
                     ) {
                         renderHomeCard(cardKey)
+                    }
+                }
+            }
+            item(key = "settings_entry") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onSettings),
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (dark) Color(0xFF12483B) else Color(0xFFFFF9EB),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .75f))
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("الإعدادات", color = if (dark) Color(0xFFE0C477) else Ink,
+                                fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("الموقع، الأذان، التنبيهات والمظهر",
+                                color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+                        }
+                        Text("‹", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
