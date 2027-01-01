@@ -1801,8 +1801,6 @@ private suspend fun reverseGeocodeArea(context: android.content.Context, latitud
 }
 
 @Composable
-
-@Composable
 private fun HomeSectionIcon(key: String, dark: Boolean) {
     val palettes = mapOf(
         "prayer_times" to Color(0xFF4D86D8), "occasion" to Color(0xFFB77928),
