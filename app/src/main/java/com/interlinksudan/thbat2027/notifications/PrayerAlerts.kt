@@ -185,12 +185,35 @@ class BootReceiver : BroadcastReceiver() {
 class AdhanPlaybackService : Service() {
     private var player: MediaPlayer? = null
 
+    companion object {
+        const val ACTION_STOP = "com.interlinksudan.thbat2027.STOP_ADHAN"
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            player?.let { current ->
+                runCatching { if (current.isPlaying) current.stop() }
+                current.release()
+            }
+            player = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         PrayerAlerts.createChannels(this)
+        val openApp = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val contentIntent = PendingIntent.getActivity(this, PrayerAlerts.PLAYBACK_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val stopIntent = Intent(this, AdhanPlaybackService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(this, PrayerAlerts.PLAYBACK_ID + 1, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, PrayerAlerts.PLAYBACK_CHANNEL)
             .setSmallIcon(R.drawable.ic_status_thbat)
             .setContentTitle("ثبات")
             .setContentText("جاري تشغيل الأذان")
+            .setContentIntent(contentIntent)
+            .addAction(android.R.drawable.ic_media_pause, "إيقاف الأذان", stopPendingIntent)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
