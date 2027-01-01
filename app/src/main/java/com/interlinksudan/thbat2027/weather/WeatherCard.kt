@@ -1,9 +1,6 @@
 package com.interlinksudan.thbat2027.weather
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,22 +11,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.interlinksudan.thbat2027.data.City
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -89,6 +84,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
     }
     val foreground = if (dark) WeatherCream else Color(0xFF173B32)
     val gold = if (dark) WeatherGold else Color(0xFF98732F)
+    val innerBackground = foreground.copy(alpha = if (dark) .075f else .10f)
 
     Column(
         Modifier.fillMaxWidth()
@@ -101,7 +97,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 )
             }
             .padding(horizontal = 13.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Text(
             "الطقس اليوم",
@@ -111,7 +107,6 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
-        HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
 
         val current = snapshot
         if (current == null) {
@@ -127,7 +122,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(9.dp))
-                    Text("جارٍ جمع بيانات النماذج الجوية…", color = foreground, fontSize = 11.sp)
+                    Text("جارٍ جمع بيانات الطقس…", color = foreground, fontSize = 11.sp)
                 } else {
                     Text(
                         if (failed) "تعذّر جلب بيانات الطقس حالياً" else "لا تتوفر بيانات طقس كافية",
@@ -139,149 +134,110 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
         } else {
             val description = weatherDescription(current.weatherCode, current.dustUgM3)
             val icon = weatherGlyph(current.weatherCode, current.dustUgM3)
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 72.dp)) {
+
+            // بطاقتان داخليتان: الحالة الجوية على اليمين ودرجة الحرارة على اليسار.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
                     Column(
-                        modifier = Modifier.align(Alignment.CenterStart),
-                        horizontalAlignment = Alignment.Start
+                        Modifier.weight(1f),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text("درجة الحرارة", color = foreground.copy(alpha = .68f), fontSize = 9.sp)
                         Text(
-                            "${current.temperatureC.toInt()}°م",
-                            color = foreground,
-                            fontSize = 29.sp,
+                            "الحالة الجوية",
+                            Modifier.fillMaxWidth(),
+                            color = gold,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr)
+                            textAlign = TextAlign.End
                         )
-                        current.apparentC?.let {
-                            Text("المحسوسة ${it.toInt()}°م", color = foreground.copy(alpha = .72f), fontSize = 9.sp,
-                                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl))
-                        }
-                    }
-                    Column(
-                        modifier = Modifier.align(Alignment.Center).widthIn(max = 165.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("الحالة الجوية", color = gold, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(3.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .background(innerBackground, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 7.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(icon, color = gold, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(6.dp))
                             Text(
                                 description,
+                                Modifier.fillMaxWidth(),
                                 color = foreground,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
-                                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl),
                                 maxLines = 2
+                            )
+                        }
+                    }
+
+                    Column(
+                        Modifier.weight(1f),
+                        horizontalAlignment = Alignment.Start,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            "درجة الحرارة",
+                            Modifier.fillMaxWidth(),
+                            color = gold,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Start
+                        )
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .background(innerBackground, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 7.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                "${current.temperatureC.toInt()}°م",
+                                color = foreground,
+                                fontSize = 23.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr)
+                            )
+                            Text(
+                                current.apparentC?.let { "المحسوسة ${it.toInt()}°م" } ?: "الحرارة الحالية",
+                                Modifier.fillMaxWidth(),
+                                color = foreground.copy(alpha = .76f),
+                                fontSize = 9.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
                 }
             }
 
-            val agreement = when {
-                current.modelCount < 3 -> "عدد النماذج المتاحة قليل"
-                current.temperatureSpreadC <= 1.5 -> "اتفاق النماذج جيد"
-                current.temperatureSpreadC <= 3.0 -> "اتفاق النماذج متوسط"
-                else -> "اختلاف ملحوظ بين النماذج"
-            }
+            HorizontalDivider(color = gold.copy(alpha = .42f), thickness = .8.dp)
             Text(
-                "$agreement • ${current.modelCount} من ${current.modelTotal} مجموعة نمذجة",
+                "الحالة المتوقعة اليوم",
                 Modifier.fillMaxWidth(),
-                color = foreground.copy(alpha = .76f),
-                fontSize = 9.sp,
+                color = gold,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
-            Text(
-                "درجة الحرارة تقدير النماذج وليست قراءة محطة رصد مباشرة",
-                Modifier.fillMaxWidth(),
-                color = foreground.copy(alpha = .58f),
-                fontSize = 8.sp,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                "النماذج: " + current.sourceNames.joinToString(" • ") +
-                    if (current.dustUgM3 != null || current.pm10UgM3 != null || current.events.any { it.key == "dust" }) " • الغبار: CAMS Global" else "",
-                Modifier.fillMaxWidth(),
-                color = foreground.copy(alpha = .58f),
-                fontSize = 7.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 4,
-                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
-            )
-            Text(
-                "مصدر بيانات النماذج: Open-Meteo",
-                Modifier.fillMaxWidth().clickable {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com/")))
-                    }
-                },
-                color = foreground.copy(alpha = .68f),
-                fontSize = 8.sp,
-                textAlign = TextAlign.Center
-            )
-            if (current.dustUgM3 != null || current.pm10UgM3 != null) {
-                val dustText = current.dustUgM3?.let { "الغبار المتوقع ${it.toInt()} µg/m³" }
-                    ?: "PM10: ${current.pm10UgM3?.toInt()} µg/m³"
-                Text(
-                    dustText,
-                    Modifier.fillMaxWidth(),
-                    color = foreground.copy(alpha = .72f),
-                    fontSize = 9.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
 
             val visibleEvents = current.events.filter { it.endMillis >= nowMillis }
             if (visibleEvents.isNotEmpty()) {
-                HorizontalDivider(color = gold.copy(alpha = .3f), thickness = .7.dp)
-                Text(
-                    "الحالات المتوقعة اليوم",
-                    Modifier.fillMaxWidth(),
-                    color = gold,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
                 visibleEvents.forEach { event ->
-                    WeatherEventRow(event, nowMillis, foreground, gold)
+                    WeatherEventRow(event, nowMillis, foreground, gold, innerBackground)
                 }
             } else {
                 Text(
-                    "لا توجد حالات جوية مؤثرة متوقعة خلال 24 ساعة",
+                    "لا توجد حالات جوية متوقعة اليوم",
                     Modifier.fillMaxWidth(),
-                    color = foreground.copy(alpha = .72f),
+                    color = foreground.copy(alpha = .76f),
                     fontSize = 10.sp,
                     textAlign = TextAlign.Center
                 )
             }
-            val updateFormat = remember {
-                SimpleDateFormat("h:mm a", Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("Africa/Khartoum")
-                }
-            }
-            if (nowMillis - current.fetchedAtMillis > 30 * 60 * 1000L) {
-                Text(
-                    "تعذّر التحديث؛ المعروض آخر بيانات محفوظة",
-                    Modifier.fillMaxWidth(),
-                    color = Color(0xFFE7B86B),
-                    fontSize = 8.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Text(
-                "آخر تحديث ${updateFormat.format(Date(current.fetchedAtMillis))}",
-                Modifier.fillMaxWidth(),
-                color = foreground.copy(alpha = .55f),
-                fontSize = 8.sp,
-                textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr)
-            )
         }
     }
 }
@@ -291,7 +247,8 @@ private fun WeatherEventRow(
     event: WeatherEvent,
     nowMillis: Long,
     foreground: Color,
-    accent: Color
+    accent: Color,
+    innerBackground: Color
 ) {
     val startFormat = remember {
         SimpleDateFormat("h:mm a", Locale.US).apply {
@@ -312,60 +269,64 @@ private fun WeatherEventRow(
     val countdown = when {
         beforeStart && hours > 0 -> "بعد $hours س $minutes د"
         beforeStart -> "بعد ${minutes.coerceAtLeast(1)} د"
-        nowMillis < event.endMillis && hours > 0 -> "تنتهي بعد $hours س $minutes د"
-        nowMillis < event.endMillis -> "تنتهي بعد ${minutes.coerceAtLeast(1)} د"
+        nowMillis < event.endMillis && hours > 0 -> "متبقي $hours س $minutes د"
+        nowMillis < event.endMillis -> "متبقي ${minutes.coerceAtLeast(1)} د"
         else -> "انتهت"
     }
+
     Column(
         Modifier.fillMaxWidth()
-            .background(foreground.copy(alpha = .055f), RoundedCornerShape(11.dp))
-            .padding(horizontal = 9.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .background(innerBackground, RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(event.title, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl))
-                    Text(event.icon, color = accent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Column(
-                modifier = Modifier,
-                horizontalAlignment = Alignment.Start
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(countdown, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Start)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(event.icon, color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        event.title,
+                        color = foreground,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
+                    )
+                }
                 Text(
-                    if (beforeStart) "موعد البداية ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}"
-                    else "بدأت ${eventTimeLabel(event.startMillis, nowMillis, startFormat)}",
-                    color = foreground.copy(alpha = .7f),
-                    fontSize = 8.sp,
-                    textAlign = TextAlign.Start
+                    countdown,
+                    color = accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    maxLines = 1
                 )
             }
-        }
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(
-                Modifier.fillMaxWidth().height(4.dp)
-                    .background(foreground.copy(alpha = .13f), RoundedCornerShape(50))
+                Modifier.fillMaxWidth().height(5.dp)
+                    .background(foreground.copy(alpha = .14f), RoundedCornerShape(50))
             ) {
                 Box(
                     Modifier.fillMaxWidth(progress).fillMaxHeight()
                         .background(accent, RoundedCornerShape(50))
+                        .align(Alignment.CenterStart)
                 )
             }
         }
         Text(
             "تقدير انتهاء الحالة ${eventTimeLabel(event.endMillis, nowMillis, startFormat)}",
             Modifier.fillMaxWidth(),
-            color = foreground.copy(alpha = .58f),
-            fontSize = 8.sp,
-            textAlign = TextAlign.Start
+            color = foreground.copy(alpha = .72f),
+            fontSize = 9.sp,
+            textAlign = TextAlign.Center
         )
     }
 }
