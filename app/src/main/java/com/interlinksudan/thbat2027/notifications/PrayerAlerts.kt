@@ -114,8 +114,8 @@ object PrayerAlerts {
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("ثبات · الصلاة القادمة: ${next.name}")
-            .setContentText("${city.name} · ${PrayerCalculator.formatTime(next.time)}")
+            .setContentTitle("ثبات")
+            .setContentText("الصلاة القادمة: ${next.name} · ${city.name} · ${PrayerCalculator.formatTime(next.time)}")
             .setSubText("${shariaDayName} · ${shariaHijri} هـ")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
                 "${city.name} · ${PrayerCalculator.formatTime(next.time)}\n${shariaDayName} · ${shariaHijri} هـ"
