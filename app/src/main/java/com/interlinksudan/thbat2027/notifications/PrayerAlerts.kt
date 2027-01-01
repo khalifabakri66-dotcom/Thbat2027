@@ -1,0 +1,199 @@
+package com.interlinksudan.thbat2027.notifications
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.interlinksudan.thbat2027.MainActivity
+import com.interlinksudan.thbat2027.R
+import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.data.SudanCities
+import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.batoulapps.adhan.Prayer
+import java.util.Date
+
+object PrayerAlerts {
+    private const val PREFS = "thbat_preferences"
+    private const val KEY_CITY = "city_name"
+    private const val KEY_STATE = "state_name"
+    private const val KEY_ENABLED = "prayer_alerts_enabled"
+    const val STATUS_CHANNEL = "thbat_prayer_status_v1"
+    const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
+    const val STATUS_ID = 7001
+    const val PLAYBACK_ID = 7002
+    const val ACTION_REFRESH = "com.interlinksudan.thbat2027.REFRESH_STATUS"
+    private const val NEXT_ALARM_REQUEST = 7010
+    private const val REFRESH_REQUEST = 7011
+
+    fun saveCity(context: Context, city: City) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state).apply()
+    }
+
+    fun selectedCity(context: Context): City {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val name = prefs.getString(KEY_CITY, null)
+        val state = prefs.getString(KEY_STATE, null)
+        return SudanCities.cities.firstOrNull { it.name == name && it.state == state } ?: SudanCities.default
+    }
+
+    fun isEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+
+    fun enable(context: Context, city: City) {
+        saveCity(context, city)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, true).apply()
+        createChannels(context)
+        showStatus(context, city)
+        scheduleNext(context, city)
+        scheduleRefresh(context)
+    }
+
+    fun disable(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply()
+        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarms.cancel(nextPendingIntent(context))
+        alarms.cancel(refreshPendingIntent(context))
+        NotificationManagerCompat.from(context).cancel(STATUS_ID)
+    }
+
+    fun createChannels(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, "حالة مواقيت الصلاة", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "إشعار ثابت يعرض الصلاة القادمة والعد التنازلي"
+                setSound(null, null)
+                enableVibration(false)
+            })
+            manager.createNotificationChannel(NotificationChannel(PLAYBACK_CHANNEL, "صوت الأذان", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "إشعار تشغيل الأذان"
+                setSound(null, null)
+                enableVibration(false)
+            })
+        }
+    }
+
+    fun showStatus(context: Context, city: City) {
+        if (!isEnabled(context)) return
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        createChannels(context)
+        val schedule = PrayerCalculator.calculate(city)
+        val next = schedule.next
+        val now = System.currentTimeMillis()
+        val previous = schedule.moments
+            .filter { it.prayer != Prayer.SUNRISE && it.time.before(next.time) }
+            .lastOrNull()?.time
+        val progress = if (previous == null || next.time.time <= previous.time) 0
+            else (((now - previous.time).toDouble() / (next.time.time - previous.time).toDouble()) * 100).toInt().coerceIn(0, 100)
+        val openApp = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, STATUS_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("ثبات · الصلاة القادمة: ${next.name}")
+            .setContentText("${city.name} · ${PrayerCalculator.formatTime(next.time)}")
+            .setWhen(next.time.time)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setProgress(100, progress, false)
+            .setContentIntent(contentIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        NotificationManagerCompat.from(context).notify(STATUS_ID, notification)
+    }
+
+    fun scheduleNext(context: Context, city: City) {
+        val next = PrayerCalculator.calculate(city).next
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val triggerAt = next.time.time.coerceAtLeast(System.currentTimeMillis() + 1000)
+        if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, nextPendingIntent(context))
+        } else {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, nextPendingIntent(context))
+        }
+    }
+
+    private fun scheduleRefresh(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarmManager.setInexactRepeating(
+            AlarmManager.RTC, System.currentTimeMillis() + 15 * 60 * 1000L,
+            15 * 60 * 1000L, refreshPendingIntent(context)
+        )
+    }
+
+    private fun nextPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(context, NEXT_ALARM_REQUEST, Intent(context, PrayerAlarmReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun refreshPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(context, REFRESH_REQUEST, Intent(context, PrayerAlarmReceiver::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+}
+
+class PrayerAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (!PrayerAlerts.isEnabled(context)) return
+        val city = PrayerAlerts.selectedCity(context)
+        if (intent?.action == PrayerAlerts.ACTION_REFRESH) {
+            PrayerAlerts.showStatus(context, city)
+            return
+        }
+        val playback = Intent(context, AdhanPlaybackService::class.java)
+        ContextCompat.startForegroundService(context, playback)
+        PrayerAlerts.showStatus(context, city)
+        PrayerAlerts.scheduleNext(context, city)
+    }
+}
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == Intent.ACTION_BOOT_COMPLETED && PrayerAlerts.isEnabled(context)) {
+            PrayerAlerts.enable(context, PrayerAlerts.selectedCity(context))
+        }
+    }
+}
+
+class AdhanPlaybackService : Service() {
+    private var player: MediaPlayer? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        PrayerAlerts.createChannels(this)
+        val notification = NotificationCompat.Builder(this, PrayerAlerts.PLAYBACK_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("ثبات")
+            .setContentText("جاري تشغيل الأذان")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        startForeground(PrayerAlerts.PLAYBACK_ID, notification)
+        player?.release()
+        player = MediaPlayer.create(this, R.raw.adhan)?.apply {
+            setOnCompletionListener { stopSelf() }
+            setOnErrorListener { _, _, _ -> stopSelf(); true }
+            start()
+        }
+        if (player == null) stopSelf()
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        player?.release()
+        player = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+}
