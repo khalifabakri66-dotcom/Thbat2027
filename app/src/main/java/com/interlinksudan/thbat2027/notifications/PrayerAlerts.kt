@@ -38,6 +38,8 @@ object PrayerAlerts {
     private const val KEY_STATUS_ENABLED = "status_notification_enabled"
     private const val KEY_ADHAN_ENABLED = "adhan_sound_enabled"
     private const val KEY_ADHAN_AUDIO_URI = "adhan_audio_uri"
+    private const val KEY_ADHAN_SCREEN_MEDIA_URI = "adhan_screen_media_uri"
+    private const val KEY_ADHAN_SCREEN_MEDIA_TYPE = "adhan_screen_media_type"
     private const val KEY_DEVICE_LOCATION = "device_location_enabled"
     private const val KEY_LATITUDE = "device_location_latitude"
     private const val KEY_LONGITUDE = "device_location_longitude"
@@ -115,6 +117,26 @@ object PrayerAlerts {
 
     fun clearAdhanAudioUri(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_ADHAN_AUDIO_URI).apply()
+    }
+
+    fun adhanScreenMediaUri(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ADHAN_SCREEN_MEDIA_URI, null)
+
+    fun adhanScreenMediaType(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ADHAN_SCREEN_MEDIA_TYPE, null)
+
+    fun setAdhanScreenMedia(context: Context, uri: String, type: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_ADHAN_SCREEN_MEDIA_URI, uri)
+            .putString(KEY_ADHAN_SCREEN_MEDIA_TYPE, type)
+            .apply()
+    }
+
+    fun clearAdhanScreenMedia(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_ADHAN_SCREEN_MEDIA_URI)
+            .remove(KEY_ADHAN_SCREEN_MEDIA_TYPE)
+            .apply()
     }
 
     fun previewAdhan(context: Context) {
