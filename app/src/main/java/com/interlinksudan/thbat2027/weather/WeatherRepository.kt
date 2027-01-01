@@ -67,6 +67,7 @@ internal data class WeatherSnapshot(
     val weatherCode: Int,
     val modelCount: Int,
     val modelTotal: Int,
+    val sourceNames: List<String>,
     val temperatureSpreadC: Double,
     val fetchedAtMillis: Long,
     val events: List<WeatherEvent>,
@@ -80,6 +81,7 @@ internal data class WeatherSnapshot(
             .put("weatherCode", weatherCode)
             .put("modelCount", modelCount)
             .put("modelTotal", modelTotal)
+            .put("sourceNames", JSONArray().also { array -> sourceNames.forEach(array::put) })
             .put("temperatureSpreadC", temperatureSpreadC)
             .put("fetchedAtMillis", fetchedAtMillis)
             .put("dustUgM3", dustUgM3 ?: JSONObject.NULL)
@@ -100,6 +102,8 @@ internal data class WeatherSnapshot(
     companion object {
         fun fromCacheJson(raw: String): WeatherSnapshot? = runCatching {
             val root = JSONObject(raw)
+            val namesJson = root.optJSONArray("sourceNames") ?: JSONArray()
+            val sourceNames = (0 until namesJson.length()).map { namesJson.optString(it) }
             val eventsJson = root.optJSONArray("events") ?: JSONArray()
             val events = (0 until eventsJson.length()).mapNotNull { index ->
                 val item = eventsJson.optJSONObject(index) ?: return@mapNotNull null
@@ -114,6 +118,7 @@ internal data class WeatherSnapshot(
                 weatherCode = root.optInt("weatherCode", 0),
                 modelCount = root.optInt("modelCount", 0),
                 modelTotal = root.optInt("modelTotal", GLOBAL_WEATHER_MODELS.size),
+                sourceNames = sourceNames,
                 temperatureSpreadC = root.optDouble("temperatureSpreadC", 0.0),
                 fetchedAtMillis = root.getLong("fetchedAtMillis"),
                 events = events,
@@ -187,6 +192,7 @@ object WeatherRepository {
             weatherCode = commonCode,
             modelCount = models.size,
             modelTotal = GLOBAL_WEATHER_MODELS.size,
+            sourceNames = models.map { it.source.label },
             temperatureSpreadC = spread,
             fetchedAtMillis = currentTime,
             events = events,
@@ -284,14 +290,15 @@ object WeatherRepository {
         )
         return definitions.mapNotNull { (key, title, icon) ->
             val firstIndex = future.indexOfFirst { hour ->
+                val code = hour.code ?: 0
                 when (key) {
-                    "thunder" -> hour.code in setOf(95, 96, 99)
-                    "rain" -> hour.code in 51..82 || hour.code in 95..99 ||
+                    "thunder" -> code in setOf(95, 96, 99)
+                    "rain" -> code in 51..82 || code in 95..99 ||
                         (hour.precipitationProbability ?: 0.0) >= 45.0 ||
                         (hour.precipitationMm ?: 0.0) >= 0.3
                     "dust" -> (air?.dustByHour?.get(hour.timeMillis) ?: 0.0) >= 60.0 ||
                         (air?.pm10ByHour?.get(hour.timeMillis) ?: 0.0) >= 100.0
-                    "fog" -> hour.code == 45 || hour.code == 48
+                    "fog" -> code == 45 || code == 48
                     "wind" -> (hour.windGustKmh ?: 0.0) >= 50.0
                     else -> false
                 }
@@ -299,13 +306,14 @@ object WeatherRepository {
             if (firstIndex < 0) return@mapNotNull null
             val start = future[firstIndex].timeMillis
             val nextClear = future.drop(firstIndex + 1).firstOrNull { hour ->
+                val code = hour.code ?: 0
                 when (key) {
-                    "thunder" -> hour.code !in setOf(95, 96, 99)
-                    "rain" -> hour.code !in 51..82 && hour.code !in 95..99 &&
+                    "thunder" -> code !in setOf(95, 96, 99)
+                    "rain" -> code !in 51..82 && code !in 95..99 &&
                         (hour.precipitationProbability ?: 0.0) < 45.0 &&
                         (hour.precipitationMm ?: 0.0) < 0.3
                     "dust" -> (air?.dustByHour?.get(hour.timeMillis) ?: 0.0) < 60.0
-                    "fog" -> hour.code != 45 && hour.code != 48
+                    "fog" -> code != 45 && code != 48
                     "wind" -> (hour.windGustKmh ?: 0.0) < 50.0
                     else -> true
                 }
