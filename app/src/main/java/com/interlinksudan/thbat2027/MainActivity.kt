@@ -1875,6 +1875,7 @@ private fun HomeSectionIcon(key: String, dark: Boolean) {
     }
 }
 
+@Composable
 private fun SettingsScreen(
     city: City,
     onCity: (City) -> Unit,
