@@ -4,6 +4,7 @@ import android.Manifest
 import android.location.Address
 import android.location.Geocoder
 import android.app.AlarmManager
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.Settings
 import android.content.pm.PackageManager
@@ -263,7 +264,8 @@ private fun ThbatApp(adhanScreenRequest: Int) {
 private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDetails: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city) }
+    var manualTimesRevision by remember { mutableIntStateOf(0) }
+    val schedule = remember(city, now / 60_000L, manualTimesRevision) { PrayerCalculator.calculate(city, context = context) }
     val today = LocalDate.now(Khartoum)
     val maghrib = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
     val shariaDate = if (now >= maghrib) today.plusDays(1) else today
@@ -344,8 +346,10 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
         preferences.edit().putString("birthday_date", selected.toString()).apply()
     }
     var selectedPrayerDate by remember(today) { mutableStateOf(today) }
-    val selectedDayMoments = remember(city, selectedPrayerDate) {
-        PrayerCalculator.calculateForDate(city, selectedPrayerDate)
+    var pendingPrayerEdit by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
+    var pendingPrayerTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val selectedDayMoments = remember(city, selectedPrayerDate, manualTimesRevision) {
+        PrayerCalculator.calculateForDate(city, selectedPrayerDate, context)
     }
 
     Column(
@@ -472,18 +476,64 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
                         Row(
                             Modifier.fillMaxWidth().height(37.dp)
                                 .background(Color(0xFFE9DFC7).copy(alpha = .62f), RoundedCornerShape(9.dp))
+                                .clickable {
+                                    if (item.prayer != Prayer.SUNRISE) {
+                                        val calendar = java.util.Calendar.getInstance(Khartoum)
+                                        calendar.time = item.time
+                                        TimePickerDialog(
+                                            context,
+                                            { _, hour, minute ->
+                                                pendingPrayerEdit = item
+                                                pendingPrayerTime = hour to minute
+                                            },
+                                            calendar.get(java.util.Calendar.HOUR_OF_DAY),
+                                            calendar.get(java.util.Calendar.MINUTE),
+                                            false
+                                        ).show()
+                                    }
+                                }
                                 .padding(horizontal = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(item.name, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                            Text(PrayerCalculator.formatTime(item.time), color = Color(0xFF805B19), fontSize = 11.sp,
+                            Text(
+                                PrayerCalculator.formatTime(item.time) +
+                                    if (item.prayer != Prayer.SUNRISE && PrayerCalculator.hasActiveManualTime(context, item.prayer)) "  •" else "",
+                                color = Color(0xFF805B19), fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
                         }
                     }
                 }
             }
+        }
+
+        if (pendingPrayerEdit != null && pendingPrayerTime != null) {
+            val prayerToEdit = pendingPrayerEdit!!
+            val selectedTime = pendingPrayerTime!!
+            AlertDialog(
+                onDismissRequest = { pendingPrayerEdit = null; pendingPrayerTime = null },
+                title = { Text("تأكيد تعديل وقت الصلاة") },
+                text = {
+                    Text(
+                        "هل أنت متأكد أنك تريد تعديل وقت صلاة ${prayerToEdit.name} إلى " +
+                            String.format(Locale.US, "%02d:%02d", selectedTime.first, selectedTime.second) +
+                            "؟ سيظل هذا الوقت معتمداً لمدة 3 أيام، ثم يعود التطبيق تلقائياً إلى الوقت المحسوب."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        PrayerCalculator.saveManualTime(context, prayerToEdit.prayer, selectedTime.first, selectedTime.second)
+                        manualTimesRevision++
+                        pendingPrayerEdit = null
+                        pendingPrayerTime = null
+                    }) { Text("تأكيد التعديل") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingPrayerEdit = null; pendingPrayerTime = null }) { Text("إلغاء") }
+                }
+            )
         }
 
         // Upcoming occasion: centered heading, values aligned to the far left in RTL.
