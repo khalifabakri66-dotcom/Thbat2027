@@ -1,6 +1,9 @@
 package com.interlinksudan.thbat2027.weather
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -202,7 +205,7 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 textAlign = TextAlign.Center
             )
             Text(
-                "النماذج: " + current.sourceNames.joinToString(" • ") + " • عبر Open-Meteo" +
+                "النماذج: " + current.sourceNames.joinToString(" • ") +
                     if (current.dustUgM3 != null || current.pm10UgM3 != null || current.events.any { it.key == "dust" }) " • الغبار: CAMS Global" else "",
                 Modifier.fillMaxWidth(),
                 color = foreground.copy(alpha = .58f),
@@ -210,6 +213,17 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 textAlign = TextAlign.Center,
                 maxLines = 4,
                 style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
+            )
+            Text(
+                "مصدر بيانات النماذج: Open-Meteo",
+                Modifier.fillMaxWidth().clickable {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com/")))
+                    }
+                },
+                color = foreground.copy(alpha = .68f),
+                fontSize = 8.sp,
+                textAlign = TextAlign.Center
             )
             if (current.dustUgM3 != null || current.pm10UgM3 != null) {
                 val dustText = current.dustUgM3?.let { "الغبار المتوقع ${it.toInt()} µg/m³" }
@@ -335,14 +349,16 @@ private fun WeatherEventRow(
                 }
             }
         }
-        Box(
-            Modifier.fillMaxWidth().height(4.dp)
-                .background(foreground.copy(alpha = .13f), RoundedCornerShape(50))
-        ) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(
-                Modifier.fillMaxWidth(progress).fillMaxHeight()
-                    .background(accent, RoundedCornerShape(50))
-            )
+                Modifier.fillMaxWidth().height(4.dp)
+                    .background(foreground.copy(alpha = .13f), RoundedCornerShape(50))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(progress).fillMaxHeight()
+                        .background(accent, RoundedCornerShape(50))
+                )
+            }
         }
         Text(
             "تقدير انتهاء الحالة ${eventTimeLabel(event.endMillis, nowMillis, startFormat)}",
