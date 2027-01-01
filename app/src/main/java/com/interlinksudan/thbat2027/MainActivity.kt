@@ -328,7 +328,9 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> videoView?.pause()
-                Lifecycle.Event.ON_START -> if (videoPrepared) videoView?.start()
+                Lifecycle.Event.ON_START -> {
+                    if (videoPrepared) videoView?.start()
+                }
                 else -> Unit
             }
         }
@@ -632,8 +634,8 @@ private fun SettingsScreen(
             Text("محتوى شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
             Text(
                 when (selectedScreenMediaType) {
-                    "image" -> "ستظهر الصورة التي اخترتها في شاشة الأذان."
-                    "video" -> "سيعمل الفيديو الذي اخترته داخل شاشة الأذان دون صوته حتى لا يتداخل مع صوت الأذان."
+                    "image" -> "ستظهر الصورة عند فتح شاشة الأذان من إشعار الأذان."
+                    "video" -> "سيعمل الفيديو بصمت عند فتح شاشة الأذان من إشعار الأذان حتى لا يتداخل مع صوت الأذان."
                     else -> "يمكنك اختيار صورة أو فيديو ليظهر في شاشة الأذان."
                 },
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
