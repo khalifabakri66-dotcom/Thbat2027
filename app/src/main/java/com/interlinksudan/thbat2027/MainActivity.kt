@@ -338,10 +338,13 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                                 PrayerAlerts.configure(context, city)
                             }
                         }
-                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground)
+                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground) {
+                        PrayerAlerts.stopAdhan(context)
+                        showAdhanDetails = false
+                    }
                     else HomeScreen(city, dark, foreground) { showAdhanDetails = true }
                 }
-                NavigationBar(
+                if (!showAdhanDetails) NavigationBar(
                     containerColor = if (dark) Emerald else Color.White,
                     contentColor = foreground,
                     tonalElevation = 3.dp
@@ -1023,30 +1026,19 @@ private fun HomeScreen(city: City, dark: Boolean, foreground: Color, onAdhanDeta
 }
 
 @Composable
-private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
+private fun AdhanScreen(city: City, dark: Boolean, foreground: Color, onClose: () -> Unit) {
     val context = LocalContext.current
-    val schedule = remember(city, now / 60_000L) { PrayerCalculator.calculate(city, context = context) }
-    val remaining = (schedule.next.time.time - now).coerceAtLeast(0L)
-    val hours = remaining / 3_600_000L
-    val minutes = (remaining / 60_000L) % 60L
-    val seconds = (remaining / 1000L) % 60L
-    val gold = Color(0xFFD9B968)
-    val cream = Color(0xFFFFF8E8)
-    val ink = Color(0xFF123B30)
     val screenMediaUri = remember(context) { PrayerAlerts.adhanScreenMediaUri(context) }?.let(Uri::parse)
     val screenMediaType = remember(context) { PrayerAlerts.adhanScreenMediaType(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var videoView by remember(screenMediaUri) { mutableStateOf<VideoView?>(null) }
     var videoPrepared by remember(screenMediaUri) { mutableStateOf(false) }
+
     DisposableEffect(lifecycleOwner, screenMediaUri) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> videoView?.pause()
-                Lifecycle.Event.ON_START -> {
-                    if (videoPrepared) videoView?.start()
-                }
+                Lifecycle.Event.ON_START -> if (videoPrepared) videoView?.start()
                 else -> Unit
             }
         }
@@ -1058,122 +1050,92 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
             videoPrepared = false
         }
     }
-    Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (screenMediaUri != null && screenMediaType == "image") {
-            SectionCard("شاشة الأذان", dark) {
-                AsyncImage(
-                    model = screenMediaUri,
-                    contentDescription = "الصورة المختارة لشاشة الأذان",
-                    modifier = Modifier.fillMaxWidth().height(210.dp),
-                    contentScale = ContentScale.Crop
-                )
-            }
-        } else if (screenMediaUri != null && screenMediaType == "video") {
-            SectionCard("شاشة الأذان", dark) {
-                key(screenMediaUri) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxWidth().height(210.dp),
-                        factory = { view ->
-                            VideoView(view).apply {
-                                videoView = this
-                                setVideoURI(screenMediaUri)
-                                setOnPreparedListener { player ->
-                                    player.isLooping = true
-                                    player.setVolume(0f, 0f)
-                                    videoPrepared = true
-                                    if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) start()
-                                }
-                            }
-                        },
-                        update = { videoView = it },
-                        onRelease = { released ->
-                            released.stopPlayback()
-                            if (videoView === released) videoView = null
-                            videoPrepared = false
-                        }
-                    )
-                }
-            }
-        }
-        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17634D), Color(0xFF082B23))), RoundedCornerShape(25.dp)).drawBehind {
-            drawRoundRect(gold, style = Stroke(1.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(25.dp.toPx()))
-            drawRoundRect(gold.copy(alpha = .32f), topLeft = Offset(5.dp.toPx(), 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 10.dp.toPx(), size.height - 10.dp.toPx()), style = Stroke(.7.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(21.dp.toPx()))
-        }.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("موعد الأذان القادم", color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text(schedule.next.name, color = cream, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-            Text(PrayerCalculator.formatTime(schedule.next.time), color = cream, fontSize = 17.sp, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
-            Spacer(Modifier.height(14.dp))
-            Text(String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds), color = gold, fontSize = 30.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium.copy(textDirection = TextDirection.Ltr))
-            Text("الوقت المتبقي حتى دخول الصلاة", color = cream.copy(alpha = .8f), fontSize = 11.sp)
-            Spacer(Modifier.height(8.dp))
-            Text("الموقع: ${city.locationLabel}", color = cream.copy(alpha = .9f), fontSize = 12.sp)
-        }
-        SectionCard("مواعيد الصلاة", dark) {
-            val prayerRows = schedule.moments.chunked(3)
-            prayerRows.forEachIndexed { rowIndex, prayerRow ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    prayerRow.forEach { item ->
-                        val isNext = item.prayer == schedule.next.prayer
-                        val tileBackground = if (isNext) {
-                            gold.copy(alpha = if (dark) .22f else .30f)
-                        } else {
-                            if (dark) Color(0xFF0B382E) else Color(0xFFE9E1D0)
-                        }
-                        Column(
-                            Modifier.weight(1f)
-                                .background(tileBackground, RoundedCornerShape(12.dp))
-                                .padding(horizontal = 4.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                item.name,
-                                color = if (isNext && !dark) ink else foreground,
-                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 12.sp,
-                                maxLines = 1
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                PrayerCalculator.formatTime(item.time),
-                                color = if (isNext && !dark) ink else foreground,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr)
-                            )
+
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF092B24), Color(0xFF031B17)))
+        )
+    ) {
+        if (screenMediaUri != null && screenMediaType == "video") {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { view ->
+                    VideoView(view).apply {
+                        videoView = this
+                        setVideoURI(screenMediaUri)
+                        setOnPreparedListener { player ->
+                            player.isLooping = true
+                            player.setVolume(1f, 1f)
+                            videoPrepared = true
+                            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) start()
                         }
                     }
-                    repeat(3 - prayerRow.size) { Spacer(Modifier.weight(1f)) }
+                },
+                update = { videoView = it },
+                onRelease = { released ->
+                    released.stopPlayback()
+                    if (videoView === released) videoView = null
+                    videoPrepared = false
                 }
-                if (rowIndex < prayerRows.lastIndex) {
-                    Spacer(Modifier.height(8.dp))
+            )
+        } else {
+            // Procedural default animated-style scene: no bitmap assets are packaged.
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val horizon = h * .72f
+                drawCircle(Color(0xFFD9B968).copy(alpha = .9f), w * .075f, Offset(w * .78f, h * .2f))
+                for (i in 0..34) {
+                    val x = (i * 83f) % w
+                    val y = (i * 137f) % (h * .58f)
+                    drawCircle(Color(0xFFFFF4D6).copy(alpha = .55f), 1.5.dp.toPx(), Offset(x, y))
                 }
-            }
-        }
-        SectionCard("حالة التنبيهات", dark) {
-            val context = LocalContext.current
-            val statusOn = PrayerAlerts.isStatusEnabled(context)
-            val adhanOn = PrayerAlerts.isAdhanEnabled(context) || PrayerAlerts.isAnyPrayerAdhanEnabled(context)
-            val screenOn = PrayerAlerts.isAnyPrayerScreenEnabled(context)
-            val activeAlertFeatures = buildList {
-                if (statusOn) add("الإشعار الدائم")
-                if (adhanOn) add("صوت الأذان")
-                if (screenOn) add("شاشة الأذان")
+                val skyline = Path().apply {
+                    moveTo(0f, horizon)
+                    lineTo(w * .12f, horizon)
+                    lineTo(w * .12f, h * .52f)
+                    quadraticTo(w * .2f, h * .36f, w * .28f, h * .52f)
+                    lineTo(w * .28f, horizon)
+                    lineTo(w * .4f, horizon)
+                    lineTo(w * .4f, h * .44f)
+                    lineTo(w * .43f, h * .44f)
+                    lineTo(w * .43f, h * .34f)
+                    lineTo(w * .46f, h * .34f)
+                    lineTo(w * .49f, h * .44f)
+                    lineTo(w * .49f, horizon)
+                    lineTo(w * .62f, horizon)
+                    lineTo(w * .62f, h * .55f)
+                    quadraticTo(w * .72f, h * .39f, w * .82f, h * .55f)
+                    lineTo(w * .82f, horizon)
+                    lineTo(w, horizon)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(skyline, Color(0xFF0C493B))
+                drawLine(Color(0xFFC6A45A).copy(alpha = .7f), Offset(0f, horizon), Offset(w, horizon), 2.dp.toPx())
             }
             Text(
-                if (activeAlertFeatures.isEmpty()) "جميع التنبيهات متوقفة."
-                else activeAlertFeatures.joinToString("، ") + " مفعّلة.",
-                color = foreground, fontSize = 12.sp
+                "حان وقت الصلاة",
+                Modifier.align(Alignment.TopCenter).padding(top = 54.dp),
+                color = Color(0xFFFFF4D6),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(5.dp))
-            Text("يمكن التحكم في كل ميزة بصورة مستقلة من الإعدادات.", color = foreground.copy(alpha = .72f), fontSize = 11.sp)
         }
-        Spacer(Modifier.height(12.dp))
+
+        Button(
+            onClick = onClose,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 28.dp)
+                .fillMaxWidth(.82f).heightIn(min = 58.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFC6A45A),
+                contentColor = Color(0xFF072720)
+            ),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Text("إيقاف الأذان وإغلاق الشاشة", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -1387,9 +1349,8 @@ private fun SettingsScreen(
         "ISHA" to "العشاء"
     )
     val availablePrayerModes = listOf(
-        PrayerAlerts.PrayerAlertMode.FULL to "صوت + شاشة",
         PrayerAlerts.PrayerAlertMode.SOUND to "صوت فقط",
-        PrayerAlerts.PrayerAlertMode.SCREEN to "شاشة فقط",
+        PrayerAlerts.PrayerAlertMode.VIDEO to "فيديو",
         PrayerAlerts.PrayerAlertMode.OFF to "إيقاف"
     )
     var prayerModes by remember {
@@ -1486,11 +1447,8 @@ private fun SettingsScreen(
     val screenMediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val type = context.contentResolver.getType(uri)
-            when {
-                type?.startsWith("image/") == true -> saveScreenMedia(uri, "image")
-                type?.startsWith("video/") == true -> saveScreenMedia(uri, "video")
-                else -> screenMediaMessage = "الملف المحدد ليس صورة أو فيديو مدعوماً."
-            }
+            if (type?.startsWith("video/") == true) saveScreenMedia(uri, "video")
+            else screenMediaMessage = "يرجى اختيار ملف فيديو مدعوم."
         }
     }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1707,12 +1665,12 @@ private fun SettingsScreen(
             }
             if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 11.sp)
             Spacer(Modifier.height(18.dp))
-            Text("محتوى شاشة الأذان", color = foreground, fontWeight = FontWeight.Bold)
+            Text("فيديو الأذان", color = foreground, fontWeight = FontWeight.Bold)
             Text(
-                when (selectedScreenMediaType) {
-                    "image" -> "ستظهر الصورة عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار."
-                    "video" -> "سيعمل الفيديو بصمت عند عرض شاشة الأذان تلقائياً أو فتحها من الإشعار حتى لا يتداخل مع صوت الأذان."
-                    else -> "يمكنك اختيار صورة أو فيديو ليظهر في شاشة الأذان."
+                if (selectedScreenMediaType == "video") {
+                    "سيُعرض الفيديو بملء الشاشة مع صوته الأصلي، ولن يعمل صوت أذان منفصل معه."
+                } else {
+                    "عند اختيار الفيديو سيُعرض مشهد ثبات الافتراضي المتحرك مع صوت الأذان الافتراضي. ويمكنك اختيار فيديو من جهازك بصوته المدمج."
                 },
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
             )
@@ -1721,11 +1679,11 @@ private fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(onClick = { screenMediaPicker.launch(arrayOf("image/*", "video/*")) }) {
-                    Text("اختيار صورة أو فيديو", color = Gold)
+                OutlinedButton(onClick = { screenMediaPicker.launch(arrayOf("video/*")) }) {
+                    Text("اختيار فيديو", color = Gold)
                 }
                 OutlinedButton(onClick = { showMediaPreview = true }) {
-                    Text("اضغط للمشاهدة", color = Gold)
+                    Text("معاينة الفيديو", color = Gold)
                 }
             }
             if (selectedScreenMediaUri != null) {
@@ -1750,7 +1708,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
             Spacer(Modifier.height(8.dp))
             Text("تنبيه الأذان لكل صلاة", color = foreground, fontWeight = FontWeight.Bold)
             Text(
-                "اختر لكل صلاة تشغيل الصوت والشاشة معاً، أو الصوت وحده، أو الشاشة وحدها، أو إيقاف التنبيه.",
+                "اختر لكل صلاة: صوت الأذان فقط دون شاشة، أو فيديو بصوته المدمج مع شاشة الإيقاف، أو إيقاف التنبيه.",
                 color = foreground.copy(alpha = .72f), fontSize = 12.sp
             )
             prayerScreenOptions.forEach { (prayerName, prayerLabel) ->
@@ -1854,7 +1812,7 @@ Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, v
                     color = if (dark) Deep else Color(0xFFF0E7D3)
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        AdhanScreen(city, dark, foreground)
+                        AdhanScreen(city, dark, foreground) { showMediaPreview = false }
                     }
                 }
             }
