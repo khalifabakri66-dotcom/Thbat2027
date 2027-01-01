@@ -554,9 +554,14 @@ object PrayerAlerts {
 
     private fun scheduleRefresh(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.setInexactRepeating(
-            AlarmManager.RTC, System.currentTimeMillis() + 15 * 60 * 1000L,
-            15 * 60 * 1000L, refreshPendingIntent(context)
+        // Refresh the determinate RemoteViews progress bar once per minute.
+        // Use a non-wakeup repeating alarm to avoid waking the device every minute;
+        // Android may defer delivery while the device is in Doze.
+        alarmManager.setRepeating(
+            AlarmManager.RTC,
+            System.currentTimeMillis() + 60 * 1000L,
+            60 * 1000L,
+            refreshPendingIntent(context)
         )
     }
 
