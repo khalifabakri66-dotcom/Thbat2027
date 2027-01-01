@@ -173,6 +173,15 @@ fun WeatherCard(city: City, dark: Boolean, nowMillis: Long) {
                 fontSize = 9.sp,
                 textAlign = TextAlign.Center
             )
+            Text(
+                "المصادر: " + current.sourceNames.joinToString(" • "),
+                Modifier.fillMaxWidth(),
+                color = foreground.copy(alpha = .58f),
+                fontSize = 8.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Rtl)
+            )
             if (current.dustUgM3 != null || current.pm10UgM3 != null) {
                 val dustText = current.dustUgM3?.let { "الغبار المتوقع ${it.toInt()} µg/m³" }
                     ?: "PM10: ${current.pm10UgM3?.toInt()} µg/m³"
