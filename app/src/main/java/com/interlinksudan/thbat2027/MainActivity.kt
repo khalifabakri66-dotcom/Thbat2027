@@ -497,7 +497,7 @@ private fun SettingsScreen(
                 }
                 Switch(checked = adhanEnabled, onCheckedChange = onAdhan)
             }
-            if (Build.VERSION.SDK_INT >= 31 && adhanEnabled) {
+            if (Build.VERSION.SDK_INT >= 31 && (adhanEnabled || statusNotificationsEnabled)) {
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 if (!alarmManager.canScheduleExactAlarms()) {
                     Spacer(Modifier.height(8.dp))
