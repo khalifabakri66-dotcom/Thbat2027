@@ -500,8 +500,6 @@ object PrayerAlerts {
         }
         val contentIntent = PendingIntent.getActivity(context, STATUS_ID, openApp, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val temperatureText = WeatherRepository.cachedTemperatureC(context, city)
-            ?.let { String.format(Locale.US, "%.0f°", it) } ?: "—"
         fun statusViews(layoutId: Int, expanded: Boolean): RemoteViews =
             RemoteViews(context.packageName, layoutId).apply {
                 setTextViewText(R.id.status_remaining_label, "متبقي")
@@ -513,12 +511,10 @@ object PrayerAlerts {
                 )
                 setChronometerCountDown(R.id.status_countdown, true)
                 setProgressBar(R.id.status_progress, 100, progress, false)
-                setTextViewText(R.id.status_prayer, "الصلاة القادمة: ${next.name}")
+                setTextViewText(R.id.status_prayer, next.name)
                 setTextViewText(R.id.status_prayer_time, PrayerCalculator.formatTime(next.time))
                 setTextViewText(R.id.status_day, shariaDayName)
                 setTextViewText(R.id.status_hijri, shariaHijri)
-                setTextViewText(R.id.status_temperature_label, "درجة الحرارة")
-                setTextViewText(R.id.status_temperature_value, temperatureText)
             }
         val compact = statusViews(compactStatusLayout(context), expanded = false)
         val expanded = statusViews(expandedStatusLayout(context), expanded = true)
