@@ -22,6 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -42,9 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import android.widget.ImageView
 import android.widget.VideoView
-import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
@@ -74,25 +77,48 @@ private val Khartoum = ZoneId.of("Africa/Khartoum")
 private val Kufi = FontFamily(Font(R.font.noto_kufi_arabic, FontWeight.Normal))
 
 class MainActivity : ComponentActivity() {
+    private val adhanScreenRequest = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        setContent { ThbatApp() }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_ADHAN_SCREEN, false) == true) {
+            adhanScreenRequest.intValue++
+        }
+        setContent { ThbatApp(adhanScreenRequest.intValue) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_ADHAN_SCREEN, false)) {
+            adhanScreenRequest.intValue++
+        }
     }
 
     override fun onResume() {
         super.onResume()
         PrayerAlerts.configure(this, PrayerAlerts.selectedCity(this))
     }
+
+    companion object {
+        const val EXTRA_OPEN_ADHAN_SCREEN = "com.interlinksudan.thbat2027.OPEN_ADHAN_SCREEN"
+    }
 }
 
 @Composable
-private fun ThbatApp() {
+private fun ThbatApp(adhanScreenRequest: Int) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
     var city by remember { mutableStateOf(PrayerAlerts.selectedCity(context)) }
     var showSettings by remember { mutableStateOf(false) }
-    var showAdhanDetails by remember { mutableStateOf(false) }
+    var showAdhanDetails by remember { mutableStateOf(adhanScreenRequest > 0) }
+    LaunchedEffect(adhanScreenRequest) {
+        if (adhanScreenRequest > 0) {
+            showSettings = false
+            showAdhanDetails = true
+        }
+    }
     var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", true)) }
     var statusNotificationsEnabled by remember { mutableStateOf(PrayerAlerts.isStatusEnabled(context)) }
     var adhanEnabled by remember { mutableStateOf(PrayerAlerts.isAdhanEnabled(context)) }
@@ -295,17 +321,33 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
     val context = LocalContext.current
     val screenMediaUri = remember(context) { PrayerAlerts.adhanScreenMediaUri(context) }?.let(Uri::parse)
     val screenMediaType = remember(context) { PrayerAlerts.adhanScreenMediaType(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var videoView by remember(screenMediaUri) { mutableStateOf<VideoView?>(null) }
+    var videoPrepared by remember(screenMediaUri) { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner, screenMediaUri) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> videoView?.pause()
+                Lifecycle.Event.ON_START -> if (videoPrepared) videoView?.start()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            videoView?.stopPlayback()
+            videoView = null
+            videoPrepared = false
+        }
+    }
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3)).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (screenMediaUri != null && screenMediaType == "image") {
             SectionCard("شاشة الأذان", dark) {
-                AndroidView(
+                AsyncImage(
+                    model = screenMediaUri,
+                    contentDescription = "الصورة المختارة لشاشة الأذان",
                     modifier = Modifier.fillMaxWidth().height(210.dp),
-                    factory = { view -> ImageView(view).apply {
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        scaleType = ImageView.ScaleType.CENTER_CROP
-                        contentDescription = "الصورة المختارة لشاشة الأذان"
-                        setImageURI(screenMediaUri)
-                    } }
+                    contentScale = ContentScale.Crop
                 )
             }
         } else if (screenMediaUri != null && screenMediaType == "video") {
@@ -315,16 +357,22 @@ private fun AdhanScreen(city: City, dark: Boolean, foreground: Color) {
                         modifier = Modifier.fillMaxWidth().height(210.dp),
                         factory = { view ->
                             VideoView(view).apply {
-                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                videoView = this
                                 setVideoURI(screenMediaUri)
                                 setOnPreparedListener { player ->
                                     player.isLooping = true
                                     player.setVolume(0f, 0f)
-                                    start()
+                                    videoPrepared = true
+                                    if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) start()
                                 }
                             }
                         },
-                        update = { }
+                        update = { videoView = it },
+                        onRelease = { released ->
+                            released.stopPlayback()
+                            if (videoView === released) videoView = null
+                            videoPrepared = false
+                        }
                     )
                 }
             }
@@ -417,19 +465,8 @@ private fun SectionCard(title: String, dark: Boolean, content: @Composable Colum
 }
 
 
-private fun nearestSudaneseCity(latitude: Double, longitude: Double): City {
-    fun distanceKm(city: City): Double {
-        val dLat = Math.toRadians(city.latitude - latitude)
-        val dLon = Math.toRadians(city.longitude - longitude)
-        val lat1 = Math.toRadians(latitude)
-        val lat2 = Math.toRadians(city.latitude)
-        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
-            kotlin.math.cos(lat1) * kotlin.math.cos(lat2) *
-            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
-        return 6371.0 * 2 * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
-    }
-    return SudanCities.cities.minByOrNull(::distanceKm) ?: SudanCities.default
-}
+private fun nearestSudaneseCity(latitude: Double, longitude: Double): City =
+    SudanCities.nearestCity(latitude, longitude)
 
 @Composable
 private fun SettingsScreen(
