@@ -71,6 +71,7 @@ object PrayerAlerts {
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarms.cancel(nextPendingIntent(context))
         alarms.cancel(refreshPendingIntent(context))
+        context.stopService(Intent(context, AdhanPlaybackService::class.java))
         NotificationManagerCompat.from(context).cancel(STATUS_ID)
     }
 
