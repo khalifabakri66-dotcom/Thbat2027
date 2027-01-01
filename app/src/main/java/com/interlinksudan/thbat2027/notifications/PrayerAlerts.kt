@@ -72,7 +72,7 @@ object PrayerAlerts {
     const val STATUS_CHANNEL = "thbat_prayer_status_v3"
     const val PLAYBACK_CHANNEL = "thbat_adhan_playback_v1"
     const val ADHAN_FALLBACK_CHANNEL = "thbat_adhan_fallback_v1"
-    const val SCREEN_CHANNEL = "thbat_adhan_screen_v1"
+    const val SCREEN_CHANNEL = "thbat_adhan_screen_v2"
     const val STATUS_ID = 7001
     const val PLAYBACK_ID = 7002
     const val SCREEN_ID = 7003
@@ -447,7 +447,8 @@ object PrayerAlerts {
                 setShowBadge(false)
             })
             manager.createNotificationChannel(NotificationChannel(SCREEN_CHANNEL, "شاشة الأذان", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "تنبيه بارز عند دخول وقت الصلاة لعرض شاشة الأذان"
+                description = "تنبيه بارز عند دخول وقت الصلاة لعرض شاشة الأذان دون نغمة إشعار النظام"
+                setSound(null, null)
                 enableVibration(true)
                 setShowBadge(false)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
