@@ -404,7 +404,14 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                             } else {
                                 settingsViewModel.setStatusNotifications(enabled)
                             }
-                        }
+                        },
+                        prayerModes = settingsState.prayerModes,
+                        onPrayerMode = settingsViewModel::setPrayerMode,
+                        selectedAudioUri = settingsState.adhanAudioUri,
+                        onAdhanAudioUri = settingsViewModel::setAdhanAudioUri,
+                        selectedScreenMediaUri = settingsState.adhanScreenMediaUri,
+                        selectedScreenMediaType = settingsState.adhanScreenMediaType,
+                        onAdhanScreenMedia = settingsViewModel::setAdhanScreenMedia
                     ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
                         PrayerAlerts.stopAdhan(context)
                         showAdhanDetails = false
