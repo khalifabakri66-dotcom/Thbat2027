@@ -267,43 +267,70 @@ internal fun QuranTabScreen(
         }
 
         if (selectedMode == "الاستماع") {
-            Text("اختر قارئاً من القراء الستة المعتمدين", color = accent, fontWeight = FontWeight.Bold)
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(approvedHafsReciters, key = { it }) { reciterName ->
-                    val available = recitations.filter { it.reciterName == reciterName }
-                    val selected = selectedReciter == reciterName
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            selectedReciter = reciterName
-                            selectedAudio = null
-                            if (available.isEmpty()) {
-                                errorMessage = "لا يوجد حالياً تسجيل موثق لهذا القارئ في مصدر حفص المتصل."
+            if (contentSource == "المحفوظ في الهاتف") {
+                Text("التلاوات المحفوظة محلياً", color = accent, fontWeight = FontWeight.Bold)
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        scope.launch {
+                            val file = QuranRepository.offlineAudioFile(context, selectedSurah)
+                            if (file == null) {
+                                errorMessage = "لا توجد تلاوة محفوظة ومتحقق من سلامتها لهذه السورة."
                             } else {
-                                errorMessage = null
-                                infoMessage = "تتوفر ${available.size} صيغة تلاوة لهذا القارئ. اختر التشغيل لجلب ملف السورة."
+                                startPlayback(file.absolutePath)
+                                infoMessage = "تشغيل التلاوة من ملف الهاتف دون اتصال."
                             }
-                        },
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .background(if (selected) surface else surface.copy(alpha = .65f))
-                                .border(if (selected) 1.5.dp else 1.dp, accent.copy(alpha = if (selected) .8f else .25f), RoundedCornerShape(14.dp))
-                                .padding(12.dp)
+                        }
+                    }
+                ) { Text("تشغيل التلاوة المحفوظة") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    Button(onClick = {
+                        val player = playerRef.value
+                        if (player?.isPlaying == true) {
+                            player.pause()
+                            playing = false
+                        } else if (player != null) {
+                            runCatching { player.start(); playing = true }
+                        }
+                    }) { Text(if (playing) "إيقاف مؤقت" else "متابعة") }
+                }
+            } else {
+                Text("اختر قارئاً من القراء الستة المعتمدين", color = accent, fontWeight = FontWeight.Bold)
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(approvedHafsReciters, key = { it }) { reciterName ->
+                        val available = recitations.filter { it.reciterName == reciterName }
+                        val selected = selectedReciter == reciterName
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedReciter = reciterName
+                                selectedAudio = null
+                                if (available.isEmpty()) {
+                                    errorMessage = "لا يوجد حالياً تسجيل موثق لهذا القارئ في مصدر حفص المتصل."
+                                } else {
+                                    errorMessage = null
+                                    infoMessage = "تتوفر ${available.size} صيغة تلاوة لهذا القارئ."
+                                }
+                            },
+                            shape = RoundedCornerShape(14.dp)
                         ) {
-                            Text(reciterName, color = if (selected) accent else foreground, fontWeight = FontWeight.Bold)
-                            Text(
-                                if (available.isEmpty()) "غير متاح حالياً في فهرس التلاوات المتصل"
-                                else "متاح · ${available.size} تسجيل/صيغة",
-                                color = foreground.copy(alpha = .7f),
-                                fontSize = 11.sp
-                            )
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .background(if (selected) surface else surface.copy(alpha = .65f))
+                                    .border(if (selected) 1.5.dp else 1.dp, accent.copy(alpha = if (selected) .8f else .25f), RoundedCornerShape(14.dp))
+                                    .padding(12.dp)
+                            ) {
+                                Text(reciterName, color = if (selected) accent else foreground, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (available.isEmpty()) "غير متاح حالياً في فهرس التلاوات المتصل"
+                                    else "متاح · ${available.size} تسجيل/صيغة",
+                                    color = foreground.copy(alpha = .7f),
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
                     }
                 }
-            }
-            val availableRecitations = recitations.filter { it.reciterName == selectedReciter }
-            if (availableRecitations.isNotEmpty()) {
+                val availableRecitations = recitations.filter { it.reciterName == selectedReciter }
                 availableRecitations.forEach { recitation ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
@@ -345,18 +372,18 @@ internal fun QuranTabScreen(
                         ) { Text("تنزيل الصوت") }
                     }
                 }
-            }
-            if (selectedAudio != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Button(onClick = {
-                        val player = playerRef.value
-                        if (player?.isPlaying == true) {
-                            player.pause()
-                            playing = false
-                        } else if (player != null) {
-                            runCatching { player.start(); playing = true }
-                        }
-                    }) { Text(if (playing) "إيقاف مؤقت" else "متابعة") }
+                if (selectedAudio != null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Button(onClick = {
+                            val player = playerRef.value
+                            if (player?.isPlaying == true) {
+                                player.pause()
+                                playing = false
+                            } else if (player != null) {
+                                runCatching { player.start(); playing = true }
+                            }
+                        }) { Text(if (playing) "إيقاف مؤقت" else "متابعة") }
+                    }
                 }
             }
         } else {
