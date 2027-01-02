@@ -1,0 +1,335 @@
+package com.interlinksudan.thbat2027
+
+import android.Manifest
+import android.location.Address
+import android.location.Geocoder
+import android.location.LocationManager
+import android.media.MediaPlayer
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.graphicsLayer
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import android.widget.VideoView
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.CurrentLocationRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
+import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.ui.app.AppNavigationViewModel
+import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
+import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModelFactory
+import com.interlinksudan.thbat2027.ui.location.LocationViewModel
+import com.interlinksudan.thbat2027.ui.location.LocationViewModelFactory
+import androidx.compose.runtime.collectAsState
+import com.interlinksudan.thbat2027.data.SudanCities
+import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
+import com.interlinksudan.thbat2027.notifications.PrayerAlerts
+import com.interlinksudan.thbat2027.weather.WeatherCard
+import com.interlinksudan.thbat2027.ui.theme.*
+import com.interlinksudan.thbat2027.ui.components.HomeSectionIcon
+import com.interlinksudan.thbat2027.ui.components.SectionCard
+import com.interlinksudan.thbat2027.ui.components.MoonPhaseCard
+import com.interlinksudan.thbat2027.domain.islamic.nextIslamicOccasion
+import com.interlinksudan.thbat2027.ui.screens.zakat.ZakatCalculatorScreen
+import com.interlinksudan.thbat2027.ui.screens.settings.SettingsScreen
+import com.interlinksudan.thbat2027.ui.screens.adhan.AdhanScreen
+import com.batoulapps.adhan.Prayer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import java.time.LocalDate
+import java.time.Month
+import java.time.Period
+import java.time.DayOfWeek
+import java.time.temporal.TemporalAdjusters
+import java.time.ZoneId
+import java.time.chrono.HijrahDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
+import java.time.format.TextStyle as DateTextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+import kotlin.math.cos
+
+
+@Composable
+internal fun ThbatApp(adhanScreenRequest: Int) {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
+    val navigationViewModel: AppNavigationViewModel = viewModel()
+    val navigationState by navigationViewModel.state.collectAsState()
+    val showSettings = navigationState.showSettings
+    val showAdhanDetails = navigationState.showAdhanDetails
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
+    )
+    val settingsState by settingsViewModel.state.collectAsState()
+    val audioPreviewState by settingsViewModel.audioPreviewState.collectAsState()
+    val locationViewModel: LocationViewModel = viewModel(
+        factory = remember(context) { LocationViewModelFactory(context.applicationContext) }
+    )
+    val locationState by locationViewModel.state.collectAsState()
+    LaunchedEffect(locationState.result) {
+        locationState.result?.let { result ->
+            settingsViewModel.setDeviceLocation(result.city, result.latitude, result.longitude)
+            locationViewModel.clearResult()
+        }
+    }
+    val city = settingsState.city
+    val dark = settingsState.dark
+    val selectedFontName = settingsState.fontName
+    val appFontScale = settingsState.fontScale
+    val statusNotificationsEnabled = settingsState.statusNotificationsEnabled
+    BackHandler(enabled = showSettings && !showAdhanDetails) { navigationViewModel.closeSettings() }
+    LaunchedEffect(showAdhanDetails) {
+        if (Build.VERSION.SDK_INT >= 27) {
+            (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
+            (context as? ComponentActivity)?.setTurnScreenOn(showAdhanDetails)
+        }
+        val activity = context as? ComponentActivity
+        val window = activity?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (showAdhanDetails) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+    LaunchedEffect(adhanScreenRequest) {
+        if (adhanScreenRequest > 0) {
+            navigationViewModel.openAdhanDetails()
+        }
+    }
+    val selectedFont = fontFamilyFor(selectedFontName)
+
+    // First-run permission sequence: notifications first, then foreground location.
+    // Each prompt is attempted once; later retries remain available from Settings.
+    fun resolveFirstRunLocation() {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) return
+
+        locationViewModel.fetchCurrentLocation(fineGranted)
+    }
+
+    val firstRunLocationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        preferences.edit().putBoolean("first_run_location_processed", true).apply()
+        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        ) {
+            resolveFirstRunLocation()
+        }
+    }
+
+    fun requestFirstRunLocationPermission() {
+        if (preferences.getBoolean("first_run_location_processed", false)) return
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (fineGranted || coarseGranted) {
+            preferences.edit().putBoolean("first_run_location_processed", true).apply()
+            resolveFirstRunLocation()
+        } else if (!preferences.getBoolean("first_run_location_prompted", false)) {
+            preferences.edit().putBoolean("first_run_location_prompted", true).apply()
+            firstRunLocationPermission.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
+        }
+    }
+
+    val firstRunNotificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        settingsViewModel.setStatusNotifications(granted)
+        requestFirstRunLocationPermission()
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !preferences.getBoolean("first_run_notifications_prompted", false)
+        ) {
+            preferences.edit().putBoolean("first_run_notifications_prompted", true).apply()
+            firstRunNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requestFirstRunLocationPermission()
+        }
+    }
+
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        settingsViewModel.setStatusNotifications(granted)
+    }
+    val background = if (dark) Deep else Ivory
+    val foreground = if (dark) Ivory else Ink
+
+    MaterialTheme(
+        colorScheme = if (dark) thbatDarkColors() else thbatLightColors(),
+        typography = thbatTypography(selectedFont)
+    ) {
+        val systemDensity = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                density = systemDensity.density,
+                fontScale = systemDensity.fontScale * appFontScale
+            )
+        ) {
+        ProvideTextStyle(value = TextStyle(fontFamily = selectedFont)) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Column(
+                Modifier.fillMaxSize().background(background)
+                    .then(if (showAdhanDetails) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+            ) {
+                if (!showAdhanDetails) Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (showSettings) "الإعدادات" else "ثبات",
+                        modifier = Modifier.weight(1f),
+                        color = foreground, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    if (showSettings) {
+                        TextButton(onClick = navigationViewModel::closeSettings) {
+                            Text("رجوع", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (showSettings) SettingsScreen(
+                        city = city,
+                        onCity = settingsViewModel::selectCity,
+                        dark = dark,
+                        onDark = settingsViewModel::setDark,
+                        selectedFontName = selectedFontName,
+                        onFontSelected = settingsViewModel::setFont,
+                        fontScale = appFontScale,
+                        onFontScale = settingsViewModel::setFontScale,
+                        foreground = foreground,
+                        statusNotificationsEnabled = statusNotificationsEnabled,
+                        onStatusNotifications = { enabled ->
+                            if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                settingsViewModel.setStatusNotifications(enabled)
+                            }
+                        },
+                        prayerModes = settingsState.prayerModes,
+                        onPrayerMode = settingsViewModel::setPrayerMode,
+                        selectedAudioUri = settingsState.adhanAudioUri,
+                        audioPreviewAvailable = audioPreviewState.available,
+                        audioPreviewDurationMs = audioPreviewState.durationMs,
+                        audioPreviewPositionMs = audioPreviewState.positionMs,
+                        audioPreviewIsPlaying = audioPreviewState.isPlaying,
+                        audioPreviewMessage = audioPreviewState.message,
+                        onAudioPreviewToggle = settingsViewModel::toggleAudioPreview,
+                        onAudioPreviewStop = settingsViewModel::stopAudioPreview,
+                        onAudioPreviewSeek = settingsViewModel::seekAudioPreview,
+                        onAdhanAudioUri = settingsViewModel::setAdhanAudioUri,
+                        selectedScreenMediaUri = settingsState.adhanScreenMediaUri,
+                        selectedScreenMediaType = settingsState.adhanScreenMediaType,
+                        onAdhanScreenMedia = settingsViewModel::setAdhanScreenMedia,
+                        locationLoading = locationState.loading,
+                        locationMessage = locationState.message,
+                        onFetchDeviceLocation = locationViewModel::fetchCurrentLocation
+                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
+                        PrayerAlerts.stopAdhan(context)
+                        navigationViewModel.closeAdhanDetails()
+                    }
+                    else HomeScreen(
+                        city = city,
+                        dark = dark,
+                        foreground = foreground,
+                        onAdhanDetails = navigationViewModel::openAdhanDetails,
+                        onSettings = navigationViewModel::openSettings
+                    )
+                }
+                // الإعدادات جزء من بطاقات الرئيسية، ولا يوجد شريط تنقل سفلي أو زر إعدادات ثابت.
+            }
+        }
+        }
+        }
+    }
+}
