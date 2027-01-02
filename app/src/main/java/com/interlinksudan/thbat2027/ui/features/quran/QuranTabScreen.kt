@@ -136,7 +136,7 @@ internal fun QuranTabScreen(
 
     fun startPlayback(source: String) {
         runCatching {
-            playerRef.value?.runCatching { stop() }
+            runCatching { playerRef.value?.stop() }
             playerRef.value?.release()
             val player = MediaPlayer()
             playerRef.value = player
