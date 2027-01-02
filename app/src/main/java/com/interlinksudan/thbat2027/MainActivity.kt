@@ -163,6 +163,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
     )
     val settingsState by settingsViewModel.state.collectAsState()
+    val audioPreviewState by settingsViewModel.audioPreviewState.collectAsState()
     val locationViewModel: LocationViewModel = viewModel(
         factory = remember(context) { LocationViewModelFactory(context.applicationContext) }
     )
@@ -316,8 +317,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                     if (showSettings) SettingsScreen(
                         city = city,
                         onCity = settingsViewModel::selectCity,
-                        isLocationEnabled = settingsViewModel::isLocationEnabled,
-                        resolveDeviceLocation = settingsViewModel::resolveDeviceLocation,
                         dark = dark,
                         onDark = settingsViewModel::setDark,
                         selectedFontName = selectedFontName,
@@ -338,6 +337,14 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         prayerModes = settingsState.prayerModes,
                         onPrayerMode = settingsViewModel::setPrayerMode,
                         selectedAudioUri = settingsState.adhanAudioUri,
+                        audioPreviewAvailable = audioPreviewState.available,
+                        audioPreviewDurationMs = audioPreviewState.durationMs,
+                        audioPreviewPositionMs = audioPreviewState.positionMs,
+                        audioPreviewIsPlaying = audioPreviewState.isPlaying,
+                        audioPreviewMessage = audioPreviewState.message,
+                        onAudioPreviewToggle = settingsViewModel::toggleAudioPreview,
+                        onAudioPreviewStop = settingsViewModel::stopAudioPreview,
+                        onAudioPreviewSeek = settingsViewModel::seekAudioPreview,
                         onAdhanAudioUri = settingsViewModel::setAdhanAudioUri,
                         selectedScreenMediaUri = settingsState.adhanScreenMediaUri,
                         selectedScreenMediaType = settingsState.adhanScreenMediaType,
