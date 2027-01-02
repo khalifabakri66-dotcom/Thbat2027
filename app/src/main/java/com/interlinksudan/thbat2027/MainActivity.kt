@@ -246,9 +246,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
 
     // First-run permission sequence: notifications first, then foreground location.
     // Each prompt is attempted once; later retries remain available from Settings.
-    val firstRunLocationClient = remember(context) {
-        LocationServices.getFusedLocationProviderClient(context)
-    }
     val firstRunScope = rememberCoroutineScope()
 
     fun resolveFirstRunLocation() {
@@ -260,34 +257,15 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         ) == PackageManager.PERMISSION_GRANTED
         if (!fineGranted && !coarseGranted) return
 
-        val request = CurrentLocationRequest.Builder()
-            .setPriority(
-                if (fineGranted) Priority.PRIORITY_HIGH_ACCURACY
-                else Priority.PRIORITY_BALANCED_POWER_ACCURACY
-            )
-            .setMaxUpdateAgeMillis(10_000L)
-            .setDurationMillis(20_000L)
-            .build()
-        val token = CancellationTokenSource()
-        firstRunLocationClient.getCurrentLocation(request, token.token)
-            .addOnSuccessListener { location ->
-                if (location != null) {
-                    firstRunScope.launch {
-                        val areaLabel = reverseGeocodeArea(
-                            context, location.latitude, location.longitude
-                        )
-                        val nearest = nearestSudaneseCity(
-                            location.latitude, location.longitude
-                        ).copy(
-                            isDeviceLocation = true,
-                            deviceAreaLabel = areaLabel
-                        )
-                        settingsViewModel.setDeviceLocation(
-                            nearest, location.latitude, location.longitude
-                        )
-                    }
-                }
+        firstRunScope.launch {
+            runCatching {
+                settingsViewModel.resolveDeviceLocation(fineGranted)
+            }.getOrNull()?.let { result ->
+                settingsViewModel.setDeviceLocation(
+                    result.city, result.latitude, result.longitude
+                )
             }
+        }
     }
 
     val firstRunLocationPermission = rememberLauncherForActivityResult(
