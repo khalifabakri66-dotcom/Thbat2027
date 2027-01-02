@@ -187,7 +187,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
     val firstRunLocationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        preferences.edit().putBoolean("first_run_location_processed", true).apply()
+        startupViewModel.markLocationProcessed()
         if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         ) {
