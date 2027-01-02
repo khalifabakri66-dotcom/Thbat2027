@@ -139,7 +139,7 @@ internal object PrayerAlertPreferences {
         fun isPrayerFeatureEnabled(context: Context, prayerName: String): Boolean =
             prayerAlertMode(context, prayerName) != PrayerAlerts.PrayerAlertMode.OFF
     
-        fun setPrayerAlerts.PrayerAlertMode(context: Context, prayerName: String, mode: PrayerAlerts.PrayerAlertMode) {
+        fun setPrayerAlertMode(context: Context, prayerName: String, mode: PrayerAlerts.PrayerAlertMode) {
             if (prayerName !in screenPrayerNames) return
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, mode.name)
