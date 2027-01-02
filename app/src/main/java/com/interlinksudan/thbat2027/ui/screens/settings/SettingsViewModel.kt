@@ -123,6 +123,13 @@ class SettingsViewModel(
         super.onCleared()
     }
 
+    fun isFirstRunLocationProcessed() = repository.isFirstRunLocationProcessed()
+    fun isFirstRunLocationPrompted() = repository.isFirstRunLocationPrompted()
+    fun markFirstRunLocationProcessed() = repository.markFirstRunLocationProcessed()
+    fun markFirstRunLocationPrompted() = repository.markFirstRunLocationPrompted()
+    fun isFirstRunNotificationsPrompted() = repository.isFirstRunNotificationsPrompted()
+    fun markFirstRunNotificationsPrompted() = repository.markFirstRunNotificationsPrompted()
+
     fun refreshStatusNotifications() {
         _state.update { it.copy(statusNotificationsEnabled = repository.load().statusNotificationsEnabled) }
     }
