@@ -20,12 +20,6 @@ interface SettingsDataSource {
     fun savePrayerMode(prayerName: String, mode: PrayerAlertMode, city: City)
     fun saveAdhanAudioUri(uri: String?)
     fun saveAdhanScreenMedia(uri: String?, type: String?)
-    fun isFirstRunLocationProcessed(): Boolean
-    fun isFirstRunLocationPrompted(): Boolean
-    fun markFirstRunLocationProcessed()
-    fun markFirstRunLocationPrompted()
-    fun isFirstRunNotificationsPrompted(): Boolean
-    fun markFirstRunNotificationsPrompted()
 }
 
 class SettingsRepository(context: Context) : SettingsDataSource {
@@ -86,19 +80,6 @@ class SettingsRepository(context: Context) : SettingsDataSource {
     override fun saveAdhanScreenMedia(uri: String?, type: String?) {
         if (uri == null || type == null) PrayerAlerts.clearAdhanScreenMedia(appContext)
         else PrayerAlerts.setAdhanScreenMedia(appContext, uri, type)
-    }
-
-    override fun isFirstRunLocationProcessed() = preferences.getBoolean("first_run_location_processed", false)
-    override fun isFirstRunLocationPrompted() = preferences.getBoolean("first_run_location_prompted", false)
-    override fun markFirstRunLocationProcessed() {
-        preferences.edit().putBoolean("first_run_location_processed", true).apply()
-    }
-    override fun markFirstRunLocationPrompted() {
-        preferences.edit().putBoolean("first_run_location_prompted", true).apply()
-    }
-    override fun isFirstRunNotificationsPrompted() = preferences.getBoolean("first_run_notifications_prompted", false)
-    override fun markFirstRunNotificationsPrompted() {
-        preferences.edit().putBoolean("first_run_notifications_prompted", true).apply()
     }
 }
 
