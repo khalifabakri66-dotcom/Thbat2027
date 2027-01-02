@@ -76,6 +76,8 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.ui.app.AppNavigationViewModel
+import com.interlinksudan.thbat2027.ui.app.AppStartupViewModel
+import com.interlinksudan.thbat2027.ui.app.AppStartupViewModelFactory
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModelFactory
 import com.interlinksudan.thbat2027.ui.location.LocationViewModel
@@ -119,7 +121,9 @@ import kotlin.math.cos
 @Composable
 internal fun ThbatApp(adhanScreenRequest: Int) {
     val context = LocalContext.current
-    val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
+    val startupViewModel: AppStartupViewModel = viewModel(
+        factory = remember(context) { AppStartupViewModelFactory(context.applicationContext) }
+    )
     val navigationViewModel: AppNavigationViewModel = viewModel()
     val navigationState by navigationViewModel.state.collectAsState()
     val showSettings = navigationState.showSettings
@@ -196,7 +200,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
     }
 
     fun requestFirstRunLocationPermission() {
-        if (preferences.getBoolean("first_run_location_processed", false)) return
+        if (startupViewModel.isLocationProcessed()) return
         val fineGranted = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
@@ -204,10 +208,10 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
             context, Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         if (fineGranted || coarseGranted) {
-            preferences.edit().putBoolean("first_run_location_processed", true).apply()
+            startupViewModel.markLocationProcessed()
             resolveFirstRunLocation()
-        } else if (!preferences.getBoolean("first_run_location_prompted", false)) {
-            preferences.edit().putBoolean("first_run_location_prompted", true).apply()
+        } else if (!startupViewModel.hasLocationPrompted()) {
+            startupViewModel.markLocationPrompted()
             firstRunLocationPermission.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_COARSE_LOCATION,
@@ -227,9 +231,9 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-            !preferences.getBoolean("first_run_notifications_prompted", false)
+            !startupViewModel.hasNotificationPrompted()
         ) {
-            preferences.edit().putBoolean("first_run_notifications_prompted", true).apply()
+            startupViewModel.markNotificationPrompted()
             firstRunNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             requestFirstRunLocationPermission()
