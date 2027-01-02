@@ -123,7 +123,14 @@ internal fun SettingsScreen(
     onFontScale: (Float) -> Unit,
     foreground: Color,
     statusNotificationsEnabled: Boolean,
-    onStatusNotifications: (Boolean) -> Unit
+    onStatusNotifications: (Boolean) -> Unit,
+    prayerModes: Map<String, PrayerAlerts.PrayerAlertMode>,
+    onPrayerMode: (String, PrayerAlerts.PrayerAlertMode) -> Unit,
+    selectedAudioUri: String?,
+    onAdhanAudioUri: (String?) -> Unit,
+    selectedScreenMediaUri: String?,
+    selectedScreenMediaType: String?,
+    onAdhanScreenMedia: (String?, String?) -> Unit
  ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -154,17 +161,12 @@ internal fun SettingsScreen(
         PrayerAlerts.PrayerAlertMode.VIDEO to "أذان مرئي",
         PrayerAlerts.PrayerAlertMode.OFF to "صامت"
     )
-    var prayerModes by remember {
-        mutableStateOf(prayerScreenOptions.associate { it.first to PrayerAlerts.prayerAlertMode(context, it.first) })
-    }
     var expandedPrayerMode by remember { mutableStateOf<String?>(null) }
     var pendingPrayerSelection by remember { mutableStateOf<Pair<String, PrayerAlerts.PrayerAlertMode>?>(null) }
     var screenPermissionMessage by remember { mutableStateOf("") }
 
     fun updatePrayerMode(prayerName: String, mode: PrayerAlerts.PrayerAlertMode) {
-        prayerModes = prayerModes + (prayerName to mode)
-        PrayerAlerts.setPrayerAlertMode(context, prayerName, mode)
-        PrayerAlerts.configure(context, city)
+        onPrayerMode(prayerName, mode)
     }
 
     val screenNotificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -177,7 +179,6 @@ internal fun SettingsScreen(
             screenPermissionMessage = "يلزم السماح بالإشعارات لتفعيل تنبيه الأذان."
         }
     }
-    var selectedAudioUri by remember { mutableStateOf(PrayerAlerts.adhanAudioUri(context)) }
     var audioMessage by remember { mutableStateOf("") }
     var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var audioDurationMs by remember { mutableIntStateOf(0) }
@@ -227,8 +228,6 @@ internal fun SettingsScreen(
         val seconds = (milliseconds.coerceAtLeast(0) / 1000)
         return String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
     }
-    var selectedScreenMediaUri by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaUri(context)) }
-    var selectedScreenMediaType by remember { mutableStateOf(PrayerAlerts.adhanScreenMediaType(context)) }
     var screenMediaMessage by remember { mutableStateOf("") }
     var showMediaPreview by remember { mutableStateOf(false) }
     fun saveScreenMedia(uri: Uri?, type: String) {
@@ -237,9 +236,7 @@ internal fun SettingsScreen(
             context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }.isSuccess
         if (persisted) {
-            PrayerAlerts.setAdhanScreenMedia(context, uri.toString(), type)
-            selectedScreenMediaUri = uri.toString()
-            selectedScreenMediaType = type
+            onAdhanScreenMedia(uri.toString(), type)
             screenMediaMessage = if (type == "image") "تم اختيار صورة شاشة الأذان." else "تم اختيار فيديو شاشة الأذان."
         } else {
             screenMediaMessage = "تعذّر حفظ صلاحية الملف. اختر ملفاً من ذاكرة الهاتف مرة أخرى."
@@ -258,8 +255,7 @@ internal fun SettingsScreen(
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }.isSuccess
             if (persisted) {
-                PrayerAlerts.setAdhanAudioUri(context, uri.toString())
-                selectedAudioUri = uri.toString()
+                onAdhanAudioUri(uri.toString())
                 audioMessage = "تم اختيار ملف الأذان وحفظه."
             } else {
                 audioMessage = "تعذّر حفظ صلاحية الملف. اختر ملفاً من ذاكرة الهاتف مرة أخرى."
@@ -486,8 +482,7 @@ internal fun SettingsScreen(
                         runCatching { audioPlayer?.pause() }
                         audioIsPlaying = false
                     }
-                    PrayerAlerts.clearAdhanAudioUri(context)
-                    selectedAudioUri = null
+                    onAdhanAudioUri(null)
                     audioPositionMs = 0
                     audioMessage = "تمت استعادة صوت الأذان الافتراضي."
                 },
@@ -533,9 +528,7 @@ internal fun SettingsScreen(
             }
             if (selectedScreenMediaUri != null) {
                 OutlinedButton(onClick = {
-                    PrayerAlerts.clearAdhanScreenMedia(context)
-                    selectedScreenMediaUri = null
-                    selectedScreenMediaType = null
+                    onAdhanScreenMedia(null, null)
                     screenMediaMessage = "تمت استعادة شاشة الأذان الافتراضية."
                 }) { Text("استعادة الشاشة الافتراضية", color = Gold) }
             }
