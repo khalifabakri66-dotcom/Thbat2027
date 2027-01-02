@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.interlinksudan.thbat2027.data.City
-import com.interlinksudan.thbat2027.data.location.DeviceLocationRepository
-import com.interlinksudan.thbat2027.data.location.DeviceLocationResult
 import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewController
 import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewState
 import com.interlinksudan.thbat2027.data.settings.SettingsRepository
@@ -27,7 +25,6 @@ import kotlinx.coroutines.launch
  */
 class SettingsViewModel(
     private val repository: SettingsDataSource,
-    private val locationRepository: DeviceLocationRepository,
     private val audioPreviewController: AdhanPreviewController
 ) : ViewModel() {
     private val _audioPreviewState = MutableStateFlow(AdhanPreviewState())
@@ -73,11 +70,6 @@ class SettingsViewModel(
         repository.saveCity(city)
         _state.update { it.copy(city = city) }
     }
-
-    fun isLocationEnabled(): Boolean = locationRepository.isLocationEnabled()
-
-    suspend fun resolveDeviceLocation(hasFineLocation: Boolean): DeviceLocationResult? =
-        locationRepository.resolveCurrentLocation(hasFineLocation)
 
     fun setDeviceLocation(city: City, latitude: Double, longitude: Double) {
         val savedCity = repository.saveDeviceLocation(city, latitude, longitude)
@@ -140,6 +132,6 @@ class SettingsViewModelFactory(
         if (!modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
-        return SettingsViewModel(SettingsRepository(applicationContext), DeviceLocationRepository(applicationContext), AdhanPreviewController(applicationContext)) as T
+        return SettingsViewModel(SettingsRepository(applicationContext), AdhanPreviewController(applicationContext)) as T
     }
 }
