@@ -1,6 +1,5 @@
 package com.interlinksudan.thbat2027.ui.features.quran
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,7 +119,6 @@ internal fun QuranTabScreen(
     val visibleReciters = reciters.filter { it.name.contains(searchQuery.trim(), ignoreCase = true) }
     val selectedReciter = reciters.firstOrNull { it.id == selectedReciterId }
 
-    BackHandler { onBack() }
 
     Column(
         Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
