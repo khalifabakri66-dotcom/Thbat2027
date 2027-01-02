@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import java.io.File
 
 private val approvedHafsReciters = listOf(
     "محمود خليل الحصري",
@@ -63,8 +61,17 @@ internal fun QuranTabScreen(
 
     var selectedMode by remember { mutableStateOf("القراءة") }
     var contentSource by remember { mutableStateOf("عبر الإنترنت") }
-    var surahInput by remember { mutableStateOf("1") }
-    var selectedSurah by remember { mutableStateOf(1) }
+    val preferences = remember(context) { context.getSharedPreferences("quran_reader", android.content.Context.MODE_PRIVATE) }
+    var surahInput by remember { mutableStateOf(preferences.getInt("last_surah", 1).coerceIn(1, 114).toString()) }
+    var selectedSurah by remember { mutableStateOf(preferences.getInt("last_surah", 1).coerceIn(1, 114)) }
+    var pageInput by remember { mutableStateOf("1") }
+    var juzInput by remember { mutableStateOf("1") }
+    var searchQuery by remember { mutableStateOf("") }
+    var currentView by remember { mutableStateOf("surah") }
+    var fontSize by remember { mutableStateOf(preferences.getFloat("font_size", 22f).coerceIn(16f, 36f)) }
+    var bookmarkedKeys by remember {
+        mutableStateOf(preferences.getStringSet("bookmarks", emptySet())?.toSet().orEmpty())
+    }
     var surahs by remember { mutableStateOf<List<QuranSurahInfo>>(emptyList()) }
     var ayahs by remember { mutableStateOf<List<QuranAyahData>>(emptyList()) }
     var recitations by remember { mutableStateOf<List<QuranRecitationData>>(emptyList()) }
@@ -215,7 +222,9 @@ internal fun QuranTabScreen(
                     if (number == null || number !in 1..114) {
                         errorMessage = "أدخل رقم سورة من 1 إلى 114."
                     } else {
+                        currentView = "surah"
                         selectedSurah = number
+                        preferences.edit().putInt("last_surah", number).apply()
                     }
                 }
             ) { Text("فتح") }
@@ -238,6 +247,91 @@ internal fun QuranTabScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (selectedMode != "الاستماع") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = pageInput,
+                    onValueChange = { pageInput = it.filter(Char::isDigit).take(3) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("صفحة 1–604") }
+                )
+                Button(onClick = {
+                    val page = pageInput.toIntOrNull()
+                    if (page == null || page !in 1..604) errorMessage = "رقم الصفحة يجب أن يكون بين 1 و604."
+                    else if (contentSource == "المحفوظ في الهاتف") errorMessage = "تنقل الصفحات دون إنترنت متاح ضمن السور التي تم حفظها؛ افتح السورة المحفوظة."
+                    else scope.launch {
+                        loading = true
+                        try {
+                            ayahs = QuranRepository.loadPage(page)
+                            currentView = "page"
+                            infoMessage = "عرض الصفحة $page."
+                            errorMessage = null
+                        } catch (error: Exception) { errorMessage = error.message }
+                        finally { loading = false }
+                    }
+                }) { Text("الصفحة") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = juzInput,
+                    onValueChange = { juzInput = it.filter(Char::isDigit).take(2) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("الجزء 1–30") }
+                )
+                Button(onClick = {
+                    val juz = juzInput.toIntOrNull()
+                    if (juz == null || juz !in 1..30) errorMessage = "رقم الجزء يجب أن يكون بين 1 و30."
+                    else if (contentSource == "المحفوظ في الهاتف") errorMessage = "افتح إحدى السور المحفوظة؛ لا يمكن جلب أجزاء غير محفوظة دون اتصال."
+                    else scope.launch {
+                        loading = true
+                        try {
+                            ayahs = QuranRepository.loadJuz(juz)
+                            currentView = "juz"
+                            infoMessage = "عرض الجزء $juz."
+                            errorMessage = null
+                        } catch (error: Exception) { errorMessage = error.message }
+                        finally { loading = false }
+                    }
+                }) { Text("الجزء") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("ابحث في القرآن") }
+                )
+                Button(onClick = {
+                    if (contentSource == "المحفوظ في الهاتف") errorMessage = "البحث دون إنترنت سيقتصر على تطوير فهرس المحتوى المحفوظ."
+                    else scope.launch {
+                        loading = true
+                        try {
+                            ayahs = QuranRepository.searchAyahs(searchQuery)
+                            currentView = "search"
+                            infoMessage = "نتائج البحث: ${ayahs.size} آية."
+                            errorMessage = null
+                        } catch (error: Exception) { errorMessage = error.message }
+                        finally { loading = false }
+                    }
+                }) { Text("بحث") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text("حجم الخط", color = foreground, fontSize = 12.sp)
+                Button(onClick = {
+                    fontSize = (fontSize - 1f).coerceAtLeast(16f)
+                    preferences.edit().putFloat("font_size", fontSize).apply()
+                }) { Text("−") }
+                Text("${fontSize.toInt()}sp", color = accent, fontWeight = FontWeight.Bold)
+                Button(onClick = {
+                    fontSize = (fontSize + 1f).coerceAtMost(36f)
+                    preferences.edit().putFloat("font_size", fontSize).apply()
+                }) { Text("+") }
             }
         }
 
@@ -387,7 +481,7 @@ internal fun QuranTabScreen(
                 }
             }
         } else {
-            selectedSurahInfo?.let {
+            if (currentView == "surah") selectedSurahInfo?.let {
                 Text(
                     "سورة ${it.name} · ${it.ayahCount} آية · الصفحة ${it.firstPage}–${it.lastPage}",
                     color = accent,
@@ -395,7 +489,7 @@ internal fun QuranTabScreen(
                     fontSize = 14.sp
                 )
             }
-            if (contentSource == "عبر الإنترنت") {
+            if (contentSource == "عبر الإنترنت" && currentView == "surah") {
                 Button(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
@@ -433,8 +527,8 @@ internal fun QuranTabScreen(
                         Text(
                             ayah.text,
                             color = foreground,
-                            fontSize = 22.sp,
-                            lineHeight = 38.sp,
+                            fontSize = fontSize.sp,
+                            lineHeight = (fontSize * 1.65f).sp,
                             textAlign = TextAlign.End,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -447,6 +541,22 @@ internal fun QuranTabScreen(
                                 lineHeight = 23.sp,
                                 textAlign = TextAlign.Start
                             )
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = {
+                                val updated = bookmarkedKeys.toMutableSet().apply {
+                                    if (contains(ayah.key)) remove(ayah.key) else add(ayah.key)
+                                }
+                                bookmarkedKeys = updated
+                                preferences.edit().putStringSet("bookmarks", updated).apply()
+                            }) { Text(if (ayah.key in bookmarkedKeys) "إزالة العلامة" else "علامة مرجعية") }
+                            Button(onClick = {
+                                preferences.edit()
+                                    .putInt("last_surah", ayah.surah)
+                                    .putInt("last_ayah", ayah.number)
+                                    .apply()
+                                infoMessage = "تم حفظ موضع القراءة عند ${ayah.key}."
+                            }) { Text("حفظ الموضع") }
                         }
                         Text(
                             "الصفحة ${ayah.page} · الجزء ${ayah.juz}",
