@@ -1,0 +1,361 @@
+package com.interlinksudan.thbat2027.ui.features.quran
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+internal data class QuranSurahInfo(
+    val number: Int,
+    val name: String,
+    val ayahCount: Int,
+    val firstPage: Int,
+    val lastPage: Int,
+    val firstJuz: Int
+)
+
+internal data class QuranAyahData(
+    val key: String,
+    val surah: Int,
+    val number: Int,
+    val page: Int,
+    val juz: Int,
+    val text: String,
+    val tafsir: String
+)
+
+internal data class QuranRecitationData(
+    val id: Int,
+    val reciterId: Int,
+    val reciterName: String,
+    val title: String,
+    val riwayah: String,
+    val files: String,
+    val surahFilesId: Int?
+)
+
+internal data class QuranAudioData(
+    val surah: Int,
+    val url: String,
+    val durationMs: Long?,
+    val recitationId: Int,
+    val reciterName: String,
+    val timings: JSONArray
+)
+
+internal object QuranRepository {
+    private const val API = "https://api.quranpedia.net/v2"
+    private const val TAFSIR_ID = 2012
+    private const val RIWAYAH = "hafs"
+    private const val CONNECT_TIMEOUT = 15_000
+    private const val READ_TIMEOUT = 30_000
+
+    private val approvedReciters = linkedMapOf(
+        "محمود خليل الحصري" to listOf("الحصري"),
+        "محمد صديق المنشاوي" to listOf("المنشاوي", "المنشاوى"),
+        "عبد الباسط عبد الصمد" to listOf("عبدالباسط", "عبد الباسط"),
+        "مشاري العفاسي" to listOf("العفاسي", "مشاري"),
+        "ماهر المعيقلي" to listOf("المعيقلي"),
+        "عبد الرحمن السديس" to listOf("السديس")
+    )
+
+    private suspend fun getJson(path: String): JSONObject = withContext(Dispatchers.IO) {
+        val connection = (URL("$API$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT
+            readTimeout = READ_TIMEOUT
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "Thbat-Android/1.0")
+        }
+        try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (code !in 200..299) {
+                val message = runCatching { JSONObject(body).optString("message") }.getOrNull()
+                throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "تعذر جلب بيانات القرآن ($code)")
+            }
+            JSONObject(body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun loadSurahs(): List<QuranSurahInfo> {
+        val root = getJson("/surahs?mushaf=hafs")
+        val data = root.getJSONArray("data")
+        val result = buildList {
+            for (i in 0 until data.length()) {
+                val item = data.getJSONObject(i)
+                add(
+                    QuranSurahInfo(
+                        number = item.getInt("surah"),
+                        name = item.getString("name_ar"),
+                        ayahCount = item.getInt("ayah_count"),
+                        firstPage = item.optInt("first_page", 1),
+                        lastPage = item.optInt("last_page", 1),
+                        firstJuz = item.optInt("first_juz", 1)
+                    )
+                )
+            }
+        }
+        require(result.size == 114 && result.map { it.number }.toSet().size == 114) {
+            "قائمة السور الواردة من المصدر غير مكتملة"
+        }
+        return result.sortedBy { it.number }
+    }
+
+    suspend fun loadSurah(surah: Int): List<QuranAyahData> {
+        require(surah in 1..114) { "رقم السورة غير صحيح" }
+        val root = getJson("/surahs/$surah/ayahs?mushaf=hafs&tafsirs=$TAFSIR_ID")
+        val meta = root.optJSONObject("meta") ?: JSONObject()
+        val tafsirMeta = meta.optJSONArray("tafsirs") ?: JSONArray()
+        val approvedTafsir = (0 until tafsirMeta.length()).map { tafsirMeta.getJSONObject(it) }
+            .firstOrNull { it.optInt("id") == TAFSIR_ID }
+            ?: throw IllegalStateException("مصدر التفسير الميسر غير مؤكد في استجابة الخدمة")
+        require(approvedTafsir.optString("name_ar") == "التفسير الميسر") {
+            "اسم التفسير الوارد من المصدر لا يطابق التفسير المعتمد"
+        }
+        val data = root.getJSONArray("data")
+        val result = buildList {
+            for (i in 0 until data.length()) {
+                val item = data.getJSONObject(i)
+                val tafsirs = item.optJSONArray("tafsirs") ?: JSONArray()
+                val tafsir = (0 until tafsirs.length()).map { tafsirs.getJSONObject(it) }
+                    .firstOrNull { it.optInt("id") == TAFSIR_ID }
+                add(
+                    QuranAyahData(
+                        key = item.getString("key"),
+                        surah = item.getInt("surah"),
+                        number = item.getInt("ayah"),
+                        page = item.optInt("page", 0),
+                        juz = item.optInt("juz", 0),
+                        text = item.getString("text"),
+                        tafsir = tafsir?.optString("text").orEmpty()
+                    )
+                )
+            }
+        }
+        require(result.isNotEmpty() && result.all { it.text.isNotBlank() }) {
+            "لم تصل آيات صحيحة من مصدر القرآن"
+        }
+        return result
+    }
+
+    suspend fun loadHafsRecitations(): List<QuranRecitationData> {
+        val root = getJson("/recitations?files=surah&riwayah=$RIWAYAH&timings=any")
+        val data = root.getJSONArray("data")
+        val result = mutableListOf<QuranRecitationData>()
+        for (i in 0 until data.length()) {
+            val item = data.getJSONObject(i)
+            if (item.optString("riwayah") != RIWAYAH) continue
+            val reciterName = item.optString("reciter_ar")
+            val normalized = normalizeArabic(reciterName)
+            val approved = approvedReciters.keys.firstOrNull { candidate ->
+                normalized.contains(normalizeArabic(candidate)) ||
+                    approvedReciters.getValue(candidate).any { normalized.contains(normalizeArabic(it)) }
+            } ?: continue
+            result += QuranRecitationData(
+                id = item.getInt("id"),
+                reciterId = item.optInt("reciter_id"),
+                reciterName = approved,
+                title = item.optString("name_ar", "مصحف $approved"),
+                riwayah = item.optString("riwayah"),
+                files = item.optString("files"),
+                surahFilesId = item.takeIf { it.has("surah_files_id") && !it.isNull("surah_files_id") }
+                    ?.optInt("surah_files_id")
+            )
+        }
+        return result.distinctBy { it.id }
+    }
+
+    suspend fun loadSurahAudio(recitation: QuranRecitationData, surah: Int): QuranAudioData {
+        require(surah in 1..114)
+        require(recitation.riwayah == RIWAYAH)
+        val root = getJson("/recitations/${recitation.id}/surahs/$surah")
+        val data = root.getJSONObject("data")
+        val metaRecitation = root.optJSONObject("meta")?.optJSONObject("recitation")
+            ?: throw IllegalStateException("بيانات مطابقة التلاوة غير متاحة")
+        require(metaRecitation.optString("riwayah") == RIWAYAH) {
+            "التسجيل ليس برواية حفص"
+        }
+        val apiReciter = normalizeArabic(metaRecitation.optString("reciter_ar"))
+        require(apiReciter.contains(normalizeArabic(recitation.reciterName)) ||
+            approvedReciters[recitation.reciterName].orEmpty().any { apiReciter.contains(normalizeArabic(it)) }) {
+            "اسم القارئ في ملف الصوت لا يطابق الاختيار"
+        }
+        val audioUrl = data.getString("url")
+        require(audioUrl.startsWith("https://")) { "رابط الصوت غير آمن" }
+        return QuranAudioData(
+            surah = data.getInt("surah"),
+            url = audioUrl,
+            durationMs = data.takeIf { it.has("duration_ms") && !it.isNull("duration_ms") }
+                ?.optLong("duration_ms"),
+            recitationId = recitation.id,
+            reciterName = recitation.reciterName,
+            timings = data.optJSONArray("ayahs") ?: JSONArray()
+        )
+    }
+
+    suspend fun saveSurahOffline(context: Context, surah: Int): File = withContext(Dispatchers.IO) {
+        val raw = fetchRaw("$API/surahs/$surah/ayahs?mushaf=hafs&tafsirs=$TAFSIR_ID")
+        val parsed = JSONObject(raw)
+        val ayahs = parsed.getJSONArray("data")
+        require(ayahs.length() > 0)
+        val textRows = JSONArray()
+        val tafsirRows = JSONArray()
+        for (i in 0 until ayahs.length()) {
+            val ayah = ayahs.getJSONObject(i)
+            textRows.put(
+                JSONObject()
+                    .put("key", ayah.getString("key"))
+                    .put("surah", ayah.getInt("surah"))
+                    .put("ayah", ayah.getInt("ayah"))
+                    .put("page", ayah.optInt("page"))
+                    .put("juz", ayah.optInt("juz"))
+                    .put("text", ayah.getString("text"))
+            )
+            val tafsirs = ayah.optJSONArray("tafsirs") ?: JSONArray()
+            val tafsir = (0 until tafsirs.length()).map { tafsirs.getJSONObject(it) }
+                .firstOrNull { it.optInt("id") == TAFSIR_ID }
+            if (tafsir != null && tafsir.optString("text").isNotBlank()) {
+                tafsirRows.put(
+                    JSONObject()
+                        .put("key", ayah.getString("key"))
+                        .put("surah", surah)
+                        .put("ayah", ayah.getInt("ayah"))
+                        .put("text", tafsir.getString("text"))
+                )
+            }
+        }
+        require(textRows.length() == ayahs.length()) { "بيانات النص غير مكتملة" }
+        require(tafsirRows.length() == ayahs.length()) { "بيانات التفسير الميسر غير مكتملة" }
+
+        val base = File(context.filesDir, "quran/offline/hafs/$surah")
+        val canonicalBase = base.canonicalFile
+        val canonicalRoot = File(context.filesDir, "quran/offline/hafs").canonicalFile
+        require(canonicalBase.path.startsWith(canonicalRoot.path + File.separator) ||
+            canonicalBase == canonicalRoot)
+        require(canonicalBase.mkdirs() || canonicalBase.isDirectory)
+
+        writeAtomically(File(canonicalBase, "text.json"), textRows.toString())
+        writeAtomically(File(canonicalBase, "tafsir.json"), tafsirRows.toString())
+        val manifest = JSONObject()
+            .put("schema", 1)
+            .put("riwayah", RIWAYAH)
+            .put("surah", surah)
+            .put("source", "Quranpedia API / King Fahd Complex Tafsir 2012")
+            .put("tafsirId", TAFSIR_ID)
+            .put("textSha256", sha256(File(canonicalBase, "text.json")))
+            .put("tafsirSha256", sha256(File(canonicalBase, "tafsir.json")))
+            .put("ayahCount", ayahs.length())
+        writeAtomically(File(canonicalBase, "manifest.json"), manifest.toString())
+        canonicalBase
+    }
+
+    suspend fun downloadAudio(audio: QuranAudioData, destination: File): String = withContext(Dispatchers.IO) {
+        require(audio.url.startsWith("https://"))
+        val parent = destination.parentFile ?: error("مسار حفظ الصوت غير صالح")
+        require(parent.mkdirs() || parent.isDirectory)
+        val canonicalParent = parent.canonicalFile
+        val canonicalDestination = destination.canonicalFile
+        require(canonicalDestination.path.startsWith(canonicalParent.path + File.separator))
+        val part = File(canonicalParent, destination.name + ".part")
+        val connection = (URL(audio.url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = CONNECT_TIMEOUT
+            readTimeout = 60_000
+            setRequestProperty("User-Agent", "Thbat-Android/1.0")
+        }
+        try {
+            val code = connection.responseCode
+            require(code in 200..299) { "تعذر تنزيل التلاوة ($code)" }
+            BufferedInputStream(connection.inputStream).use { input ->
+                FileOutputStream(part).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                    }
+                    output.fd.sync()
+                }
+            }
+            require(isMp3(part)) { "الملف المستلم ليس ملف MP3 صالحاً مبدئياً" }
+            if (canonicalDestination.exists()) canonicalDestination.delete()
+            check(part.renameTo(canonicalDestination)) { "تعذر تثبيت ملف التلاوة" }
+            sha256(canonicalDestination)
+        } catch (error: Throwable) {
+            part.delete()
+            throw error
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun fetchRaw(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = CONNECT_TIMEOUT
+            readTimeout = READ_TIMEOUT
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "Thbat-Android/1.0")
+        }
+        try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (code !in 200..299) throw IllegalStateException("تعذر تنزيل بيانات السورة ($code)")
+            return body
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun writeAtomically(target: File, content: String) {
+        val temporary = File(target.parentFile, target.name + ".tmp")
+        FileOutputStream(temporary).use {
+            it.write(content.toByteArray(Charsets.UTF_8))
+            it.fd.sync()
+        }
+        if (target.exists()) target.delete()
+        check(temporary.renameTo(target)) { "تعذر حفظ بيانات القرآن محلياً" }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun isMp3(file: File): Boolean = runCatching {
+        java.io.RandomAccessFile(file, "r").use { audio ->
+            if (audio.length() < 4L) return@use false
+            val header = ByteArray(3)
+            audio.readFully(header)
+            val id3 = header[0] == 'I'.code.toByte() &&
+                header[1] == 'D'.code.toByte() && header[2] == '3'.code.toByte()
+            val first = header[0].toInt() and 0xFF
+            val second = header[1].toInt() and 0xFF
+            id3 || (first == 0xFF && (second and 0xE0) == 0xE0)
+        }
+    }.getOrDefault(false)
+
+    private fun normalizeArabic(value: String): String =
+        value.replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+            .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+            .replace("ى", "ي").replace("ة", "ه")
+            .replace(" ", "")
+}
