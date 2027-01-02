@@ -31,11 +31,16 @@ sealed interface LocationLookup {
     data class Failed(val reason: String) : LocationLookup
 }
 
-class LocationRepository(context: Context) {
+interface LocationDataSource {
+    fun isLocationEnabled(): Boolean
+    suspend fun resolveCurrentLocation(hasFineLocation: Boolean): LocationLookup
+}
+
+class LocationRepository(context: Context) : LocationDataSource {
     private val appContext = context.applicationContext
     private val fusedClient = LocationServices.getFusedLocationProviderClient(appContext)
 
-    fun isLocationEnabled(): Boolean {
+    override fun isLocationEnabled(): Boolean {
         val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         return runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) manager.isLocationEnabled
@@ -45,7 +50,7 @@ class LocationRepository(context: Context) {
     }
 
     @Suppress("MissingPermission")
-    suspend fun resolveCurrentLocation(hasFineLocation: Boolean): LocationLookup {
+    override suspend fun resolveCurrentLocation(hasFineLocation: Boolean): LocationLookup {
         if (!isLocationEnabled()) return LocationLookup.Disabled
         return try {
             val request = CurrentLocationRequest.Builder()
