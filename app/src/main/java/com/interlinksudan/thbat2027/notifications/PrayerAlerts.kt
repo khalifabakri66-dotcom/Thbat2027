@@ -128,160 +128,39 @@ object PrayerAlerts {
     const val EXTRA_PRAYER_NAME = "com.interlinksudan.thbat2027.PRAYER_NAME"
     private val screenPrayerNames = listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA")
 
-    /**
-     * Keep precise device coordinates in a dedicated preferences file so Android
-     * Auto Backup and device-to-device transfer can exclude them without losing
-     * the user's ordinary app settings.
-     */
-    private fun deviceLocationPreferences(context: Context) =
-        context.getSharedPreferences(LOCATION_PREFS, Context.MODE_PRIVATE)
+    fun saveCity(context: Context, city: City) = PrayerAlertPreferences.saveCity(context, city)
 
-    private fun migrateDeviceLocationPreferences(context: Context) {
-        val appPrefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!appPrefs.contains(KEY_DEVICE_LOCATION)) return
-        val locationPrefs = deviceLocationPreferences(context)
-        if (!locationPrefs.contains(KEY_DEVICE_LOCATION)) {
-            locationPrefs.edit()
-                .putBoolean(KEY_DEVICE_LOCATION, appPrefs.getBoolean(KEY_DEVICE_LOCATION, false))
-                .putString(KEY_LATITUDE, appPrefs.getString(KEY_LATITUDE, null))
-                .putString(KEY_LONGITUDE, appPrefs.getString(KEY_LONGITUDE, null))
-                .putString(KEY_DEVICE_AREA_LABEL, appPrefs.getString(KEY_DEVICE_AREA_LABEL, null))
-                .apply()
-        }
-        appPrefs.edit()
-            .remove(KEY_DEVICE_LOCATION).remove(KEY_LATITUDE).remove(KEY_LONGITUDE)
-            .remove(KEY_DEVICE_AREA_LABEL).apply()
-    }
+    fun saveDeviceLocation(context: Context, nearestCity: City, latitude: Double, longitude: Double) =
+        PrayerAlertPreferences.saveDeviceLocation(context, nearestCity, latitude, longitude)
 
-    fun saveCity(context: Context, city: City) {
-        migrateDeviceLocationPreferences(context)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_CITY, city.name).putString(KEY_STATE, city.state).apply()
-        deviceLocationPreferences(context).edit().clear().putBoolean(KEY_DEVICE_LOCATION, false).apply()
-    }
+    fun selectedCity(context: Context): City = PrayerAlertPreferences.selectedCity(context)
 
-    fun saveDeviceLocation(context: Context, nearestCity: City, latitude: Double, longitude: Double) {
-        migrateDeviceLocationPreferences(context)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_CITY, nearestCity.name).putString(KEY_STATE, nearestCity.state).apply()
-        deviceLocationPreferences(context).edit()
-            .putBoolean(KEY_DEVICE_LOCATION, true)
-            .putString(KEY_LATITUDE, latitude.toString()).putString(KEY_LONGITUDE, longitude.toString())
-            .putString(KEY_DEVICE_AREA_LABEL, nearestCity.deviceAreaLabel).apply()
-    }
+    private fun migrateLegacySettings(context: Context) = PrayerAlertPreferences.migrateLegacySettings(context)
 
-    fun selectedCity(context: Context): City {
-        migrateDeviceLocationPreferences(context)
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val locationPrefs = deviceLocationPreferences(context)
-        val name = prefs.getString(KEY_CITY, null)
-        val state = prefs.getString(KEY_STATE, null)
-        val areaLabel = locationPrefs.getString(KEY_DEVICE_AREA_LABEL, null)
-        val nearest = SudanCities.cities.firstOrNull { it.name == name && it.state == state } ?: SudanCities.default
-        if (!locationPrefs.getBoolean(KEY_DEVICE_LOCATION, false)) return nearest
-        val latitude = locationPrefs.getString(KEY_LATITUDE, null)?.toDoubleOrNull()
-        val longitude = locationPrefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
-        if (latitude == null || longitude == null || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return nearest
-        if (name == "موقعك الحالي") {
-            return City("موقعك الحالي", "", latitude, longitude, isDeviceLocation = true, deviceAreaLabel = areaLabel)
-        }
-        return nearest.copy(latitude = latitude, longitude = longitude, isDeviceLocation = true, deviceAreaLabel = areaLabel)
-    }
+    fun isStatusEnabled(context: Context): Boolean = PrayerAlertPreferences.isStatusEnabled(context)
+    fun isAdhanEnabled(context: Context): Boolean = PrayerAlertPreferences.isAdhanEnabled(context)
+    fun setStatusEnabled(context: Context, enabled: Boolean) = PrayerAlertPreferences.setStatusEnabled(context, enabled)
+    fun setAdhanEnabled(context: Context, enabled: Boolean) = PrayerAlertPreferences.setAdhanEnabled(context, enabled)
 
-    // Migrate the old combined switch once, preserving the user's previous behaviour.
-    private fun migrateLegacySettings(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.contains(KEY_STATUS_ENABLED) || !prefs.contains(KEY_ADHAN_ENABLED)) {
-            val legacyValue = prefs.getBoolean(KEY_LEGACY_ENABLED, false)
-            prefs.edit()
-                .putBoolean(KEY_STATUS_ENABLED, prefs.getBoolean(KEY_STATUS_ENABLED, legacyValue))
-                .putBoolean(KEY_ADHAN_ENABLED, prefs.getBoolean(KEY_ADHAN_ENABLED, legacyValue))
-                .apply()
-        }
-    }
-
-    fun isStatusEnabled(context: Context): Boolean {
-        migrateLegacySettings(context)
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_STATUS_ENABLED, false)
-    }
-
-    fun isAdhanEnabled(context: Context): Boolean {
-        migrateLegacySettings(context)
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ADHAN_ENABLED, false)
-    }
-
-    fun setStatusEnabled(context: Context, enabled: Boolean) {
-        migrateLegacySettings(context)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STATUS_ENABLED, enabled).apply()
-    }
-
-    fun setAdhanEnabled(context: Context, enabled: Boolean) {
-        migrateLegacySettings(context)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ADHAN_ENABLED, enabled).apply()
-    }
-
-    fun prayerAlertMode(context: Context, prayerName: String): PrayerAlertMode {
-        if (prayerName !in screenPrayerNames) return PrayerAlertMode.OFF
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return PrayerAlertMode.fromStoredValue(
-            prefs.getString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, PrayerAlertMode.SOUND.name)
-        )
-    }
-
+    fun prayerAlertMode(context: Context, prayerName: String): PrayerAlertMode =
+        PrayerAlertPreferences.prayerAlertMode(context, prayerName)
     fun isPrayerScreenEnabled(context: Context, prayerName: String): Boolean =
-        prayerAlertMode(context, prayerName) == PrayerAlertMode.VIDEO
-
+        PrayerAlertPreferences.isPrayerScreenEnabled(context, prayerName)
     fun isPrayerVideoEnabled(context: Context, prayerName: String): Boolean =
-        prayerAlertMode(context, prayerName) == PrayerAlertMode.VIDEO
-
+        PrayerAlertPreferences.isPrayerVideoEnabled(context, prayerName)
     fun shouldPlayDefaultVideoAudio(context: Context, prayerName: String?): Boolean =
-        prayerName != null && isPrayerVideoEnabled(context, prayerName) &&
-            adhanScreenMediaType(context) != "video"
-
+        prayerName != null && isPrayerVideoEnabled(context, prayerName) && adhanScreenMediaType(context) != "video"
     fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
-        prayerAlertMode(context, prayerName) == PrayerAlertMode.SOUND
-
+        PrayerAlertPreferences.isPrayerAdhanEnabled(context, prayerName)
     fun isPrayerFeatureEnabled(context: Context, prayerName: String): Boolean =
-        prayerAlertMode(context, prayerName) != PrayerAlertMode.OFF
-
-    fun setPrayerAlertMode(context: Context, prayerName: String, mode: PrayerAlertMode) {
-        if (prayerName !in screenPrayerNames) return
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, mode.name)
-            // Keep legacy flags synchronized for safe downgrade compatibility.
-            .putBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, mode.hasScreen)
-            .putBoolean(KEY_PRAYER_ADHAN_PREFIX + prayerName, mode.hasSound)
-            .apply()
-    }
-
-    private fun migratePrayerAlertModes(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_PRAYER_ALERT_MODE_MIGRATED, false)) return
-        val globalSoundWasEnabled = prefs.getBoolean(KEY_ADHAN_ENABLED, false)
-        val edit = prefs.edit()
-        screenPrayerNames.forEach { prayerName ->
-            val screen = prefs.getBoolean(KEY_PRAYER_SCREEN_PREFIX + prayerName, false)
-            val sound = prefs.getBoolean(KEY_PRAYER_ADHAN_PREFIX + prayerName, false) || globalSoundWasEnabled
-            val mode = when {
-                screen -> PrayerAlertMode.VIDEO
-                sound -> PrayerAlertMode.SOUND
-                else -> PrayerAlertMode.SOUND
-            }
-            edit.putString(KEY_PRAYER_ALERT_MODE_PREFIX + prayerName, mode.name)
-        }
-        edit.putBoolean(KEY_PRAYER_ALERT_MODE_MIGRATED, true)
-        if (globalSoundWasEnabled) edit.putBoolean(KEY_ADHAN_ENABLED, false)
-        edit.apply()
-    }
-
-    fun isAnyPrayerScreenEnabled(context: Context): Boolean =
-        screenPrayerNames.any { isPrayerScreenEnabled(context, it) }
-
-    fun isAnyPrayerAdhanEnabled(context: Context): Boolean =
-        screenPrayerNames.any { isPrayerAdhanEnabled(context, it) }
-
+        PrayerAlertPreferences.isPrayerFeatureEnabled(context, prayerName)
+    fun setPrayerAlertMode(context: Context, prayerName: String, mode: PrayerAlertMode) =
+        PrayerAlertPreferences.setPrayerAlertMode(context, prayerName, mode)
+    private fun migratePrayerAlertModes(context: Context) = PrayerAlertPreferences.migratePrayerAlertModes(context)
+    fun isAnyPrayerScreenEnabled(context: Context): Boolean = PrayerAlertPreferences.isAnyPrayerScreenEnabled(context)
+    fun isAnyPrayerAdhanEnabled(context: Context): Boolean = PrayerAlertPreferences.isAnyPrayerAdhanEnabled(context)
     fun isAnyPrayerDefaultVideoAudioEnabled(context: Context): Boolean =
-        screenPrayerNames.any { shouldPlayDefaultVideoAudio(context, it) }
+        PrayerAlertPreferences.isAnyPrayerDefaultVideoAudioEnabled(context)
 
     fun showPrayerScreenAlert(context: Context, prayerName: String, prayerLabel: String) {
         if (!isPrayerScreenEnabled(context, prayerName)) return
