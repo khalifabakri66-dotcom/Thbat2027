@@ -292,7 +292,7 @@ internal fun QuranTabScreen(
             )
         } else {
             val heading = when (selectedMode) {
-                "التفسير" -> "تفسير الآية"
+                "التفسير" -> "التفسير الميسر"
                 else -> "موضع القراءة"
             }
             Column(
@@ -306,7 +306,7 @@ internal fun QuranTabScreen(
                 Text(heading, color = accent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "سيُعرض محتوى المصحف من المصدر المعتمد بعد جلب بيانات الرواية المختارة والتحقق منها.",
+                    "سيُعرض التفسير الميسر أسفل الآية بعد ربط مصدره الموثوق والتحقق من توافق ترقيمه مع مصحف حفص.",
                     color = foreground,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
