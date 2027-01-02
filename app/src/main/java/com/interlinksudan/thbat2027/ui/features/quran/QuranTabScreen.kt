@@ -43,22 +43,75 @@ private data class ReciterCandidate(val id: String, val name: String)
 private data class OfflineQuranItem(val id: String, val riwayaId: String, val title: String, val type: String, val file: File)
 
 private suspend fun scanOfflineQuran(root: File): List<OfflineQuranItem> = withContext(Dispatchers.IO) {
-    if (!root.isDirectory) return@withContext emptyList()
+    val canonicalRoot = runCatching { root.canonicalFile }.getOrNull()
+        ?: return@withContext emptyList()
+    val riwaya = quranRiwayat.single()
+    val riwayaDir = File(canonicalRoot, riwaya.id)
+    if (!riwayaDir.isDirectory || !riwayaDir.canonicalPath.startsWith(canonicalRoot.path + File.separator)) {
+        return@withContext emptyList()
+    }
+
     buildList {
-        quranRiwayat.forEach { riwaya ->
-            val riwayaDir = File(root, riwaya.id)
-            if (!riwayaDir.isDirectory) return@forEach
-            riwayaDir.listFiles()?.filter { it.isDirectory }?.forEach { surahDir ->
-                val surahTitle = surahDir.name
-                listOf(
-                    "text.json" to "نص قرآني",
-                    "audio.mp3" to "تلاوة صوتية",
-                    "tafsir.json" to "تفسير"
-                ).forEach { (fileName, typeTitle) ->
-                    val file = File(surahDir, fileName)
-                    if (file.isFile && file.length() > 0L) {
-                        add(OfflineQuranItem("${riwaya.id}_${surahTitle}_${fileName}", riwaya.id, "سورة ${surahTitle} · ${typeTitle}", typeTitle, file))
+        riwayaDir.listFiles()?.filter { it.isDirectory }?.forEach { surahDir ->
+            val surahNumber = surahDir.name.toIntOrNull() ?: return@forEach
+            if (surahNumber !in 1..114) return@forEach
+            val canonicalSurah = runCatching { surahDir.canonicalFile }.getOrNull()
+                ?: return@forEach
+            if (!canonicalSurah.canonicalPath.startsWith(riwayaDir.canonicalPath + File.separator)) {
+                return@forEach
+            }
+
+            val candidates = listOf(
+                "text.json" to "نص قرآني",
+                "audio.mp3" to "تلاوة صوتية",
+                "tafsir.json" to "تفسير"
+            )
+            candidates.forEach { (fileName, typeTitle) ->
+                val file = File(canonicalSurah, fileName)
+                val canonicalFile = runCatching { file.canonicalFile }.getOrNull()
+                    ?: return@forEach
+                if (!canonicalFile.canonicalPath.startsWith(canonicalSurah.canonicalPath + File.separator) ||
+                    !canonicalFile.isFile || canonicalFile.length() == 0L
+                ) return@forEach
+
+                val structurallyReadable = when (fileName) {
+                    "text.json", "tafsir.json" -> runCatching {
+                        val raw = canonicalFile.readText()
+                        org.json.JSONObject(raw)
+                        true
+                    }.getOrElse {
+                        runCatching {
+                            org.json.JSONArray(canonicalFile.readText())
+                            true
+                        }.getOrDefault(false)
                     }
+                    "audio.mp3" -> runCatching {
+                        java.io.RandomAccessFile(canonicalFile, "r").use { audio ->
+                            if (audio.length() < 4L) false
+                            else {
+                                val header = ByteArray(3)
+                                audio.readFully(header)
+                                val hasId3 = header[0] == 'I'.code.toByte() &&
+                                    header[1] == 'D'.code.toByte() &&
+                                    header[2] == '3'.code.toByte()
+                                val first = header[0].toInt() and 0xFF
+                                val second = header[1].toInt() and 0xFF
+                                hasId3 || (first == 0xFF && (second and 0xE0) == 0xE0)
+                            }
+                        }
+                    }.getOrDefault(false)
+                    else -> false
+                }
+                if (structurallyReadable) {
+                    add(
+                        OfflineQuranItem(
+                            "${riwaya.id}_${surahNumber}_${fileName}",
+                            riwaya.id,
+                            "سورة ${surahNumber} · ${typeTitle}",
+                            typeTitle,
+                            canonicalFile
+                        )
+                    )
                 }
             }
         }
