@@ -19,21 +19,51 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private data class QuranRiwaya(val id: String, val title: String, val narrator: String)
 
 private data class ReciterCandidate(val id: String, val name: String)
+
+private data class OfflineQuranItem(val id: String, val riwayaId: String, val title: String, val type: String, val file: File)
+
+private suspend fun scanOfflineQuran(root: File): List<OfflineQuranItem> = withContext(Dispatchers.IO) {
+    if (!root.isDirectory) return@withContext emptyList()
+    buildList {
+        quranRiwayat.forEach { riwaya ->
+            val riwayaDir = File(root, riwaya.id)
+            if (!riwayaDir.isDirectory) return@forEach
+            riwayaDir.listFiles()?.filter { it.isDirectory }?.forEach { surahDir ->
+                val surahTitle = surahDir.name
+                listOf(
+                    "text.json" to "نص قرآني",
+                    "audio.mp3" to "تلاوة صوتية",
+                    "tafsir.json" to "تفسير"
+                ).forEach { (fileName, typeTitle) ->
+                    val file = File(surahDir, fileName)
+                    if (file.isFile && file.length() > 0L) {
+                        add(OfflineQuranItem("${riwaya.id}_${surahTitle}_${fileName}", riwaya.id, "سورة ${surahTitle} · ${typeTitle}", typeTitle, file))
+                    }
+                }
+            }
+        }
+    }
+}
 
 private val quranRiwayat = listOf(
     QuranRiwaya("hafs", "حفص", "عن عاصم"),
@@ -111,6 +141,19 @@ internal fun QuranTabScreen(
     var selectedReciterId by remember { mutableStateOf("husary") }
     var searchQuery by remember { mutableStateOf("") }
     var selectedMode by remember { mutableStateOf("القراءة") }
+    var contentSource by remember { mutableStateOf("عبر الإنترنت") }
+    var offlineItems by remember { mutableStateOf<List<OfflineQuranItem>>(emptyList()) }
+    var offlineLoading by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val offlineRoot = remember(context) { File(context.filesDir, "quran/offline") }
+
+    LaunchedEffect(contentSource) {
+        if (contentSource == "المحفوظ في الهاتف") {
+            offlineLoading = true
+            offlineItems = scanOfflineQuran(offlineRoot)
+            offlineLoading = false
+        }
+    }
 
     val accent = if (dark) Color(0xFFD9B968) else Color(0xFF8C6B2C)
     val surface = if (dark) Color(0xFF103D32) else Color(0xFFFFFCF5)
@@ -139,6 +182,39 @@ internal fun QuranTabScreen(
             fontSize = 13.sp,
             textAlign = TextAlign.Center
         )
+
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("عبر الإنترنت", "المحفوظ في الهاتف").forEach { source ->
+                FilterChip(selected = contentSource == source, onClick = { contentSource = source }, label = { Text(source) }, modifier = Modifier.weight(1f))
+            }
+        }
+
+        if (contentSource == "المحفوظ في الهاتف") {
+            val visibleOffline = offlineItems.filter { it.riwayaId == selectedRiwayaId }
+            Text("المحتوى المحفوظ على هذا الهاتف", color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (offlineLoading) {
+                Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text("جارٍ فحص الملفات المحفوظة…", color = foreground)
+                }
+            } else if (visibleOffline.isEmpty()) {
+                Column(Modifier.weight(1f).fillMaxWidth().background(surface, RoundedCornerShape(20.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text("لا يوجد محتوى محفوظ لهذه الرواية", color = accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("عند تنزيل النص أو التلاوة أو التفسير، سيظهر هنا ويمكن الوصول إليه دون إنترنت.", color = foreground, textAlign = TextAlign.Center, fontSize = 13.sp)
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(visibleOffline, key = { it.id }) { item ->
+                        Column(Modifier.fillMaxWidth().background(surface, RoundedCornerShape(14.dp)).border(1.dp, accent.copy(alpha = .25f), RoundedCornerShape(14.dp)).padding(12.dp)) {
+                            Text(item.title, color = foreground, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text("${item.file.length() / 1024} KB · محفوظ على الهاتف", color = foreground.copy(alpha = .7f), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            Text("تُعرض الملفات الموجودة فعلياً على الهاتف فقط.", color = foreground.copy(alpha = .65f), fontSize = 11.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        } else {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("القراءة", "الاستماع", "التفسير").forEach { mode ->
@@ -247,6 +323,8 @@ internal fun QuranTabScreen(
                     textAlign = TextAlign.Center
                 )
             }
+        }
+
         }
 
         Row(
