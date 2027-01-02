@@ -42,6 +42,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
@@ -82,7 +83,6 @@ import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModelFactory
 import com.interlinksudan.thbat2027.ui.location.LocationViewModel
 import com.interlinksudan.thbat2027.ui.location.LocationViewModelFactory
-import androidx.compose.runtime.collectAsState
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
@@ -125,18 +125,18 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
         factory = remember(context) { AppStartupViewModelFactory(context.applicationContext) }
     )
     val navigationViewModel: AppNavigationViewModel = viewModel()
-    val navigationState by navigationViewModel.state.collectAsState()
+    val navigationState by navigationViewModel.state.collectAsStateWithLifecycle()
     val showSettings = navigationState.showSettings
     val showAdhanDetails = navigationState.showAdhanDetails
     val settingsViewModel: SettingsViewModel = viewModel(
         factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
     )
-    val settingsState by settingsViewModel.state.collectAsState()
-    val audioPreviewState by settingsViewModel.audioPreviewState.collectAsState()
+    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+    val audioPreviewState by settingsViewModel.audioPreviewState.collectAsStateWithLifecycle()
     val locationViewModel: LocationViewModel = viewModel(
         factory = remember(context) { LocationViewModelFactory(context.applicationContext) }
     )
-    val locationState by locationViewModel.state.collectAsState()
+    val locationState by locationViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(locationState.result) {
         locationState.result?.let { result ->
             settingsViewModel.setDeviceLocation(result.city, result.latitude, result.longitude)
