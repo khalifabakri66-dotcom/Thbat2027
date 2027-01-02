@@ -25,15 +25,16 @@ import kotlinx.coroutines.launch
  */
 class SettingsViewModel(
     private val repository: SettingsDataSource,
-    private val audioPreviewController: AdhanPreviewController
+    private val audioPreviewController: AdhanPreviewController? = null
 ) : ViewModel() {
     private val _audioPreviewState = MutableStateFlow(AdhanPreviewState())
     val audioPreviewState: StateFlow<AdhanPreviewState> = _audioPreviewState.asStateFlow()
 
     private fun loadAudioPreview(uri: String?) {
-        val loaded = audioPreviewController.load(
+        val controller = audioPreviewController ?: return
+        val loaded = controller.load(
             uri,
-            onCompletion = { _audioPreviewState.value = audioPreviewController.snapshot().copy(positionMs = 0, isPlaying = false) },
+            onCompletion = { _audioPreviewState.value = controller.snapshot().copy(positionMs = 0, isPlaying = false) },
             onError = { message -> _audioPreviewState.update { it.copy(isPlaying = false, message = message) } }
         )
         _audioPreviewState.value = loaded
@@ -44,26 +45,28 @@ class SettingsViewModel(
 
     init {
         loadAudioPreview(_state.value.adhanAudioUri)
-        viewModelScope.launch {
-            while (isActive) {
-                if (_audioPreviewState.value.isPlaying) {
-                    _audioPreviewState.value = audioPreviewController.snapshot()
+        if (audioPreviewController != null) {
+            viewModelScope.launch {
+                while (isActive) {
+                    if (_audioPreviewState.value.isPlaying) {
+                        _audioPreviewState.value = audioPreviewController.snapshot()
+                    }
+                    delay(250L)
                 }
-                delay(250L)
             }
         }
     }
 
     fun toggleAudioPreview() {
-        _audioPreviewState.value = audioPreviewController.toggle()
+        _audioPreviewState.value = audioPreviewController?.toggle() ?: AdhanPreviewState(message = "معاينة الصوت غير متاحة.")
     }
 
     fun stopAudioPreview() {
-        _audioPreviewState.value = audioPreviewController.stopAndReset()
+        _audioPreviewState.value = audioPreviewController?.stopAndReset() ?: AdhanPreviewState()
     }
 
     fun seekAudioPreview(positionMs: Int) {
-        _audioPreviewState.value = audioPreviewController.seekTo(positionMs)
+        _audioPreviewState.value = audioPreviewController?.seekTo(positionMs) ?: AdhanPreviewState()
     }
 
     fun selectCity(city: City) {
@@ -115,7 +118,7 @@ class SettingsViewModel(
     }
 
     override fun onCleared() {
-        audioPreviewController.release()
+        audioPreviewController?.release()
         super.onCleared()
     }
 
