@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.data.location.DeviceLocationRepository
+import com.interlinksudan.thbat2027.data.location.DeviceLocationResult
 import com.interlinksudan.thbat2027.data.settings.SettingsRepository
 import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
 import com.interlinksudan.thbat2027.data.settings.SettingsSnapshot
@@ -18,7 +20,8 @@ import kotlinx.coroutines.flow.update
  * لا يحتوي على Activity أو عناصر Compose.
  */
 class SettingsViewModel(
-    private val repository: SettingsDataSource
+    private val repository: SettingsDataSource,
+    private val locationRepository: DeviceLocationRepository
 ) : ViewModel() {
     private val _state = MutableStateFlow(repository.load())
     val state: StateFlow<SettingsSnapshot> = _state.asStateFlow()
@@ -27,6 +30,11 @@ class SettingsViewModel(
         repository.saveCity(city)
         _state.update { it.copy(city = city) }
     }
+
+    fun isLocationEnabled(): Boolean = locationRepository.isLocationEnabled()
+
+    suspend fun resolveDeviceLocation(hasFineLocation: Boolean): DeviceLocationResult? =
+        locationRepository.resolveCurrentLocation(hasFineLocation)
 
     fun setDeviceLocation(city: City, latitude: Double, longitude: Double) {
         val savedCity = repository.saveDeviceLocation(city, latitude, longitude)
@@ -83,6 +91,6 @@ class SettingsViewModelFactory(
         if (!modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
-        return SettingsViewModel(SettingsRepository(applicationContext)) as T
+        return SettingsViewModel(SettingsRepository(applicationContext), DeviceLocationRepository(applicationContext)) as T
     }
 }
