@@ -78,6 +78,10 @@ class HomeViewModel(private val repository: HomeDataSource) : ViewModel() {
         _state.update { it.copy(cardOrder = updated) }
     }
 
+    fun refreshPrayerAlerts(city: City) {
+        repository.refreshPrayerAlerts(city)
+    }
+
     fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int) {
         repository.saveManualPrayerTime(prayer, hour, minute)
         _state.update { it.copy(manualTimesRevision = it.manualTimesRevision + 1) }
