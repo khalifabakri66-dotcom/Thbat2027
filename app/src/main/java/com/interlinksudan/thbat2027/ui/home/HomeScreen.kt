@@ -225,7 +225,7 @@ internal fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
-    val defaultHomeCardOrder = listOf("prayer_times", "occasion", "quran", "hadith", "duas", "adhkar", "qibla")
+    val defaultHomeCardOrder = listOf("prayer_times", "occasion", "hadith", "duas", "adhkar", "qibla")
     val homeListState = rememberLazyListState()
     val reorderableHomeState = rememberReorderableLazyListState(homeListState) { from, to ->
         homeViewModel.reorderCards(from.index, to.index)
@@ -709,7 +709,8 @@ internal fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 renderHomeCard("prayer")
-                val sectionKeys = (homeCardOrder.filter { it != "prayer" } + "settings_entry").distinct()
+                val approvedSectionKeys = listOf("prayer_times", "occasion", "hadith", "duas", "adhkar", "qibla")
+                val sectionKeys = (homeCardOrder.filter { it in approvedSectionKeys } + approvedSectionKeys.filterNot { it in homeCardOrder }).distinct()
                 sectionKeys.chunked(4).forEach { rowKeys ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         rowKeys.forEach { key ->
