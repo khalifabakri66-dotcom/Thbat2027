@@ -1,6 +1,8 @@
 package com.interlinksudan.thbat2027
 
 import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewDataSource
+import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewState
 import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
 import com.interlinksudan.thbat2027.data.settings.SettingsSnapshot
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
@@ -9,14 +11,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Before
+import org.junit.After
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 
 class SettingsViewModelTest {
+    @Before fun setMainDispatcher() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
+    @After fun resetMainDispatcher() { Dispatchers.resetMain() }
+
     private val khartoum = City("الخرطوم", "الخرطوم", 15.5007, 32.5599)
 
     @Test
     fun changingAppearancePersistsAndUpdatesState() {
         val source = FakeSettingsSource(khartoum)
-        val viewModel = SettingsViewModel(source)
+        val viewModel = SettingsViewModel(source, FakePreview())
 
         viewModel.setDark(false)
         viewModel.setFont("amiri")
@@ -31,7 +42,7 @@ class SettingsViewModelTest {
 
     @Test
     fun fontScaleIsClampedToSupportedRange() {
-        val viewModel = SettingsViewModel(FakeSettingsSource(khartoum))
+        val viewModel = SettingsViewModel(FakeSettingsSource(khartoum), FakePreview())
 
         viewModel.setFontScale(2.0f)
 
@@ -49,6 +60,16 @@ class SettingsViewModelTest {
         assertEquals(omdurman, viewModel.state.value.city)
         assertEquals(omdurman, source.snapshot.city)
         assertTrue(source.citySaved)
+    }
+
+    private class FakePreview : AdhanPreviewDataSource {
+        override fun load(uri: String?, onCompletion: () -> Unit, onError: (String) -> Unit) = AdhanPreviewState(available = true)
+        override fun toggle() = AdhanPreviewState(available = true)
+        override fun pause() = AdhanPreviewState(available = true)
+        override fun stopAndReset() = AdhanPreviewState(available = true)
+        override fun seekTo(positionMs: Int) = AdhanPreviewState(available = true, positionMs = positionMs)
+        override fun snapshot() = AdhanPreviewState(available = true)
+        override fun release() = Unit
     }
 
     private class FakeSettingsSource(initialCity: City) : SettingsDataSource {
