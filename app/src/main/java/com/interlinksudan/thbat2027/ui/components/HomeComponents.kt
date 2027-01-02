@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -124,7 +125,7 @@ internal fun HomeSectionIcon(key: String, dark: Boolean) {
 
 /** Stable home entry point for the settings screen; kept separate for UI verification. */
 @Composable
-internal fun HomeSettingsEntry(
+internal fun RowScope.HomeSettingsEntry(
     dark: Boolean,
     onClick: () -> Unit
 ) {
