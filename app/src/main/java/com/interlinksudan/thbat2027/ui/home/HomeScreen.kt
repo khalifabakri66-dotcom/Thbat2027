@@ -734,7 +734,7 @@ internal fun HomeScreen(
                                 HomeSettingsEntry(dark = dark, onClick = onSettings)
                             } else {
                                 Column(
-                                    Modifier.weight(1f).height(86.dp).clickable {
+                                    Modifier.weight(1f).height(96.dp).clickable {
                                         selectedHomeCard = key
                                     }.padding(horizontal = 2.dp, vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -745,11 +745,11 @@ internal fun HomeScreen(
                                     Text(
                                         title,
                                         color = if (dark) Color(0xFFE7D19A) else Color(0xFF263E34),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 2,
                                         textAlign = TextAlign.Center,
-                                        lineHeight = 13.sp
+                                        lineHeight = 14.sp
                                     )
                                 }
                             }
