@@ -1,0 +1,53 @@
+package com.interlinksudan.thbat2027.ui.home
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.batoulapps.adhan.Prayer
+import com.interlinksudan.thbat2027.data.home.HomeRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import java.time.LocalDate
+
+data class HomeState(
+    val birthdayDate: LocalDate?,
+    val cardOrder: List<String>,
+    val manualTimesRevision: Int = 0
+)
+
+class HomeViewModel(private val repository: HomeRepository) : ViewModel() {
+    private val _state = MutableStateFlow(
+        HomeState(repository.loadBirthday(), repository.loadCardOrder())
+    )
+    val state: StateFlow<HomeState> = _state.asStateFlow()
+
+    fun saveBirthday(date: LocalDate) {
+        repository.saveBirthday(date)
+        _state.update { it.copy(birthdayDate = date) }
+    }
+
+    fun reorderCards(fromIndex: Int, toIndex: Int) {
+        val current = _state.value.cardOrder
+        if (fromIndex !in current.indices || toIndex !in current.indices || fromIndex == toIndex) return
+        val updated = current.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+        repository.saveCardOrder(updated)
+        _state.update { it.copy(cardOrder = updated) }
+    }
+
+    fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int) {
+        repository.saveManualPrayerTime(prayer, hour, minute)
+        _state.update { it.copy(manualTimesRevision = it.manualTimesRevision + 1) }
+    }
+}
+
+class HomeViewModelFactory(private val applicationContext: Context) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (!modelClass.isAssignableFrom(HomeViewModel::class.java)) {
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+        return HomeViewModel(HomeRepository(applicationContext)) as T
+    }
+}
