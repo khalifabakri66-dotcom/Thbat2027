@@ -482,7 +482,7 @@ object PrayerAlerts {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             notificationManager.getNotificationChannel(STATUS_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
         ) return
-        val schedule = PrayerCalculator.calculate(city, context = context)
+        val schedule = PrayerCalculator.calculate(city)
         val next = schedule.next
         val now = System.currentTimeMillis()
         val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
@@ -536,8 +536,8 @@ object PrayerAlerts {
     fun scheduleNext(context: Context, city: City) {
         val now = Date()
         val today = LocalDate.now(ZoneId.of("Africa/Khartoum"))
-        val candidates = PrayerCalculator.calculateForDate(city, today, context) +
-            PrayerCalculator.calculateForDate(city, today.plusDays(1), context)
+        val candidates = PrayerCalculator.calculateForDate(city, today) +
+            PrayerCalculator.calculateForDate(city, today.plusDays(1))
         val scheduleEveryPrayer = isAdhanEnabled(context) || isStatusEnabled(context)
         val next = candidates.filter { moment ->
             moment.prayer != Prayer.SUNRISE && moment.time.after(now) &&
@@ -588,7 +588,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val statusEnabled = PrayerAlerts.isStatusEnabled(context)
         val prayerName = intent?.getStringExtra(PrayerAlerts.EXTRA_PRAYER_NAME)
         val prayerLabel = prayerName?.let { name ->
-            PrayerCalculator.calculate(city, context = context).moments
+            PrayerCalculator.calculate(city).moments
                 .firstOrNull { it.prayer.name == name }?.name ?: name
         } ?: "الصلاة"
         if (prayerName != null) {
