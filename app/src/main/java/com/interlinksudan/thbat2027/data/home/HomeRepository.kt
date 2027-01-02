@@ -3,7 +3,8 @@ package com.interlinksudan.thbat2027.data.home
 import android.content.Context
 import com.batoulapps.adhan.Prayer
 import java.util.Date
-import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.interlinksudan.thbat2027.data.prayer.PrayerDataSource
+import com.interlinksudan.thbat2027.data.prayer.PrayerRepository
 import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
 import com.interlinksudan.thbat2027.prayer.PrayerMoment
 import java.time.LocalDate
@@ -23,26 +24,26 @@ interface HomeDataSource {
     fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int)
 }
 
-class HomeRepository(context: Context) : HomeDataSource {
+class HomeRepository(context: Context, private val prayerRepository: PrayerDataSource = PrayerRepository(context)) : HomeDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
 
     override fun calculateSchedule(city: com.interlinksudan.thbat2027.data.City): DailyPrayerTimes =
-        PrayerCalculator.calculate(city, context = appContext)
+        prayerRepository.calculateSchedule(city)
 
     override fun calculatePrayerMoments(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
-        PrayerCalculator.calculateForDate(city, date, appContext)
+        prayerRepository.calculateForDate(city, date)
 
     override fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
         PrayerCalculator.calculateForDate(city, date, appContext)
 
     override fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
-        PrayerCalculator.shariaDate(civilDate, nowMillis, maghribMillis)
+        prayerRepository.shariaDate(civilDate, nowMillis, maghribMillis)
 
-    override fun formatPrayerTime(date: Date): String = PrayerCalculator.formatTime(date)
+    override fun formatPrayerTime(date: Date): String = prayerRepository.formatTime(date)
 
     override fun hasManualPrayerTime(prayer: Prayer): Boolean =
-        PrayerCalculator.hasActiveManualTime(appContext, prayer)
+        prayerRepository.hasManualTime(prayer)
 
     override fun loadBirthday(): LocalDate? = preferences.getString("birthday_date", null)
         ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -62,7 +63,7 @@ class HomeRepository(context: Context) : HomeDataSource {
     }
 
     override fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int) {
-        PrayerCalculator.saveManualTime(appContext, prayer, hour, minute)
+        prayerRepository.saveManualTime(prayer, hour, minute)
     }
 
     companion object {
