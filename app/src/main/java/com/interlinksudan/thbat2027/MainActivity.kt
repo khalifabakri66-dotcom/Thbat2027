@@ -164,6 +164,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     )
     val settingsState by settingsViewModel.state.collectAsState()
     val audioPreviewState by settingsViewModel.audioPreviewState.collectAsState()
+    val audioPreviewState by settingsViewModel.audioPreviewState.collectAsState()
     val locationViewModel: LocationViewModel = viewModel(
         factory = remember(context) { LocationViewModelFactory(context.applicationContext) }
     )
