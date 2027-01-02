@@ -184,7 +184,7 @@ internal fun QuranTabScreen(
             textAlign = TextAlign.Center
         )
         Text(
-            "قراءة واستماع وتفسير في شاشة موحدة",
+            "حفص عن عاصم · قراءة واستماع وتفسير في شاشة موحدة",
             Modifier.fillMaxWidth(),
             color = foreground.copy(alpha = .72f),
             fontSize = 13.sp,
