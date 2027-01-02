@@ -77,6 +77,8 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModelFactory
+import com.interlinksudan.thbat2027.ui.location.LocationViewModel
+import com.interlinksudan.thbat2027.ui.location.LocationViewModelFactory
 import androidx.compose.runtime.collectAsState
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
