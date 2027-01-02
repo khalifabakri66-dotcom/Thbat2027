@@ -74,6 +74,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.data.location.DeviceLocationResult
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
@@ -115,6 +116,8 @@ internal fun SettingsScreen(
     city: City,
     onCity: (City) -> Unit,
     onDeviceLocation: (City, Double, Double) -> Unit,
+    isLocationEnabled: () -> Boolean,
+    resolveDeviceLocation: suspend (Boolean) -> DeviceLocationResult?,
     dark: Boolean,
     onDark: (Boolean) -> Unit,
     selectedFontName: String,
@@ -264,20 +267,10 @@ internal fun SettingsScreen(
     }
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf("") }
-    val fusedLocationClient = remember(context) { LocationServices.getFusedLocationProviderClient(context) }
     val locationScope = rememberCoroutineScope()
 
     fun fetchDeviceLocation() {
-        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val locationEnabled = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                locationManager.isLocationEnabled
-            } else {
-                locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                    locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-            }
-        }.getOrDefault(false)
-        if (!locationEnabled) {
+        if (!isLocationEnabled()) {
             locating = false
             locationMessage = "خدمة الموقع مغلقة. افتح إعدادات الموقع وشغّلها، ثم ارجع واضغط «الموقع الحالي»."
             runCatching {
@@ -293,43 +286,25 @@ internal fun SettingsScreen(
         val hasFineLocation = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        val locationPriority = if (hasFineLocation) {
-            Priority.PRIORITY_HIGH_ACCURACY
-        } else {
-            Priority.PRIORITY_BALANCED_POWER_ACCURACY
-        }
-        val request = CurrentLocationRequest.Builder()
-            .setPriority(locationPriority)
-            .setMaxUpdateAgeMillis(10_000L)
-            .setDurationMillis(20_000L)
-            .build()
-        val token = CancellationTokenSource()
-        fusedLocationClient.getCurrentLocation(request, token.token)
-            .addOnSuccessListener { location ->
-                if (location == null) {
-                    locating = false
+        locationScope.launch {
+            try {
+                val result = resolveDeviceLocation(hasFineLocation)
+                if (result == null) {
                     locationMessage = "تعذّر تحديد الموقع الآن. تحقق من تشغيل خدمة الموقع وحاول مجدداً، أو اختر المدينة يدوياً."
                 } else {
-                    locationScope.launch {
-                        val areaLabel = reverseGeocodeArea(context, location.latitude, location.longitude)
-                        val nearest = nearestSudaneseCity(location.latitude, location.longitude).copy(
-                            isDeviceLocation = true,
-                            deviceAreaLabel = areaLabel
-                        )
-                        onDeviceLocation(nearest, location.latitude, location.longitude)
-                        locationMessage = if (areaLabel != null) {
-                            "تم تحديد المنطقة: $areaLabel. المواقيت محسوبة على إحداثياتك الفعلية."
-                        } else {
-                            "تم اعتماد إحداثياتك الفعلية، لكن تعذّر الحصول على اسم الحي أو المنطقة. تحقق من اتصال الإنترنت وحاول مجدداً."
-                        }
-                        locating = false
+                    onDeviceLocation(result.city, result.latitude, result.longitude)
+                    locationMessage = if (result.areaLabel != null) {
+                        "تم تحديد المنطقة: ${result.areaLabel}. المواقيت محسوبة على إحداثياتك الفعلية."
+                    } else {
+                        "تم اعتماد إحداثياتك الفعلية، لكن تعذّر الحصول على اسم الحي أو المنطقة. تحقق من اتصال الإنترنت وحاول مجدداً."
                     }
                 }
-            }
-            .addOnFailureListener {
-                locating = false
+            } catch (_: Exception) {
                 locationMessage = "تعذّر الوصول إلى الموقع. تحقق من إعدادات الموقع أو اختر المدينة يدوياً."
+            } finally {
+                locating = false
             }
+        }
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
