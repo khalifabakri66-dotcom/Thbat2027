@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.interlinksudan.thbat2027.data.location.DeviceLocationResult
 import com.interlinksudan.thbat2027.data.location.LocationLookup
 import com.interlinksudan.thbat2027.data.location.LocationRepository
+import com.interlinksudan.thbat2027.data.location.LocationDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +20,7 @@ data class LocationUiState(
     val result: DeviceLocationResult? = null
 )
 
-class LocationViewModel(private val repository: LocationRepository) : ViewModel() {
+class LocationViewModel(private val repository: LocationDataSource) : ViewModel() {
     private val _state = MutableStateFlow(LocationUiState())
     val state: StateFlow<LocationUiState> = _state.asStateFlow()
 
