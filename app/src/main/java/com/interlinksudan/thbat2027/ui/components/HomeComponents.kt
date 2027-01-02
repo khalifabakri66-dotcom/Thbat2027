@@ -59,14 +59,16 @@ internal fun HomeSectionIcon(key: String, dark: Boolean) {
         "qibla" to Color(0xFF388D9A), "zakat" to Color(0xFF3C9B68),
         "settings_entry" to Color(0xFFD18B24)
     )
-    val accent = palettes[key] ?: Color(0xFF5C8A78)
-    val ink = Color.White
-    Canvas(Modifier.size(44.dp)) {
+    val accent = Color(0xFFD9B968)
+    val ink = accent
+    val circleFill = if (dark) Color(0xFF14513F) else Color(0xFF174638)
+    Canvas(Modifier.size(58.dp)) {
         val cx = size.width / 2f
         val cy = size.height / 2f
         val unit = size.minDimension / 44f
-        drawCircle(accent.copy(alpha = if (dark) .28f else .17f), radius = size.minDimension * .49f)
-        drawCircle(accent, radius = size.minDimension * .40f)
+        drawCircle(accent.copy(alpha = if (dark) .12f else .10f), radius = size.minDimension * .49f)
+        drawCircle(circleFill, radius = size.minDimension * .42f)
+        drawCircle(accent, radius = size.minDimension * .42f, style = Stroke(1.35.dp.toPx()))
         fun line(x1: Float, y1: Float, x2: Float, y2: Float, w: Float = 2.2f) {
             drawLine(ink, Offset(cx + x1*unit, cy + y1*unit), Offset(cx + x2*unit, cy + y2*unit), w*unit, cap = androidx.compose.ui.graphics.StrokeCap.Round)
         }
@@ -132,7 +134,7 @@ internal fun RowScope.HomeSettingsEntry(
     Column(
         modifier = Modifier
             .weight(1f)
-            .height(86.dp)
+            .height(96.dp)
             .testTag("home_settings_entry")
             .clickable(onClick = onClick)
             .padding(horizontal = 2.dp, vertical = 3.dp),
@@ -140,15 +142,15 @@ internal fun RowScope.HomeSettingsEntry(
         verticalArrangement = Arrangement.Center
     ) {
         HomeSectionIcon(key = "settings_entry", dark = dark)
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = "الإعدادات",
             color = if (dark) Color(0xFFE7D19A) else Color(0xFF263E34),
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             textAlign = TextAlign.Center,
-            lineHeight = 13.sp
+            lineHeight = 14.sp
         )
     }
 }
