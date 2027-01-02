@@ -129,11 +129,7 @@ internal object PrayerAlertPreferences {
         fun isPrayerVideoEnabled(context: Context, prayerName: String): Boolean =
             prayerAlertMode(context, prayerName) == PrayerAlerts.PrayerAlertMode.VIDEO
     
-        fun shouldPlayDefaultVideoAudio(context: Context, prayerName: String?): Boolean =
-            prayerName != null && isPrayerVideoEnabled(context, prayerName) &&
-                adhanScreenMediaType(context) != "video"
-    
-        fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
+fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
             prayerAlertMode(context, prayerName) == PrayerAlerts.PrayerAlertMode.SOUND
     
         fun isPrayerFeatureEnabled(context: Context, prayerName: String): Boolean =
@@ -149,7 +145,7 @@ internal object PrayerAlertPreferences {
                 .apply()
         }
     
-        private fun migratePrayerAlerts.PrayerAlertModes(context: Context) {
+        internal fun migratePrayerAlertModes(context: Context) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (prefs.getBoolean(KEY_PRAYER_ALERT_MODE_MIGRATED, false)) return
             val globalSoundWasEnabled = prefs.getBoolean(KEY_ADHAN_ENABLED, false)
