@@ -79,14 +79,12 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.SudanCities
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
-import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.interlinksudan.thbat2027.weather.WeatherCard
 import com.interlinksudan.thbat2027.ui.theme.*
 import com.interlinksudan.thbat2027.ui.components.HomeSectionIcon
 import com.interlinksudan.thbat2027.ui.components.SectionCard
 import com.interlinksudan.thbat2027.ui.components.MoonPhaseCard
-import com.interlinksudan.thbat2027.domain.islamic.nextIslamicOccasion
 import com.interlinksudan.thbat2027.ui.screens.zakat.ZakatCalculatorScreen
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsScreen
 import com.interlinksudan.thbat2027.ui.screens.adhan.AdhanScreen
@@ -146,7 +144,7 @@ internal fun HomeScreen(
     val previous = schedule.moments.filter { it.prayer != Prayer.SUNRISE && it.time.before(schedule.next.time) }.lastOrNull()?.time
     val interval = if (previous == null) 6 * 60 * 60 * 1000L else (schedule.next.time.time - previous.time).coerceAtLeast(1L)
     val progress = (1f - remaining.toFloat() / interval.toFloat()).coerceIn(0f, 1f)
-    val occasion = remember(shariaDate) { nextIslamicOccasion(shariaDate) }
+    val occasion = remember(shariaDate) { homeViewModel.nextIslamicOccasion(shariaDate) }
     val occasionHijri = HijrahDate.from(occasion.second)
     val occasionTargetMillis = remember(occasion, city) {
         homeViewModel.calculatePrayerMomentsForDate(city, occasion.second.minusDays(1))
@@ -643,7 +641,7 @@ internal fun HomeScreen(
                     }
                 }
                 "moon" -> {
-                    val moonPhase = remember(now / 60_000L) { MoonPhaseCalculator.calculate(now) }
+                    val moonPhase = remember(now / 60_000L) { homeViewModel.calculateMoonPhase(now) }
                     MoonPhaseCard(
                         phaseName = moonPhase.name,
                         illumination = moonPhase.illumination,
