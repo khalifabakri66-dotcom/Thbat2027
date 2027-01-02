@@ -209,8 +209,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
 
     // First-run permission sequence: notifications first, then foreground location.
     // Each prompt is attempted once; later retries remain available from Settings.
-    val firstRunScope = rememberCoroutineScope()
-
     fun resolveFirstRunLocation() {
         val fineGranted = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
@@ -220,15 +218,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         ) == PackageManager.PERMISSION_GRANTED
         if (!fineGranted && !coarseGranted) return
 
-        firstRunScope.launch {
-            runCatching {
-                settingsViewModel.resolveDeviceLocation(fineGranted)
-            }.getOrNull()?.let { result ->
-                settingsViewModel.setDeviceLocation(
-                    result.city, result.latitude, result.longitude
-                )
-            }
-        }
+        locationViewModel.fetchCurrentLocation(fineGranted)
     }
 
     val firstRunLocationPermission = rememberLauncherForActivityResult(
