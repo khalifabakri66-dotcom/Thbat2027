@@ -5,6 +5,7 @@ import com.batoulapps.adhan.Prayer
 import java.util.Date
 import com.interlinksudan.thbat2027.data.prayer.PrayerDataSource
 import com.interlinksudan.thbat2027.data.prayer.PrayerRepository
+import com.interlinksudan.thbat2027.data.notifications.PrayerNotificationRepository
 import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
 import com.interlinksudan.thbat2027.prayer.PrayerMoment
 import java.time.LocalDate
@@ -22,9 +23,10 @@ interface HomeDataSource {
     fun loadCardOrder(): List<String>
     fun saveCardOrder(order: List<String>)
     fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int)
+    fun refreshPrayerAlerts(city: com.interlinksudan.thbat2027.data.City)
 }
 
-class HomeRepository(context: Context, private val prayerRepository: PrayerDataSource = PrayerRepository(context)) : HomeDataSource {
+class HomeRepository(context: Context, private val prayerRepository: PrayerDataSource = PrayerRepository(context), private val notificationRepository: PrayerNotificationRepository = PrayerNotificationRepository(context)) : HomeDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
 
@@ -64,6 +66,10 @@ class HomeRepository(context: Context, private val prayerRepository: PrayerDataS
 
     override fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int) {
         prayerRepository.saveManualTime(prayer, hour, minute)
+    }
+
+    override fun refreshPrayerAlerts(city: com.interlinksudan.thbat2027.data.City) {
+        notificationRepository.configure(city)
     }
 
     companion object {
