@@ -39,6 +39,9 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.interlinksudan.thbat2027.ui.home.HomeViewModel
+import com.interlinksudan.thbat2027.ui.home.HomeViewModelFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -121,9 +124,15 @@ internal fun HomeScreen(
     onSettings: () -> Unit
 ) {
     val context = LocalContext.current
+    val homeViewModel: HomeViewModel = viewModel(
+        factory = remember(context) { HomeViewModelFactory(context.applicationContext) }
+    )
+    val homeState by homeViewModel.state.collectAsState()
+    val birthdayDate = homeState.birthdayDate
+    val homeCardOrder = homeState.cardOrder
+    val manualTimesRevision = homeState.manualTimesRevision
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    var manualTimesRevision by remember { mutableIntStateOf(0) }
     val schedule = remember(city, now / 60_000L, manualTimesRevision) { PrayerCalculator.calculate(city, context = context) }
     val today = LocalDate.now(Khartoum)
     val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
@@ -178,12 +187,6 @@ internal fun HomeScreen(
     val fridayProgress = ((now - fridayPeriodStart).toFloat() /
         (fridayTargetMillis - fridayPeriodStart).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
 
-    val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
-    var birthdayDate by remember(context) {
-        mutableStateOf(preferences.getString("birthday_date", null)?.let {
-            runCatching { LocalDate.parse(it) }.getOrNull()
-        })
-    }
     var birthdayDay by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.dayOfMonth ?: today.dayOfMonth) }
     var birthdayMonth by remember(birthdayDate) { mutableStateOf(birthdayDate?.month ?: today.month) }
     var birthdayYear by remember(birthdayDate) { mutableIntStateOf(birthdayDate?.year ?: today.year) }
@@ -214,8 +217,7 @@ internal fun HomeScreen(
     } else null
     fun saveBirthday(day: Int = birthdayDay, month: Month = birthdayMonth, year: Int = birthdayYear) {
         val selected = LocalDate.of(year, month, day.coerceAtMost(month.length(java.time.Year.isLeap(year.toLong()))))
-        birthdayDate = selected
-        preferences.edit().putString("birthday_date", selected.toString()).apply()
+        homeViewModel.saveBirthday(selected)
     }
     var prayerTimePickerTarget by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerEdit by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
@@ -226,17 +228,9 @@ internal fun HomeScreen(
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
     val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla", "zakat")
-    var homeCardOrder by remember(context) {
-        val saved = preferences.getString("home_card_order", null)
-        val restored = saved?.split(",")?.filter { it in defaultHomeCardOrder }?.distinct().orEmpty()
-        mutableStateOf(restored + defaultHomeCardOrder.filterNot { it in restored })
-    }
     val homeListState = rememberLazyListState()
     val reorderableHomeState = rememberReorderableLazyListState(homeListState) { from, to ->
-        homeCardOrder = homeCardOrder.toMutableList().apply {
-            add(to.index, removeAt(from.index))
-        }
-        preferences.edit().putString("home_card_order", homeCardOrder.joinToString(",")).apply()
+        homeViewModel.reorderCards(from.index, to.index)
     }
 
         // Secondary information cards: compact, balanced, and less decorative than the primary cards.
@@ -895,9 +889,8 @@ internal fun HomeScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        PrayerCalculator.saveManualTime(context, prayerToEdit.prayer, selectedTime.first, selectedTime.second)
+                        homeViewModel.saveManualPrayerTime(prayerToEdit.prayer, selectedTime.first, selectedTime.second)
                         PrayerAlerts.configure(context, city)
-                        manualTimesRevision++
                         pendingPrayerEdit = null
                         pendingPrayerTime = null
                     }) { Text("تأكيد التعديل") }
