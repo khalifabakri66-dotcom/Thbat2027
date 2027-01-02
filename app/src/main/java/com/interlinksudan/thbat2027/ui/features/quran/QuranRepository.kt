@@ -134,6 +134,45 @@ internal object QuranRepository {
         return parseAyahResponse(getJson("/search?q=$encoded&tafsirs=$TAFSIR_ID&per_page=50"))
     }
 
+    suspend fun loadAyahsByKeys(keys: List<String>): List<QuranAyahData> {
+        require(keys.isNotEmpty() && keys.size <= 300)
+        val encoded = URLEncoder.encode(keys.joinToString(","), "UTF-8")
+        return parseAyahResponse(getJson("/ayahs?keys=$encoded&tafsirs=$TAFSIR_ID"))
+    }
+
+    suspend fun loadOfflinePage(context: Context, page: Int): List<QuranAyahData> {
+        require(page in 1..604)
+        return loadAllOfflineAyahs(context).filter { it.page == page }
+    }
+
+    suspend fun loadOfflineJuz(context: Context, juz: Int): List<QuranAyahData> {
+        require(juz in 1..30)
+        return loadAllOfflineAyahs(context).filter { it.juz == juz }
+    }
+
+    suspend fun searchOffline(context: Context, query: String): List<QuranAyahData> {
+        require(query.isNotBlank())
+        val needle = normalizeArabic(query)
+        return loadAllOfflineAyahs(context).filter {
+            normalizeArabic(it.text).contains(needle) ||
+                normalizeArabic(it.tafsir).contains(needle)
+        }.take(50)
+    }
+
+    suspend fun loadOfflineAyahsByKeys(context: Context, keys: List<String>): List<QuranAyahData> {
+        require(keys.size <= 300)
+        val requested = keys.toSet()
+        return loadAllOfflineAyahs(context).filter { it.key in requested }
+    }
+
+    private suspend fun loadAllOfflineAyahs(context: Context): List<QuranAyahData> {
+        val result = mutableListOf<QuranAyahData>()
+        for (surah in listOfflineSurahs(context)) {
+            runCatching { loadOfflineSurah(context, surah) }.getOrNull()?.let(result::addAll)
+        }
+        return result
+    }
+
     private fun parseAyahResponse(root: JSONObject): List<QuranAyahData> {
         val meta = root.optJSONObject("meta") ?: JSONObject()
         val tafsirMeta = meta.optJSONArray("tafsirs") ?: JSONArray()
