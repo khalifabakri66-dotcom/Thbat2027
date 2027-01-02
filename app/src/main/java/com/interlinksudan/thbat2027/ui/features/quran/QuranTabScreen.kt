@@ -126,6 +126,7 @@ internal fun QuranTabScreen(
         loading = true
         errorMessage = null
         infoMessage = null
+        currentView = "surah"
         ayahs = emptyList()
         try {
             ayahs = if (contentSource == "عبر الإنترنت") {
@@ -262,11 +263,11 @@ internal fun QuranTabScreen(
                 Button(onClick = {
                     val page = pageInput.toIntOrNull()
                     if (page == null || page !in 1..604) errorMessage = "رقم الصفحة يجب أن يكون بين 1 و604."
-                    else if (contentSource == "المحفوظ في الهاتف") errorMessage = "تنقل الصفحات دون إنترنت متاح ضمن السور التي تم حفظها؛ افتح السورة المحفوظة."
                     else scope.launch {
                         loading = true
                         try {
-                            ayahs = QuranRepository.loadPage(page)
+                            ayahs = if (contentSource == "عبر الإنترنت") QuranRepository.loadPage(page)
+                                else QuranRepository.loadOfflinePage(context, page)
                             currentView = "page"
                             infoMessage = "عرض الصفحة $page."
                             errorMessage = null
@@ -286,11 +287,11 @@ internal fun QuranTabScreen(
                 Button(onClick = {
                     val juz = juzInput.toIntOrNull()
                     if (juz == null || juz !in 1..30) errorMessage = "رقم الجزء يجب أن يكون بين 1 و30."
-                    else if (contentSource == "المحفوظ في الهاتف") errorMessage = "افتح إحدى السور المحفوظة؛ لا يمكن جلب أجزاء غير محفوظة دون اتصال."
                     else scope.launch {
                         loading = true
                         try {
-                            ayahs = QuranRepository.loadJuz(juz)
+                            ayahs = if (contentSource == "عبر الإنترنت") QuranRepository.loadJuz(juz)
+                                else QuranRepository.loadOfflineJuz(context, juz)
                             currentView = "juz"
                             infoMessage = "عرض الجزء $juz."
                             errorMessage = null
@@ -308,11 +309,12 @@ internal fun QuranTabScreen(
                     label = { Text("ابحث في القرآن") }
                 )
                 Button(onClick = {
-                    if (contentSource == "المحفوظ في الهاتف") errorMessage = "البحث دون إنترنت سيقتصر على تطوير فهرس المحتوى المحفوظ."
+                    if (searchQuery.isBlank()) errorMessage = "اكتب كلمة للبحث."
                     else scope.launch {
                         loading = true
                         try {
-                            ayahs = QuranRepository.searchAyahs(searchQuery)
+                            ayahs = if (contentSource == "عبر الإنترنت") QuranRepository.searchAyahs(searchQuery)
+                                else QuranRepository.searchOffline(context, searchQuery)
                             currentView = "search"
                             infoMessage = "نتائج البحث: ${ayahs.size} آية."
                             errorMessage = null
@@ -333,6 +335,29 @@ internal fun QuranTabScreen(
                     preferences.edit().putFloat("font_size", fontSize).apply()
                 }) { Text("+") }
             }
+        }
+
+        if (selectedMode != "الاستماع" && bookmarkedKeys.isNotEmpty()) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    scope.launch {
+                        loading = true
+                        try {
+                            val keys = bookmarkedKeys.toList().take(300)
+                            ayahs = if (contentSource == "عبر الإنترنت") {
+                                QuranRepository.loadAyahsByKeys(keys)
+                            } else {
+                                QuranRepository.loadOfflineAyahsByKeys(context, keys)
+                            }
+                            currentView = "bookmarks"
+                            infoMessage = "العلامات المرجعية المعروضة: ${ayahs.size}."
+                            errorMessage = null
+                        } catch (error: Exception) { errorMessage = error.message }
+                        finally { loading = false }
+                    }
+                }
+            ) { Text("عرض العلامات المرجعية (${bookmarkedKeys.size})") }
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
