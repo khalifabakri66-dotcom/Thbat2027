@@ -131,9 +131,8 @@ internal fun HomeScreen(
     val birthdayDate = homeState.birthdayDate
     val homeCardOrder = homeState.cardOrder
     val manualTimesRevision = homeState.manualTimesRevision
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    val schedule = remember(city, now / 60_000L, manualTimesRevision) { PrayerCalculator.calculate(city, context = context) }
+    val now = homeState.nowMillis
+    val schedule = remember(city, now / 60_000L, manualTimesRevision) { homeViewModel.calculateSchedule(city) }
     val today = LocalDate.now(Khartoum)
     val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
     val shariaDate = PrayerCalculator.shariaDate(today, now, maghribMillis)
@@ -150,7 +149,7 @@ internal fun HomeScreen(
     val occasion = remember(shariaDate) { nextIslamicOccasion(shariaDate) }
     val occasionHijri = HijrahDate.from(occasion.second)
     val occasionTargetMillis = remember(occasion, city) {
-        PrayerCalculator.calculateForDate(city, occasion.second.minusDays(1), context)
+        homeViewModel.calculatePrayerMomentsForDate(city, occasion.second.minusDays(1))
             .first { it.prayer == Prayer.MAGHRIB }.time.time
     }
     val occasionRemaining = (occasionTargetMillis - now).coerceAtLeast(0L)
@@ -162,7 +161,7 @@ internal fun HomeScreen(
         LocalDate.from(HijrahDate.of(occasionHijri.get(java.time.temporal.ChronoField.YEAR) - 1, 9, 1))
     }
     val occasionPeriodStart = remember(previousRamadan, city) {
-        PrayerCalculator.calculateForDate(city, previousRamadan.minusDays(1), context)
+        homeViewModel.calculatePrayerMomentsForDate(city, previousRamadan.minusDays(1))
             .first { it.prayer == Prayer.MAGHRIB }.time.time
     }
     val occasionProgress = ((now - occasionPeriodStart).toFloat() /
@@ -173,7 +172,7 @@ internal fun HomeScreen(
 
     val nextFriday = remember(shariaDate) { shariaDate.with(TemporalAdjusters.next(DayOfWeek.FRIDAY)) }
     val fridayTargetMillis = remember(nextFriday, city) {
-        PrayerCalculator.calculateForDate(city, nextFriday.minusDays(1), context)
+        homeViewModel.calculatePrayerMomentsForDate(city, nextFriday.minusDays(1))
             .first { it.prayer == Prayer.MAGHRIB }.time.time
     }
     val fridayRemaining = (fridayTargetMillis - now).coerceAtLeast(0L)
@@ -181,7 +180,7 @@ internal fun HomeScreen(
     val fridayHours = (fridayRemaining % 86_400_000L) / 3_600_000L
     val fridayMinutes = (fridayRemaining % 3_600_000L) / 60_000L
     val fridayPeriodStart = remember(nextFriday, city) {
-        PrayerCalculator.calculateForDate(city, nextFriday.minusWeeks(1).minusDays(1), context)
+        homeViewModel.calculatePrayerMomentsForDate(city, nextFriday.minusWeeks(1).minusDays(1))
             .first { it.prayer == Prayer.MAGHRIB }.time.time
     }
     val fridayProgress = ((now - fridayPeriodStart).toFloat() /
@@ -223,7 +222,7 @@ internal fun HomeScreen(
     var pendingPrayerEdit by remember { mutableStateOf<com.interlinksudan.thbat2027.prayer.PrayerMoment?>(null) }
     var pendingPrayerTime by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val todayPrayerMoments = remember(city, shariaDate, manualTimesRevision) {
-        PrayerCalculator.calculateForDate(city, shariaDate, context)
+        homeViewModel.calculatePrayerMomentsForDate(city, shariaDate)
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
