@@ -133,7 +133,10 @@ internal fun SettingsScreen(
     onAdhanAudioUri: (String?) -> Unit,
     selectedScreenMediaUri: String?,
     selectedScreenMediaType: String?,
-    onAdhanScreenMedia: (String?, String?) -> Unit
+    onAdhanScreenMedia: (String?, String?) -> Unit,
+    locationLoading: Boolean,
+    locationMessage: String,
+    onFetchDeviceLocation: (Boolean) -> Unit
  ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -265,58 +268,17 @@ internal fun SettingsScreen(
             }
         }
     }
-    var locating by remember { mutableStateOf(false) }
-    var locationMessage by remember { mutableStateOf("") }
-    val locationScope = rememberCoroutineScope()
-
-    fun fetchDeviceLocation() {
-        if (!isLocationEnabled()) {
-            locating = false
-            locationMessage = "خدمة الموقع مغلقة. افتح إعدادات الموقع وشغّلها، ثم ارجع واضغط «الموقع الحالي»."
-            runCatching {
-                context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-            }.onFailure {
-                locationMessage = "خدمة الموقع مغلقة. افتح إعدادات الهاتف ثم الموقع وشغّله، وبعدها حاول مجدداً."
-            }
-            return
-        }
-
-        locating = true
-        locationMessage = "جارٍ تحديد موقعك..."
-        val hasFineLocation = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        locationScope.launch {
-            try {
-                val result = resolveDeviceLocation(hasFineLocation)
-                if (result == null) {
-                    locationMessage = "تعذّر تحديد الموقع الآن. تحقق من تشغيل خدمة الموقع وحاول مجدداً، أو اختر المدينة يدوياً."
-                } else {
-                    onDeviceLocation(result.city, result.latitude, result.longitude)
-                    locationMessage = if (result.areaLabel != null) {
-                        "تم تحديد المنطقة: ${result.areaLabel}. المواقيت محسوبة على إحداثياتك الفعلية."
-                    } else {
-                        "تم اعتماد إحداثياتك الفعلية، لكن تعذّر الحصول على اسم الحي أو المنطقة. تحقق من اتصال الإنترنت وحاول مجدداً."
-                    }
-                }
-            } catch (_: Exception) {
-                locationMessage = "تعذّر الوصول إلى الموقع. تحقق من إعدادات الموقع أو اختر المدينة يدوياً."
-            } finally {
-                locating = false
-            }
-        }
-    }
+    var locationPermissionDenied by remember { mutableStateOf(false) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (allowed) fetchDeviceLocation()
-        else {
-            locating = false
-            locationMessage = "لم يتم منح إذن الموقع. يمكنك اختيار المدينة يدوياً."
-        }
+        if (allowed) {
+            locationPermissionDenied = false
+            onFetchDeviceLocation(grants[Manifest.permission.ACCESS_FINE_LOCATION] == true)
+        } else locationPermissionDenied = true
     }
 
     var settingsCategory by remember { mutableStateOf("location") }
@@ -368,10 +330,10 @@ internal fun SettingsScreen(
                 OutlinedButton(onClick = {
                     val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                     val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                    if (fine || coarse) fetchDeviceLocation()
+                    if (fine || coarse) onFetchDeviceLocation(fine)
                     else locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-                }, enabled = !locating) {
-                    if (locating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                }, enabled = !locationLoading) {
+                    if (locationLoading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     else Text("⌖", color = Gold, fontSize = 18.sp)
                     Spacer(Modifier.width(6.dp))
                     Text("الموقع الحالي", color = Gold)
@@ -383,7 +345,8 @@ internal fun SettingsScreen(
                     Text("تحديد المدينة", color = Gold)
                 }
             }
-            if (locationMessage.isNotBlank()) Text(locationMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+            val visibleLocationMessage = if (locationPermissionDenied) "لم يتم منح إذن الموقع. يمكنك اختيار المدينة يدوياً." else locationMessage
+            if (visibleLocationMessage.isNotBlank()) Text(visibleLocationMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false; citySearch = "" },
