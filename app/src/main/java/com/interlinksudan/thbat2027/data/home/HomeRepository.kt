@@ -74,9 +74,7 @@ class HomeRepository(context: Context, private val prayerRepository: PrayerDataS
 
     companion object {
         val DEFAULT_HOME_CARD_ORDER = listOf(
-            "prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday",
-            "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories",
-            "seerah", "islamic_wallpapers", "qibla", "zakat"
+            "prayer_times", "occasion", "quran", "hadith", "duas", "adhkar", "qibla"
         )
     }
 }
