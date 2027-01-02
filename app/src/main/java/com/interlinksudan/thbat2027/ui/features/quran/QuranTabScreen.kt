@@ -66,12 +66,7 @@ private suspend fun scanOfflineQuran(root: File): List<OfflineQuranItem> = withC
 }
 
 private val quranRiwayat = listOf(
-    QuranRiwaya("hafs", "حفص", "عن عاصم"),
-    QuranRiwaya("shubah", "شعبة", "عن عاصم"),
-    QuranRiwaya("warsh", "ورش", "عن نافع"),
-    QuranRiwaya("qalun", "قالون", "عن نافع"),
-    QuranRiwaya("duri", "الدوري", "عن أبي عمرو"),
-    QuranRiwaya("susi", "السوسي", "عن أبي عمرو")
+    QuranRiwaya("hafs", "حفص", "عن عاصم")
 )
 
 /*
@@ -88,46 +83,6 @@ private val recitersByRiwaya = mapOf(
         ReciterCandidate("afasy", "مشاري العفاسي"),
         ReciterCandidate("muaiqly", "ماهر المعيقلي"),
         ReciterCandidate("sudais", "عبد الرحمن السديس")
-    ),
-    "warsh" to listOf(
-        ReciterCandidate("yassine_djazairi", "ياسين الجزائري"),
-        ReciterCandidate("abdulbasit", "عبد الباسط عبد الصمد"),
-        ReciterCandidate("hicham_harraz", "هشام الهراز"),
-        ReciterCandidate("ayoun_kouchi", "العيون الكوشي"),
-        ReciterCandidate("ibrahim_dosari", "إبراهيم الدوسري"),
-        ReciterCandidate("husary", "محمود خليل الحصري")
-    ),
-    "shubah" to listOf(
-        ReciterCandidate("hudhaify", "علي الحذيفي"),
-        ReciterCandidate("ahmad_deeban", "أحمد ديبان"),
-        ReciterCandidate("miftah_sultani", "مفتاح السلطاني"),
-        ReciterCandidate("husary", "محمود خليل الحصري"),
-        ReciterCandidate("minshawi", "محمد صديق المنشاوي"),
-        ReciterCandidate("abdulbasit", "عبد الباسط عبد الصمد")
-    ),
-    "qalun" to listOf(
-        ReciterCandidate("husary", "محمود خليل الحصري"),
-        ReciterCandidate("dukkali", "الدوكالي محمد العالم"),
-        ReciterCandidate("hudhaify", "علي الحذيفي"),
-        ReciterCandidate("tarabulsi", "أحمد الطرابلسي"),
-        ReciterCandidate("ibrahim_kshaidan", "إبراهيم كشيدان"),
-        ReciterCandidate("abdulbasit", "عبد الباسط عبد الصمد")
-    ),
-    "duri" to listOf(
-        ReciterCandidate("husary", "محمود خليل الحصري"),
-        ReciterCandidate("ahmad_deeban", "أحمد ديبان"),
-        ReciterCandidate("alfatih_zubair", "الفاتح محمد الزبير"),
-        ReciterCandidate("miftah_sultani", "مفتاح السلطاني"),
-        ReciterCandidate("hudhaify", "علي الحذيفي"),
-        ReciterCandidate("ibrahim_dosari", "إبراهيم الدوسري")
-    ),
-    "susi" to listOf(
-        ReciterCandidate("husary", "محمود خليل الحصري"),
-        ReciterCandidate("ahmad_deeban", "أحمد ديبان"),
-        ReciterCandidate("alfatih_zubair", "الفاتح محمد الزبير"),
-        ReciterCandidate("miftah_sultani", "مفتاح السلطاني"),
-        ReciterCandidate("hudhaify", "علي الحذيفي"),
-        ReciterCandidate("ibrahim_dosari", "إبراهيم الدوسري")
     )
 )
 
@@ -227,24 +182,12 @@ internal fun QuranTabScreen(
             }
         }
 
-        Text("الرواية", color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().height(92.dp),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(quranRiwayat) { riwaya ->
-                FilterChip(
-                    selected = selectedRiwayaId == riwaya.id,
-                    onClick = {
-                        selectedRiwayaId = riwaya.id
-                        selectedReciterId = recitersByRiwaya[riwaya.id]?.firstOrNull()?.id.orEmpty()
-                        searchQuery = ""
-                    },
-                    label = { Text("${riwaya.title} ${riwaya.narrator}") }
-                )
-            }
-        }
+        Text(
+            "الرواية المعتمدة: حفص عن عاصم",
+            color = accent,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp
+        )
 
         if (selectedMode == "الاستماع") {
             Text("القارئ", color = accent, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -333,7 +276,7 @@ internal fun QuranTabScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "المحتوى عبر الإنترنت · التنزيل اختياري",
+                "حفص عن عاصم · المحتوى عبر الإنترنت والتنزيل اختياري",
                 color = foreground.copy(alpha = .62f),
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center
