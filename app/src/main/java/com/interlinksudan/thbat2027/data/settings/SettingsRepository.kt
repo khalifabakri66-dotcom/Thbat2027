@@ -56,6 +56,21 @@ class SettingsRepository(context: Context) : SettingsDataSource {
         PrayerAlerts.setStatusEnabled(appContext, enabled)
         PrayerAlerts.configure(appContext, city)
     }
+
+    override fun savePrayerMode(prayerName: String, mode: PrayerAlertMode, city: City) {
+        PrayerAlerts.setPrayerAlertMode(appContext, prayerName, mode)
+        PrayerAlerts.configure(appContext, city)
+    }
+
+    override fun saveAdhanAudioUri(uri: String?) {
+        if (uri == null) PrayerAlerts.clearAdhanAudioUri(appContext)
+        else PrayerAlerts.setAdhanAudioUri(appContext, uri)
+    }
+
+    override fun saveAdhanScreenMedia(uri: String?, type: String?) {
+        if (uri == null || type == null) PrayerAlerts.clearAdhanScreenMedia(appContext)
+        else PrayerAlerts.setAdhanScreenMedia(appContext, uri, type)
+    }
 }
 
 data class SettingsSnapshot(
@@ -63,5 +78,9 @@ data class SettingsSnapshot(
     val dark: Boolean,
     val fontName: String,
     val fontScale: Float,
-    val statusNotificationsEnabled: Boolean
+    val statusNotificationsEnabled: Boolean,
+    val prayerModes: Map<String, PrayerAlertMode>,
+    val adhanAudioUri: String?,
+    val adhanScreenMediaUri: String?,
+    val adhanScreenMediaType: String?
 )
