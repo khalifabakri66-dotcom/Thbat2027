@@ -3,9 +3,12 @@ package com.interlinksudan.thbat2027.ui.screens.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.location.DeviceLocationRepository
 import com.interlinksudan.thbat2027.data.location.DeviceLocationResult
+import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewController
+import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewState
 import com.interlinksudan.thbat2027.data.settings.SettingsRepository
 import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
 import com.interlinksudan.thbat2027.data.settings.SettingsSnapshot
@@ -14,6 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * يحتفظ بحالة الإعدادات ويعالج أحداث المستخدم.
@@ -21,10 +27,47 @@ import kotlinx.coroutines.flow.update
  */
 class SettingsViewModel(
     private val repository: SettingsDataSource,
-    private val locationRepository: DeviceLocationRepository
+    private val locationRepository: DeviceLocationRepository,
+    private val audioPreviewController: AdhanPreviewController
 ) : ViewModel() {
+    private val _audioPreviewState = MutableStateFlow(AdhanPreviewState())
+    val audioPreviewState: StateFlow<AdhanPreviewState> = _audioPreviewState.asStateFlow()
+
+    private fun loadAudioPreview(uri: String?) {
+        val loaded = audioPreviewController.load(
+            uri,
+            onCompletion = { _audioPreviewState.value = audioPreviewController.snapshot().copy(positionMs = 0, isPlaying = false) },
+            onError = { message -> _audioPreviewState.update { it.copy(isPlaying = false, message = message) } }
+        )
+        _audioPreviewState.value = loaded
+    }
+
     private val _state = MutableStateFlow(repository.load())
     val state: StateFlow<SettingsSnapshot> = _state.asStateFlow()
+
+    init {
+        loadAudioPreview(_state.value.adhanAudioUri)
+        viewModelScope.launch {
+            while (isActive) {
+                if (_audioPreviewState.value.isPlaying) {
+                    _audioPreviewState.value = audioPreviewController.snapshot()
+                }
+                delay(250L)
+            }
+        }
+    }
+
+    fun toggleAudioPreview() {
+        _audioPreviewState.value = audioPreviewController.toggle()
+    }
+
+    fun stopAudioPreview() {
+        _audioPreviewState.value = audioPreviewController.stopAndReset()
+    }
+
+    fun seekAudioPreview(positionMs: Int) {
+        _audioPreviewState.value = audioPreviewController.seekTo(positionMs)
+    }
 
     fun selectCity(city: City) {
         repository.saveCity(city)
@@ -71,11 +114,17 @@ class SettingsViewModel(
     fun setAdhanAudioUri(uri: String?) {
         repository.saveAdhanAudioUri(uri)
         _state.update { it.copy(adhanAudioUri = uri) }
+        loadAudioPreview(uri)
     }
 
     fun setAdhanScreenMedia(uri: String?, type: String?) {
         repository.saveAdhanScreenMedia(uri, type)
         _state.update { it.copy(adhanScreenMediaUri = uri, adhanScreenMediaType = type) }
+    }
+
+    override fun onCleared() {
+        audioPreviewController.release()
+        super.onCleared()
     }
 
     fun refreshStatusNotifications() {
@@ -91,6 +140,6 @@ class SettingsViewModelFactory(
         if (!modelClass.isAssignableFrom(SettingsViewModel::class.java)) {
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
-        return SettingsViewModel(SettingsRepository(applicationContext), DeviceLocationRepository(applicationContext)) as T
+        return SettingsViewModel(SettingsRepository(applicationContext), DeviceLocationRepository(applicationContext), AdhanPreviewController(applicationContext)) as T
     }
 }
