@@ -388,6 +388,8 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         onDeviceLocation = { nearest, latitude, longitude ->
                             settingsViewModel.setDeviceLocation(nearest, latitude, longitude)
                         },
+                        isLocationEnabled = settingsViewModel::isLocationEnabled,
+                        resolveDeviceLocation = settingsViewModel::resolveDeviceLocation,
                         dark = dark,
                         onDark = settingsViewModel::setDark,
                         selectedFontName = selectedFontName,
