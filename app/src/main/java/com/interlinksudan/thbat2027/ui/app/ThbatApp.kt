@@ -154,7 +154,9 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
     val selectedFontName = settingsState.fontName
     val appFontScale = settingsState.fontScale
     val statusNotificationsEnabled = settingsState.statusNotificationsEnabled
-    BackHandler(enabled = showSettings && !showAdhanDetails) { rootNavigationViewModel.selectTab(RootTab.HOME) }
+    BackHandler(enabled = !showAdhanDetails && rootNavigationState.selectedTab != RootTab.HOME) {
+        rootNavigationViewModel.navigateBack()
+    }
     LaunchedEffect(showAdhanDetails) {
         if (Build.VERSION.SDK_INT >= 27) {
             (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
@@ -285,7 +287,12 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                     )
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (showSettings) SettingsScreen(
+                    if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
+                        PrayerAlerts.stopAdhan(context)
+                        navigationViewModel.closeAdhanDetails()
+                    } else if (rootNavigationState.selectedTab == RootTab.QURAN) {
+                        QuranTabScreen(dark = dark, foreground = foreground)
+                    } else if (showSettings) {
                         city = city,
                         onCity = settingsViewModel::selectCity,
                         dark = dark,
@@ -324,12 +331,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                         locationLoading = locationState.loading,
                         locationMessage = locationState.message,
                         onFetchDeviceLocation = locationViewModel::fetchCurrentLocation
-                    ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
-                        PrayerAlerts.stopAdhan(context)
-                        navigationViewModel.closeAdhanDetails()
-                    }
-                    else if (rootNavigationState.selectedTab == RootTab.QURAN) {
-                        QuranTabScreen(dark = dark, foreground = foreground)
+
                     } else HomeScreen(
                         city = city,
                         dark = dark,
