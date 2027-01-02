@@ -63,7 +63,7 @@ object DailyVerseAlerts {
         val triggerAt = listOf(today, today.plusDays(1), today.plusDays(2))
             .asSequence()
             .mapNotNull { date ->
-                PrayerCalculator.calculateForDate(city, date, context)
+                PrayerCalculator.calculateForDate(city, date)
                     .firstOrNull { it.prayer == reminder.prayer }
                     ?.time?.time?.plus(reminder.offsetMinutes * 60_000L)
             }
