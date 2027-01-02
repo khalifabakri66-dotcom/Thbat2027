@@ -2,6 +2,7 @@ package com.interlinksudan.thbat2027.data.home
 
 import android.content.Context
 import com.batoulapps.adhan.Prayer
+import java.util.Date
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
 import com.interlinksudan.thbat2027.prayer.PrayerMoment
@@ -16,6 +17,14 @@ interface HomeDataSource {
 
     fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
         PrayerCalculator.calculateForDate(city, date, appContext)
+
+    fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
+        PrayerCalculator.shariaDate(civilDate, nowMillis, maghribMillis)
+
+    fun formatPrayerTime(date: Date): String = PrayerCalculator.formatTime(date)
+
+    fun hasManualPrayerTime(prayer: Prayer): Boolean =
+        PrayerCalculator.hasActiveManualTime(appContext, prayer)
 
     fun loadBirthday(): LocalDate?
     fun saveBirthday(date: LocalDate)
