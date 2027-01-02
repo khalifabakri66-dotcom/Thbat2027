@@ -1,6 +1,8 @@
 package com.interlinksudan.thbat2027.data.settings
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts.PrayerAlertMode
@@ -20,6 +22,7 @@ interface SettingsDataSource {
     fun savePrayerMode(prayerName: String, mode: PrayerAlertMode, city: City)
     fun saveAdhanAudioUri(uri: String?)
     fun saveAdhanScreenMedia(uri: String?, type: String?)
+    fun persistDocumentPermission(uri: String): Boolean
 }
 
 class SettingsRepository(context: Context) : SettingsDataSource {
@@ -81,6 +84,12 @@ class SettingsRepository(context: Context) : SettingsDataSource {
         if (uri == null || type == null) PrayerAlerts.clearAdhanScreenMedia(appContext)
         else PrayerAlerts.setAdhanScreenMedia(appContext, uri, type)
     }
+
+    override fun persistDocumentPermission(uri: String): Boolean = runCatching {
+        appContext.contentResolver.takePersistableUriPermission(
+            Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+    }.isSuccess
 }
 
 data class SettingsSnapshot(
