@@ -292,7 +292,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                         navigationViewModel.closeAdhanDetails()
                     } else if (rootNavigationState.selectedTab == RootTab.QURAN) {
                         QuranTabScreen(dark = dark, foreground = foreground)
-                    } else if (showSettings) {
+                    } else if (showSettings) SettingsScreen(
                         city = city,
                         onCity = settingsViewModel::selectCity,
                         dark = dark,
@@ -331,8 +331,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                         locationLoading = locationState.loading,
                         locationMessage = locationState.message,
                         onFetchDeviceLocation = locationViewModel::fetchCurrentLocation
-
-                    } else HomeScreen(
+                    ) else HomeScreen(
                         city = city,
                         dark = dark,
                         foreground = foreground,
