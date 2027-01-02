@@ -138,6 +138,7 @@ internal fun SettingsScreen(
     selectedScreenMediaUri: String?,
     selectedScreenMediaType: String?,
     onAdhanScreenMedia: (String?, String?) -> Unit,
+    onPersistDocumentPermission: (String) -> Boolean,
     locationLoading: Boolean,
     locationMessage: String,
     onFetchDeviceLocation: (Boolean) -> Unit
@@ -198,9 +199,7 @@ internal fun SettingsScreen(
     var showMediaPreview by remember { mutableStateOf(false) }
     fun saveScreenMedia(uri: Uri?, type: String) {
         if (uri == null) return
-        val persisted = runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }.isSuccess
+        val persisted = onPersistDocumentPermission(uri.toString())
         if (persisted) {
             onAdhanScreenMedia(uri.toString(), type)
             screenMediaMessage = if (type == "image") "تم اختيار صورة شاشة الأذان." else "تم اختيار فيديو شاشة الأذان."
@@ -217,9 +216,7 @@ internal fun SettingsScreen(
     }
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            val persisted = runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }.isSuccess
+            val persisted = onPersistDocumentPermission(uri.toString())
             if (persisted) {
                 onAdhanAudioUri(uri.toString())
                 audioMessage = "تم اختيار ملف الأذان وحفظه."
