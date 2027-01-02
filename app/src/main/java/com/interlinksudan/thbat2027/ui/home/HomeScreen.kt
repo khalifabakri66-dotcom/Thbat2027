@@ -715,7 +715,7 @@ internal fun HomeScreen(
                         rowKeys.forEach { key ->
                             val title = when (key) {
                                 "prayer_times" -> "مواقيت الصلاة"
-                                "occasion" -> "المناسبة القادمة"
+                                "occasion" -> "المناسبات الإسلامية"
                                 "moon" -> "القمر اليوم"
                                 "weather" -> "الطقس"
                                 "friday" -> "الجمعة القادمة"
@@ -770,6 +770,7 @@ internal fun HomeScreen(
                 "friday" -> "الجمعة القادمة"
                 "birthday" -> "عيد ميلادي"
                 "quran" -> "القرآن الكريم"
+                "hadith" -> "الأحاديث النبوية"
                 "duas" -> "الأدعية"
                 "adhkar" -> "الأذكار"
                 "asma_allah" -> "أسماء الله الحسنى"
