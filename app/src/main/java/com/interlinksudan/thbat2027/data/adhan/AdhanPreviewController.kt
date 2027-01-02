@@ -14,13 +14,13 @@ data class AdhanPreviewState(
 )
 
 interface AdhanPreviewDataSource {
-    override fun load(uri: String?, onCompletion: () -> Unit, onError: (String) -> Unit): AdhanPreviewState
-    override fun toggle(): AdhanPreviewState
-    override fun pause(): AdhanPreviewState
-    override fun stopAndReset(): AdhanPreviewState
-    override fun seekTo(positionMs: Int): AdhanPreviewState
-    override fun snapshot(): AdhanPreviewState
-    override fun release()
+    fun load(uri: String?, onCompletion: () -> Unit, onError: (String) -> Unit): AdhanPreviewState
+    fun toggle(): AdhanPreviewState
+    fun pause(): AdhanPreviewState
+    fun stopAndReset(): AdhanPreviewState
+    fun seekTo(positionMs: Int): AdhanPreviewState
+    fun snapshot(): AdhanPreviewState
+    fun release()
 }
 
 /** Owns the preview player lifecycle; UI only sends playback commands. */
@@ -30,7 +30,7 @@ class AdhanPreviewController(context: Context) : AdhanPreviewDataSource {
     private var completion: (() -> Unit)? = null
     private var error: ((String) -> Unit)? = null
 
-    fun load(uri: String?, onCompletion: () -> Unit, onError: (String) -> Unit): AdhanPreviewState {
+    override fun load(uri: String?, onCompletion: () -> Unit, onError: (String) -> Unit): AdhanPreviewState {
         release()
         val created = runCatching {
             if (uri.isNullOrBlank()) MediaPlayer.create(appContext, R.raw.adhan)
@@ -57,7 +57,7 @@ class AdhanPreviewController(context: Context) : AdhanPreviewDataSource {
         )
     }
 
-    fun toggle(): AdhanPreviewState {
+    override fun toggle(): AdhanPreviewState {
         val current = player ?: return AdhanPreviewState(message = "ملف الصوت غير جاهز.")
         return runCatching {
             if (current.isPlaying) current.pause()
@@ -72,22 +72,22 @@ class AdhanPreviewController(context: Context) : AdhanPreviewDataSource {
         }
     }
 
-    fun pause(): AdhanPreviewState {
+    override fun pause(): AdhanPreviewState {
         runCatching { player?.pause() }
         return snapshot()
     }
 
-    fun stopAndReset(): AdhanPreviewState {
+    override fun stopAndReset(): AdhanPreviewState {
         runCatching { player?.pause(); player?.seekTo(0) }
         return snapshot().copy(positionMs = 0, isPlaying = false)
     }
 
-    fun seekTo(positionMs: Int): AdhanPreviewState {
+    override fun seekTo(positionMs: Int): AdhanPreviewState {
         runCatching { player?.seekTo(positionMs.coerceIn(0, player?.duration ?: 0)) }
         return snapshot()
     }
 
-    fun snapshot(): AdhanPreviewState {
+    override fun snapshot(): AdhanPreviewState {
         val current = player ?: return AdhanPreviewState()
         return runCatching {
             AdhanPreviewState(
@@ -99,7 +99,7 @@ class AdhanPreviewController(context: Context) : AdhanPreviewDataSource {
         }.getOrDefault(AdhanPreviewState())
     }
 
-    fun release() {
+    override fun release() {
         val old = player
         player = null
         runCatching { old?.stop() }
