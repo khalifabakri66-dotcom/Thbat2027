@@ -225,7 +225,7 @@ internal fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize().background(if (dark) Deep else Color(0xFFF0E7D3))) {
-    val defaultHomeCardOrder = listOf("prayer", "prayer_times", "occasion", "moon", "weather", "friday", "birthday", "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla", "zakat")
+    val defaultHomeCardOrder = listOf("prayer_times", "occasion", "quran", "hadith", "duas", "adhkar", "qibla")
     val homeListState = rememberLazyListState()
     val reorderableHomeState = rememberReorderableLazyListState(homeListState) { from, to ->
         homeViewModel.reorderCards(from.index, to.index)
@@ -654,9 +654,10 @@ internal fun HomeScreen(
                 "weather" -> WeatherCard(city, dark, now)
                 "friday" -> fridayCard(Modifier.fillMaxWidth())
                 "birthday" -> birthdayCard(Modifier.fillMaxWidth())
-                "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "qibla", "zakat" -> {
+                "quran", "hadith", "duas", "adhkar", "qibla" -> {
                     val sectionDescription = when (cardKey) {
                         "quran" -> "قسم القرآن الكريم"
+                        "hadith" -> "قسم الأحاديث النبوية"
                         "duas" -> "قسم الأدعية"
                         "adhkar" -> "قسم الأذكار"
                         "asma_allah" -> "قسم أسماء الله الحسنى"
@@ -680,6 +681,7 @@ internal fun HomeScreen(
                         Text(
                             when (cardKey) {
                                 "quran" -> "القراءة والتلاوة والاستماع إلى القرآن الكريم."
+                                "hadith" -> "الأحاديث النبوية الشريفة ومتونها ومصادرها."
                                 "duas" -> "الأدعية المأثورة والأدعية المصنفة حسب المناسبات."
                                 "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة."
                                 "asma_allah" -> "أسماء الله الحسنى مع معانيها وشرحها."
@@ -719,6 +721,7 @@ internal fun HomeScreen(
                                 "friday" -> "الجمعة القادمة"
                                 "birthday" -> "عيد ميلادي"
                                 "quran" -> "القرآن الكريم"
+                                "hadith" -> "الأحاديث النبوية"
                                 "duas" -> "الأدعية"
                                 "adhkar" -> "الأذكار"
                                 "asma_allah" -> "أسماء الله الحسنى"
@@ -782,6 +785,7 @@ internal fun HomeScreen(
                 "friday" -> "الوقت المتبقي حتى دخول يوم الجمعة"
                 "birthday" -> "تاريخ الميلاد والعمر والموعد القادم"
                 "quran" -> "اقرأ واستمع إلى آيات القرآن الكريم"
+                "hadith" -> "الأحاديث النبوية مع التوثيق والمصدر"
                 "duas" -> "مجموعة من الأدعية المأثورة والمختارة"
                 "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة"
                 "asma_allah" -> "تعرّف على أسماء الله الحسنى ومعانيها"
