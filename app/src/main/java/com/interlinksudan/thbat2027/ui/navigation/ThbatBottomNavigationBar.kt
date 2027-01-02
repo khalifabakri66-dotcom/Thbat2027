@@ -54,7 +54,7 @@ private fun RootTabItem(
 ) {
     val tint = if (selectedTab == tab) active else inactive
     Column(
-        Modifier.weight(1f).clickable { onTabSelected(tab) }.padding(vertical = 1.dp),
+        Modifier.fillMaxWidth(1f / 3f).clickable { onTabSelected(tab) }.padding(vertical = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
