@@ -9,9 +9,18 @@ import com.interlinksudan.thbat2027.data.home.HomeDataSource
 import com.interlinksudan.thbat2027.ui.home.HomeViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.Before
+import org.junit.After
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import java.time.LocalDate
 
 class HomeViewModelTest {
+    @Before fun setMainDispatcher() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
+    @After fun resetMainDispatcher() { Dispatchers.resetMain() }
+
     @Test
     fun savingBirthdayUpdatesStateAndRepository() {
         val source = FakeHomeSource()
