@@ -3,19 +3,27 @@ package com.interlinksudan.thbat2027.ui.home
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.batoulapps.adhan.Prayer
 import com.interlinksudan.thbat2027.data.home.HomeRepository
+import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
+import com.interlinksudan.thbat2027.prayer.PrayerMoment
 import com.interlinksudan.thbat2027.data.home.HomeDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class HomeState(
     val birthdayDate: LocalDate?,
     val cardOrder: List<String>,
-    val manualTimesRevision: Int = 0
+    val manualTimesRevision: Int = 0,
+    val nowMillis: Long = System.currentTimeMillis()
 )
 
 class HomeViewModel(private val repository: HomeDataSource) : ViewModel() {
@@ -23,6 +31,24 @@ class HomeViewModel(private val repository: HomeDataSource) : ViewModel() {
         HomeState(repository.loadBirthday(), repository.loadCardOrder())
     )
     val state: StateFlow<HomeState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            while (isActive) {
+                _state.update { it.copy(nowMillis = System.currentTimeMillis()) }
+                delay(1_000L)
+            }
+        }
+    }
+
+    fun calculateSchedule(city: City): DailyPrayerTimes =
+        repository.calculateSchedule(city)
+
+    fun calculatePrayerMoments(city: City, date: LocalDate): List<PrayerMoment> =
+        repository.calculatePrayerMoments(city, date)
+
+    fun calculatePrayerMomentsForDate(city: City, date: LocalDate): List<PrayerMoment> =
+        repository.calculatePrayerMomentsForDate(city, date)
 
     fun saveBirthday(date: LocalDate) {
         repository.saveBirthday(date)
