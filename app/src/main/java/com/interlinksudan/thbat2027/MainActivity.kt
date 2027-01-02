@@ -75,6 +75,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.ui.app.AppNavigationViewModel
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModelFactory
 import com.interlinksudan.thbat2027.ui.location.LocationViewModel
@@ -159,6 +160,10 @@ class MainActivity : ComponentActivity() {
 private fun ThbatApp(adhanScreenRequest: Int) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("thbat_preferences", 0) }
+    val navigationViewModel: AppNavigationViewModel = viewModel()
+    val navigationState by navigationViewModel.state.collectAsState()
+    val showSettings = navigationState.showSettings
+    val showAdhanDetails = navigationState.showAdhanDetails
     val settingsViewModel: SettingsViewModel = viewModel(
         factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
     )
@@ -179,9 +184,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     val selectedFontName = settingsState.fontName
     val appFontScale = settingsState.fontScale
     val statusNotificationsEnabled = settingsState.statusNotificationsEnabled
-    var showSettings by remember { mutableStateOf(false) }
-    var showAdhanDetails by remember { mutableStateOf(adhanScreenRequest > 0) }
-    BackHandler(enabled = showSettings && !showAdhanDetails) { showSettings = false }
+    BackHandler(enabled = showSettings && !showAdhanDetails) { navigationViewModel.closeSettings() }
     LaunchedEffect(showAdhanDetails) {
         if (Build.VERSION.SDK_INT >= 27) {
             (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
@@ -202,8 +205,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
     }
     LaunchedEffect(adhanScreenRequest) {
         if (adhanScreenRequest > 0) {
-            showSettings = false
-            showAdhanDetails = true
+            navigationViewModel.openAdhanDetails()
         }
     }
     val selectedFont = fontFamilyFor(selectedFontName)
@@ -308,7 +310,7 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         textAlign = TextAlign.Center
                     )
                     if (showSettings) {
-                        TextButton(onClick = { showSettings = false }) {
+                        TextButton(onClick = navigationViewModel::closeSettings) {
                             Text("رجوع", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                     }
@@ -354,14 +356,14 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         onFetchDeviceLocation = locationViewModel::fetchCurrentLocation
                     ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
                         PrayerAlerts.stopAdhan(context)
-                        showAdhanDetails = false
+                        navigationViewModel.closeAdhanDetails()
                     }
                     else HomeScreen(
                         city = city,
                         dark = dark,
                         foreground = foreground,
-                        onAdhanDetails = { showAdhanDetails = true },
-                        onSettings = { showSettings = true }
+                        onAdhanDetails = navigationViewModel::openAdhanDetails,
+                        onSettings = navigationViewModel::openSettings
                     )
                 }
                 // الإعدادات جزء من بطاقات الرئيسية، ولا يوجد شريط تنقل سفلي أو زر إعدادات ثابت.
