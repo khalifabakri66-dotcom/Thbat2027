@@ -16,6 +16,7 @@ import java.util.TimeZone
 data class PrayerMoment(val prayer: Prayer, val name: String, val time: Date)
 data class DailyPrayerTimes(val moments: List<PrayerMoment>, val next: PrayerMoment)
 
+/** Pure prayer-time domain calculations; Android services and persistence belong in data-layer repositories. */
 object PrayerCalculator {
     private val zone = TimeZone.getTimeZone("Africa/Khartoum")
     private val zoneId = ZoneId.of("Africa/Khartoum")
