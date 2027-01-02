@@ -171,6 +171,9 @@ fun isPrayerAdhanEnabled(context: Context, prayerName: String): Boolean =
         fun isAnyPrayerAdhanEnabled(context: Context): Boolean =
             screenPrayerNames.any { isPrayerAdhanEnabled(context, it) }
     
-        fun isAnyPrayerDefaultVideoAudioEnabled(context: Context): Boolean =
-            screenPrayerNames.any { shouldPlayDefaultVideoAudio(context, it) }
+        fun isAnyPrayerDefaultVideoAudioEnabled(context: Context): Boolean {
+            val hasCustomVideo = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_ADHAN_SCREEN_MEDIA_TYPE, null) == "video"
+            return !hasCustomVideo && screenPrayerNames.any { isPrayerVideoEnabled(context, it) }
+        }
 }
