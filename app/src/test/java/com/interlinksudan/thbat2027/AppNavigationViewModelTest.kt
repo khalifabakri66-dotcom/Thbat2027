@@ -32,6 +32,17 @@ class AppNavigationViewModelTest {
     }
 
     @Test
+    fun closingAdhanDetailsReturnsToHomeState() {
+        val viewModel = AppNavigationViewModel()
+
+        viewModel.openAdhanDetails()
+        viewModel.closeAdhanDetails()
+
+        assertEquals(false, viewModel.state.value.showSettings)
+        assertEquals(false, viewModel.state.value.showAdhanDetails)
+    }
+
+    @Test
     fun openingAdhanDetailsClosesSettings() {
         val viewModel = AppNavigationViewModel()
 
