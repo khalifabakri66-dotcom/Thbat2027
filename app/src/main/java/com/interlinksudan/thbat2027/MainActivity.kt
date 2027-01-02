@@ -116,55 +116,6 @@ import kotlin.math.cos
 
 private val Khartoum = ZoneId.of("Africa/Khartoum")
 
-internal fun nearestSudaneseCity(latitude: Double, longitude: Double): City =
-    SudanCities.nearestCity(latitude, longitude)
-
-internal fun Address.toArabicAreaLabel(): String? {
-    val neighborhood = subLocality?.trim()?.takeIf { it.isNotEmpty() }
-    val localityName = locality?.trim()?.takeIf { it.isNotEmpty() }
-    val subDistrict = subAdminArea?.trim()?.takeIf { it.isNotEmpty() }
-    val stateName = adminArea?.trim()?.takeIf { it.isNotEmpty() }
-    val primary = neighborhood ?: localityName ?: subDistrict ?: stateName
-        ?: featureName?.trim()?.takeIf { it.isNotEmpty() }
-        ?: return null
-    val secondary = when {
-        neighborhood != null && localityName != null -> localityName
-        primary != stateName && stateName != null -> stateName
-        else -> null
-    }
-    return listOfNotNull(primary, secondary).distinct().joinToString("، ")
-}
-
-internal suspend fun reverseGeocodeArea(context: android.content.Context, latitude: Double, longitude: Double): String? {
-    if (!Geocoder.isPresent()) return null
-    val geocoder = Geocoder(context, Locale("ar"))
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        suspendCancellableCoroutine { continuation ->
-            try {
-                geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
-                    override fun onGeocode(addresses: MutableList<Address>) {
-                        if (continuation.isActive) continuation.resume(addresses.firstOrNull()?.toArabicAreaLabel())
-                    }
-                    override fun onError(errorMessage: String?) {
-                        if (continuation.isActive) continuation.resume(null)
-                    }
-                })
-            } catch (_: Exception) {
-                if (continuation.isActive) continuation.resume(null)
-            }
-        }
-    } else {
-        withContext(Dispatchers.IO) {
-            try {
-                @Suppress("DEPRECATION")
-                geocoder.getFromLocation(latitude, longitude, 1)?.firstOrNull()?.toArabicAreaLabel()
-            } catch (_: Exception) {
-                null
-            }
-        }
-    }
-}
-
 class MainActivity : ComponentActivity() {
     private val adhanScreenRequest = mutableIntStateOf(0)
 
@@ -212,6 +163,16 @@ private fun ThbatApp(adhanScreenRequest: Int) {
         factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
     )
     val settingsState by settingsViewModel.state.collectAsState()
+    val locationViewModel: LocationViewModel = viewModel(
+        factory = remember(context) { LocationViewModelFactory(context.applicationContext) }
+    )
+    val locationState by locationViewModel.state.collectAsState()
+    LaunchedEffect(locationState.result) {
+        locationState.result?.let { result ->
+            settingsViewModel.setDeviceLocation(result.city, result.latitude, result.longitude)
+            locationViewModel.clearResult()
+        }
+    }
     val city = settingsState.city
     val dark = settingsState.dark
     val selectedFontName = settingsState.fontName
@@ -393,7 +354,10 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                         onAdhanAudioUri = settingsViewModel::setAdhanAudioUri,
                         selectedScreenMediaUri = settingsState.adhanScreenMediaUri,
                         selectedScreenMediaType = settingsState.adhanScreenMediaType,
-                        onAdhanScreenMedia = settingsViewModel::setAdhanScreenMedia
+                        onAdhanScreenMedia = settingsViewModel::setAdhanScreenMedia,
+                        locationLoading = locationState.loading,
+                        locationMessage = locationState.message,
+                        onFetchDeviceLocation = locationViewModel::fetchCurrentLocation
                     ) else if (showAdhanDetails) AdhanScreen(city, dark, foreground, playAudioOnVideoFailure = true) {
                         PrayerAlerts.stopAdhan(context)
                         showAdhanDetails = false
