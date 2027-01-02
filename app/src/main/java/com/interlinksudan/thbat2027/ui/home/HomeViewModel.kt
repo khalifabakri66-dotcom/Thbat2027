@@ -9,6 +9,9 @@ import com.interlinksudan.thbat2027.data.home.HomeRepository
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
 import com.interlinksudan.thbat2027.prayer.PrayerMoment
+import com.interlinksudan.thbat2027.prayer.MoonPhase
+import com.interlinksudan.thbat2027.prayer.MoonPhaseCalculator
+import com.interlinksudan.thbat2027.domain.islamic.nextIslamicOccasion
 import com.interlinksudan.thbat2027.data.home.HomeDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +60,10 @@ class HomeViewModel(private val repository: HomeDataSource) : ViewModel() {
     fun formatPrayerTime(date: Date): String = repository.formatPrayerTime(date)
 
     fun hasManualPrayerTime(prayer: Prayer): Boolean = repository.hasManualPrayerTime(prayer)
+
+    fun calculateMoonPhase(nowMillis: Long): MoonPhase = MoonPhaseCalculator.calculate(nowMillis)
+
+    fun nextIslamicOccasion(date: LocalDate): Pair<String, LocalDate> = nextIslamicOccasion(date)
 
     fun saveBirthday(date: LocalDate) {
         repository.saveBirthday(date)
