@@ -10,6 +10,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.security.MessageDigest
 
 internal data class QuranSurahInfo(
@@ -114,7 +115,26 @@ internal object QuranRepository {
 
     suspend fun loadSurah(surah: Int): List<QuranAyahData> {
         require(surah in 1..114) { "رقم السورة غير صحيح" }
-        val root = getJson("/surahs/$surah/ayahs?tafsirs=$TAFSIR_ID")
+        return parseAyahResponse(getJson("/surahs/$surah/ayahs?tafsirs=$TAFSIR_ID"))
+    }
+
+    suspend fun loadPage(page: Int): List<QuranAyahData> {
+        require(page in 1..604) { "رقم الصفحة يجب أن يكون بين 1 و604" }
+        return parseAyahResponse(getJson("/pages/$page/ayahs?tafsirs=$TAFSIR_ID"))
+    }
+
+    suspend fun loadJuz(juz: Int): List<QuranAyahData> {
+        require(juz in 1..30) { "رقم الجزء يجب أن يكون بين 1 و30" }
+        return parseAyahResponse(getJson("/juzs/$juz/ayahs?tafsirs=$TAFSIR_ID"))
+    }
+
+    suspend fun searchAyahs(query: String): List<QuranAyahData> {
+        require(query.isNotBlank()) { "اكتب كلمة أو عبارة للبحث" }
+        val encoded = URLEncoder.encode(query.trim(), "UTF-8")
+        return parseAyahResponse(getJson("/search?q=$encoded&tafsirs=$TAFSIR_ID&per_page=50"))
+    }
+
+    private fun parseAyahResponse(root: JSONObject): List<QuranAyahData> {
         val meta = root.optJSONObject("meta") ?: JSONObject()
         val tafsirMeta = meta.optJSONArray("tafsirs") ?: JSONArray()
         val approvedTafsir = (0 until tafsirMeta.length()).map { tafsirMeta.getJSONObject(it) }
@@ -152,7 +172,7 @@ internal object QuranRepository {
             "لم تصل آيات صحيحة من مصدر القرآن"
         }
         require(result.all { it.tafsir.isNotBlank() }) {
-            "بيانات التفسير الميسر غير مكتملة لهذه السورة"
+            "بيانات التفسير الميسر غير مكتملة لهذه الاستجابة"
         }
         return result
     }
