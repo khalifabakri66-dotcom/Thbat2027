@@ -7,6 +7,7 @@ import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.settings.SettingsRepository
 import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
 import com.interlinksudan.thbat2027.data.settings.SettingsSnapshot
+import com.interlinksudan.thbat2027.notifications.PrayerAlerts.PrayerAlertMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +53,21 @@ class SettingsViewModel(
         val currentCity = _state.value.city
         repository.saveStatusNotifications(enabled, currentCity)
         _state.update { it.copy(statusNotificationsEnabled = enabled) }
+    }
+
+    fun setPrayerMode(prayerName: String, mode: PrayerAlertMode) {
+        repository.savePrayerMode(prayerName, mode, _state.value.city)
+        _state.update { it.copy(prayerModes = it.prayerModes + (prayerName to mode)) }
+    }
+
+    fun setAdhanAudioUri(uri: String?) {
+        repository.saveAdhanAudioUri(uri)
+        _state.update { it.copy(adhanAudioUri = uri) }
+    }
+
+    fun setAdhanScreenMedia(uri: String?, type: String?) {
+        repository.saveAdhanScreenMedia(uri, type)
+        _state.update { it.copy(adhanScreenMediaUri = uri, adhanScreenMediaType = type) }
     }
 
     fun refreshStatusNotifications() {
