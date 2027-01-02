@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Date
 
 data class HomeState(
     val birthdayDate: LocalDate?,
@@ -49,6 +50,13 @@ class HomeViewModel(private val repository: HomeDataSource) : ViewModel() {
 
     fun calculatePrayerMomentsForDate(city: City, date: LocalDate): List<PrayerMoment> =
         repository.calculatePrayerMomentsForDate(city, date)
+
+    fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
+        repository.shariaDate(civilDate, nowMillis, maghribMillis)
+
+    fun formatPrayerTime(date: Date): String = repository.formatPrayerTime(date)
+
+    fun hasManualPrayerTime(prayer: Prayer): Boolean = repository.hasManualPrayerTime(prayer)
 
     fun saveBirthday(date: LocalDate) {
         repository.saveBirthday(date)
