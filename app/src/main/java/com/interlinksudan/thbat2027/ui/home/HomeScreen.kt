@@ -83,6 +83,7 @@ import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import com.interlinksudan.thbat2027.weather.WeatherCard
 import com.interlinksudan.thbat2027.ui.theme.*
 import com.interlinksudan.thbat2027.ui.components.HomeSectionIcon
+import com.interlinksudan.thbat2027.ui.components.HomeSettingsEntry
 import com.interlinksudan.thbat2027.ui.components.SectionCard
 import com.interlinksudan.thbat2027.ui.components.MoonPhaseCard
 import com.interlinksudan.thbat2027.ui.screens.zakat.ZakatCalculatorScreen
