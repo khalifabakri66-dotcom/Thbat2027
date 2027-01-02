@@ -115,9 +115,6 @@ import com.interlinksudan.thbat2027.ui.theme.fontLabelFor
 internal fun SettingsScreen(
     city: City,
     onCity: (City) -> Unit,
-    onDeviceLocation: (City, Double, Double) -> Unit,
-    isLocationEnabled: () -> Boolean,
-    resolveDeviceLocation: suspend (Boolean) -> DeviceLocationResult?,
     dark: Boolean,
     onDark: (Boolean) -> Unit,
     selectedFontName: String,
