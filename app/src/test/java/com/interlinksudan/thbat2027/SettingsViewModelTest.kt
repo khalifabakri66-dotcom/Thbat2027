@@ -75,6 +75,9 @@ class SettingsViewModelTest {
     private class FakeSettingsSource(initialCity: City) : SettingsDataSource {
         var snapshot = SettingsSnapshot(initialCity, true, "kufi", 1.0f, true, emptyMap(), null, null, null)
         var citySaved = false
+        var firstRunLocationProcessed = false
+        var firstRunLocationPrompted = false
+        var firstRunNotificationsPrompted = false
 
         override fun load() = snapshot
         override fun saveCity(city: City) {
@@ -106,5 +109,11 @@ class SettingsViewModelTest {
         override fun saveAdhanScreenMedia(uri: String?, type: String?) {
             snapshot = snapshot.copy(adhanScreenMediaUri = uri, adhanScreenMediaType = type)
         }
+        override fun isFirstRunLocationProcessed() = firstRunLocationProcessed
+        override fun isFirstRunLocationPrompted() = firstRunLocationPrompted
+        override fun markFirstRunLocationProcessed() { firstRunLocationProcessed = true }
+        override fun markFirstRunLocationPrompted() { firstRunLocationPrompted = true }
+        override fun isFirstRunNotificationsPrompted() = firstRunNotificationsPrompted
+        override fun markFirstRunNotificationsPrompted() { firstRunNotificationsPrompted = true }
     }
 }
