@@ -655,47 +655,18 @@ internal fun HomeScreen(
                 "friday" -> fridayCard(Modifier.fillMaxWidth())
                 "birthday" -> birthdayCard(Modifier.fillMaxWidth())
                 "quran", "hadith", "duas", "adhkar", "qibla" -> {
-                    val sectionDescription = when (cardKey) {
-                        "quran" -> "قسم القرآن الكريم"
-                        "hadith" -> "قسم الأحاديث النبوية"
-                        "duas" -> "قسم الأدعية"
-                        "adhkar" -> "قسم الأذكار"
-                        "asma_allah" -> "قسم أسماء الله الحسنى"
-                        "prophets_stories" -> "قصص الأنبياء"
-                        "seerah" -> "السيرة النبوية"
-                        "islamic_wallpapers" -> "خلفيات إسلامية"
-                        "qibla" -> "اتجاه القبلة"
-                        "zakat" -> "حاسبة الزكاة"
-                        else -> "قسم الرقية الشرعية"
+                    val featureId = when (cardKey) {
+                        "hadith" -> com.interlinksudan.thbat2027.domain.features.FeatureId.HADITH
+                        "duas" -> com.interlinksudan.thbat2027.domain.features.FeatureId.DUAS
+                        "adhkar" -> com.interlinksudan.thbat2027.domain.features.FeatureId.ADHKAR
+                        "qibla" -> com.interlinksudan.thbat2027.domain.features.FeatureId.QIBLA
+                        else -> com.interlinksudan.thbat2027.domain.features.FeatureId.QURAN
                     }
-                    Column(
-                        Modifier.fillMaxWidth().background(
-                            if (dark) Color(0xFF103D32) else Color(0xFFFFFCF5),
-                            RoundedCornerShape(22.dp)
-                        ).padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(sectionDescription, color = if (dark) gold else Color(0xFF80632E),
-                            fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Text(
-                            when (cardKey) {
-                                "quran" -> "القراءة والتلاوة والاستماع إلى القرآن الكريم."
-                                "hadith" -> "الأحاديث النبوية الشريفة ومتونها ومصادرها."
-                                "duas" -> "الأدعية المأثورة والأدعية المصنفة حسب المناسبات."
-                                "adhkar" -> "أذكار الصباح والمساء وأذكار اليوم والليلة."
-                                "asma_allah" -> "أسماء الله الحسنى مع معانيها وشرحها."
-                                "prophets_stories" -> "قصص الأنبياء وما فيها من العبر والدروس المستفادة."
-                                "seerah" -> "محطات من سيرة النبي محمد ﷺ وأحداث حياته الشريفة."
-                                "islamic_wallpapers" -> "خلفيات إسلامية قابلة للمعاينة والاختيار والحفظ."
-                                "qibla" -> "تحديد اتجاه القبلة نحو الكعبة المشرفة."
-                                "zakat" -> "احسب زكاة المال بنسبة 2.5%."
-                                else -> "آيات الرقية الشرعية والأدعية الواردة فيها."
-                            },
-                            color = if (dark) cream else ink, fontSize = 14.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    com.interlinksudan.thbat2027.ui.features.FeatureSectionsPanel(
+                        featureId = featureId,
+                        dark = dark,
+                        foreground = foreground
+                    )
                 }
             }
         }
