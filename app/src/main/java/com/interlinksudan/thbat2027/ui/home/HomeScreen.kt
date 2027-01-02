@@ -135,7 +135,7 @@ internal fun HomeScreen(
     val schedule = remember(city, now / 60_000L, manualTimesRevision) { homeViewModel.calculateSchedule(city) }
     val today = LocalDate.now(Khartoum)
     val maghribMillis = schedule.moments.first { it.prayer == Prayer.MAGHRIB }.time.time
-    val shariaDate = PrayerCalculator.shariaDate(today, now, maghribMillis)
+    val shariaDate = homeViewModel.shariaDate(today, now, maghribMillis)
     val hijri = HijrahDate.from(shariaDate)
     val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ar")).withDecimalStyle(DecimalStyle.STANDARD)
     val dayName = shariaDate.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.forLanguageTag("ar"))
@@ -467,7 +467,7 @@ internal fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(schedule.next.name, color = prayerCardText, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                    Text(PrayerCalculator.formatTime(schedule.next.time), color = prayerCardText.copy(alpha = .95f), fontSize = 18.sp,
+                    Text(homeViewModel.formatPrayerTime(schedule.next.time), color = prayerCardText.copy(alpha = .95f), fontSize = 18.sp,
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
                 }
                 Spacer(Modifier.height(12.dp))
@@ -561,8 +561,8 @@ internal fun HomeScreen(
                                         )
                                         Spacer(Modifier.height(5.dp))
                                         Text(
-                                            PrayerCalculator.formatTime(item.time) +
-                                                if (!isSunrise && PrayerCalculator.hasActiveManualTime(context, item.prayer)) " •" else "",
+                                            homeViewModel.formatPrayerTime(item.time) +
+                                                if (!isSunrise && homeViewModel.hasManualPrayerTime(item.prayer)) " •" else "",
                                             color = if (isNextPrayer) { if (dark) Color(0xFF805B19) else Color(0xFFD9B968) } else if (dark) Color(0xFFD9B968) else Color(0xFF805B19),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
