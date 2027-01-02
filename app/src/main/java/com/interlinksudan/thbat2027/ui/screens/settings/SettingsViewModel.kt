@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewController
+import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewDataSource
 import com.interlinksudan.thbat2027.data.adhan.AdhanPreviewState
 import com.interlinksudan.thbat2027.data.settings.SettingsRepository
 import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
@@ -25,7 +26,7 @@ import kotlinx.coroutines.launch
  */
 class SettingsViewModel(
     private val repository: SettingsDataSource,
-    private val audioPreviewController: AdhanPreviewController? = null
+    private val audioPreviewController: AdhanPreviewDataSource? = null
 ) : ViewModel() {
     private val _audioPreviewState = MutableStateFlow(AdhanPreviewState())
     val audioPreviewState: StateFlow<AdhanPreviewState> = _audioPreviewState.asStateFlow()
