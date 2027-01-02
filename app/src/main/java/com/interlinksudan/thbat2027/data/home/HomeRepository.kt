@@ -35,7 +35,7 @@ class HomeRepository(context: Context, private val prayerRepository: PrayerDataS
         prayerRepository.calculateForDate(city, date)
 
     override fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
-        PrayerCalculator.calculateForDate(city, date, appContext)
+        prayerRepository.calculateForDate(city, date)
 
     override fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
         prayerRepository.shariaDate(civilDate, nowMillis, maghribMillis)
