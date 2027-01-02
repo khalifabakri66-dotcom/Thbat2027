@@ -82,7 +82,7 @@ internal fun QuranTabScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            playerRef.value?.runCatching { stop() }
+            runCatching { playerRef.value?.stop() }
             playerRef.value?.release()
             playerRef.value = null
         }
@@ -134,7 +134,7 @@ internal fun QuranTabScreen(
         }
     }
 
-    fun startPlayback(source: String, localFile: Boolean = false) {
+    fun startPlayback(source: String) {
         runCatching {
             playerRef.value?.runCatching { stop() }
             playerRef.value?.release()
@@ -156,7 +156,7 @@ internal fun QuranTabScreen(
                 errorMessage = "تعذر تشغيل ملف التلاوة."
                 true
             }
-            if (localFile) player.setDataSource(source) else player.setDataSource(source)
+            player.setDataSource(source)
             player.prepareAsync()
             errorMessage = null
             infoMessage = "جارٍ تجهيز التلاوة…"
@@ -192,7 +192,7 @@ internal fun QuranTabScreen(
                     selected = contentSource == source,
                     onClick = {
                         contentSource = source
-                        playerRef.value?.runCatching { pause() }
+                        runCatching { playerRef.value?.pause() }
                         playing = false
                     },
                     label = { Text(source) },
