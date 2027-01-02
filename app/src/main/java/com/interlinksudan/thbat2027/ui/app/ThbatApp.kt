@@ -315,6 +315,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                         selectedScreenMediaUri = settingsState.adhanScreenMediaUri,
                         selectedScreenMediaType = settingsState.adhanScreenMediaType,
                         onAdhanScreenMedia = settingsViewModel::setAdhanScreenMedia,
+                        onPersistDocumentPermission = settingsViewModel::persistDocumentPermission,
                         locationLoading = locationState.loading,
                         locationMessage = locationState.message,
                         onFetchDeviceLocation = locationViewModel::fetchCurrentLocation
