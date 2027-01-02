@@ -126,6 +126,14 @@ internal fun SettingsScreen(
     prayerModes: Map<String, PrayerAlerts.PrayerAlertMode>,
     onPrayerMode: (String, PrayerAlerts.PrayerAlertMode) -> Unit,
     selectedAudioUri: String?,
+    audioPreviewAvailable: Boolean,
+    audioPreviewDurationMs: Int,
+    audioPreviewPositionMs: Int,
+    audioPreviewIsPlaying: Boolean,
+    audioPreviewMessage: String,
+    onAudioPreviewToggle: () -> Unit,
+    onAudioPreviewStop: () -> Unit,
+    onAudioPreviewSeek: (Int) -> Unit,
     onAdhanAudioUri: (String?) -> Unit,
     selectedScreenMediaUri: String?,
     selectedScreenMediaType: String?,
@@ -182,50 +190,6 @@ internal fun SettingsScreen(
         }
     }
     var audioMessage by remember { mutableStateOf("") }
-    var audioPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var audioDurationMs by remember { mutableIntStateOf(0) }
-    var audioPositionMs by remember { mutableIntStateOf(0) }
-    var audioIsPlaying by remember { mutableStateOf(false) }
-    DisposableEffect(context, selectedAudioUri) {
-        val created = runCatching {
-            if (selectedAudioUri != null) MediaPlayer.create(context, Uri.parse(selectedAudioUri))
-            else MediaPlayer.create(context, R.raw.adhan)
-        }.getOrNull()
-        if (created == null) {
-            audioPlayer = null
-            audioDurationMs = 0
-            audioPositionMs = 0
-            audioIsPlaying = false
-            audioMessage = "تعذّر تحميل ملف الصوت. تحقق من الملف أو استعد الصوت الافتراضي."
-        } else {
-            audioPlayer = created
-            audioDurationMs = created.duration.coerceAtLeast(0)
-            audioPositionMs = 0
-            audioIsPlaying = false
-            created.setOnCompletionListener {
-                audioIsPlaying = false
-                audioPositionMs = 0
-                runCatching { it.seekTo(0) }
-            }
-            created.setOnErrorListener { _, _, _ ->
-                audioIsPlaying = false
-                audioMessage = "تعذّر تشغيل ملف الصوت المحدد."
-                true
-            }
-            audioMessage = ""
-        }
-        onDispose {
-            if (audioPlayer === created) audioPlayer = null
-            runCatching { created?.stop() }
-            runCatching { created?.release() }
-        }
-    }
-    LaunchedEffect(audioPlayer, audioIsPlaying) {
-        while (audioIsPlaying && audioPlayer != null) {
-            audioPositionMs = runCatching { audioPlayer?.currentPosition ?: 0 }.getOrDefault(0)
-            delay(250)
-        }
-    }
     fun audioTimeLabel(milliseconds: Int): String {
         val seconds = (milliseconds.coerceAtLeast(0) / 1000)
         return String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
@@ -383,25 +347,10 @@ internal fun SettingsScreen(
             ) {
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        val player = audioPlayer
-                        if (player != null) {
-                            runCatching {
-                                if (audioIsPlaying) {
-                                    player.pause()
-                                    audioPositionMs = player.currentPosition
-                                    audioIsPlaying = false
-                                } else {
-                                    if (audioPositionMs >= audioDurationMs && audioDurationMs > 0) player.seekTo(0)
-                                    player.start()
-                                    audioIsPlaying = true
-                                }
-                            }.onFailure { audioMessage = "تعذّر تشغيل الصوت." }
-                        }
-                    },
-                    enabled = audioPlayer != null
+                    onClick = onAudioPreviewToggle,
+                    enabled = audioPreviewAvailable
                 ) {
-                    Text(if (audioIsPlaying) "إيقاف" else "تشغيل", color = Gold)
+                    Text(if (audioPreviewIsPlaying) "إيقاف" else "تشغيل", color = Gold)
                 }
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
@@ -412,30 +361,24 @@ internal fun SettingsScreen(
             }
             OutlinedButton(
                 onClick = {
-                    if (audioIsPlaying) {
-                        runCatching { audioPlayer?.pause() }
-                        audioIsPlaying = false
-                    }
+                    onAudioPreviewStop()
                     onAdhanAudioUri(null)
-                    audioPositionMs = 0
                     audioMessage = "تمت استعادة صوت الأذان الافتراضي."
                 },
                 modifier = Modifier.align(Alignment.Start)
             ) { Text("استعادة الصوت الافتراضي", color = Gold) }
             Slider(
-                value = audioPositionMs.toFloat().coerceIn(0f, audioDurationMs.coerceAtLeast(1).toFloat()),
-                onValueChange = { audioPositionMs = it.toInt() },
-                onValueChangeFinished = {
-                    runCatching { audioPlayer?.seekTo(audioPositionMs) }
-                },
-                valueRange = 0f..audioDurationMs.coerceAtLeast(1).toFloat(),
-                enabled = audioPlayer != null && audioDurationMs > 0
+                value = audioPreviewPositionMs.toFloat().coerceIn(0f, audioPreviewDurationMs.coerceAtLeast(1).toFloat()),
+                onValueChange = { onAudioPreviewSeek(it.toInt()) },
+                valueRange = 0f..audioPreviewDurationMs.coerceAtLeast(1).toFloat(),
+                enabled = audioPreviewAvailable && audioPreviewDurationMs > 0
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(audioTimeLabel(audioPositionMs), color = foreground.copy(alpha = .78f), fontSize = 12.sp)
-                Text(audioTimeLabel(audioDurationMs), color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+                Text(audioTimeLabel(audioPreviewPositionMs), color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+                Text(audioTimeLabel(audioPreviewDurationMs), color = foreground.copy(alpha = .78f), fontSize = 12.sp)
             }
             if (audioMessage.isNotBlank()) Text(audioMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
+            if (audioPreviewMessage.isNotBlank()) Text(audioPreviewMessage, color = foreground.copy(alpha = .78f), fontSize = 12.sp)
             Spacer(Modifier.height(18.dp))
             HorizontalDivider(color = foreground.copy(alpha = .12f))
             Spacer(Modifier.height(14.dp))
