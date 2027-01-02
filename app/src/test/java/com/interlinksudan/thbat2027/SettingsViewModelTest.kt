@@ -50,6 +50,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun adhanSettingsUpdateStateAndRepository() {
+        val source = FakeSettingsSource(khartoum)
+        val viewModel = SettingsViewModel(source, FakePreview())
+
+        viewModel.setPrayerMode("FAJR", PrayerAlertMode.SOUND)
+        viewModel.setAdhanAudioUri("content://audio/test")
+        viewModel.setAdhanScreenMedia("content://video/test", "video")
+
+        assertEquals(PrayerAlertMode.SOUND, viewModel.state.value.prayerModes["FAJR"])
+        assertEquals("content://audio/test", viewModel.state.value.adhanAudioUri)
+        assertEquals("content://video/test", viewModel.state.value.adhanScreenMediaUri)
+        assertEquals("video", viewModel.state.value.adhanScreenMediaType)
+        assertEquals(viewModel.state.value, source.snapshot)
+    }
+
+    @Test
     fun selectingCityUpdatesCurrentState() {
         val source = FakeSettingsSource(khartoum)
         val viewModel = SettingsViewModel(source, FakePreview())
