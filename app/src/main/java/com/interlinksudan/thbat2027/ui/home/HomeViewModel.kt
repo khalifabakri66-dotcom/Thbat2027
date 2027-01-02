@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.batoulapps.adhan.Prayer
 import com.interlinksudan.thbat2027.data.home.HomeRepository
+import com.interlinksudan.thbat2027.data.home.HomeDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +18,7 @@ data class HomeState(
     val manualTimesRevision: Int = 0
 )
 
-class HomeViewModel(private val repository: HomeRepository) : ViewModel() {
+class HomeViewModel(private val repository: HomeDataSource) : ViewModel() {
     private val _state = MutableStateFlow(
         HomeState(repository.loadBirthday(), repository.loadCardOrder())
     )
