@@ -24,11 +24,12 @@ class PrayerRepository(context: Context) : PrayerDataSource {
     private val zone = ZoneId.of("Africa/Khartoum")
 
     override fun calculateSchedule(city: City): DailyPrayerTimes {
-        val today = calculateForDate(city, LocalDate.now(zone))
+        val todayDate = LocalDate.now(zone)
+        val today = calculateForDate(city, todayDate)
         val now = Date()
         val next = today.filter { it.prayer != Prayer.SUNRISE && it.time.after(now) }
             .minByOrNull { it.time.time }
-            ?: calculateForDate(city, LocalDate.now(zone).plusDays(1))
+            ?: calculateForDate(city, todayDate.plusDays(1))
                 .filter { it.prayer != Prayer.SUNRISE }
                 .minBy { it.time.time }
         return DailyPrayerTimes(today, next)
