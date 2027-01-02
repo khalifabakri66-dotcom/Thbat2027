@@ -52,7 +52,7 @@ class SettingsViewModelTest {
     @Test
     fun selectingCityUpdatesCurrentState() {
         val source = FakeSettingsSource(khartoum)
-        val viewModel = SettingsViewModel(source)
+        val viewModel = SettingsViewModel(source, FakePreview())
         val omdurman = City("أم درمان", "الخرطوم", 15.6445, 32.4777)
 
         viewModel.selectCity(omdurman)
