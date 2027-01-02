@@ -72,6 +72,7 @@ class HomeViewModelTest {
         override fun saveBirthday(date: LocalDate) { birthday = date }
         override fun loadCardOrder() = order
         override fun saveCardOrder(order: List<String>) { this.order = order }
+        override fun refreshPrayerAlerts(city: City) = Unit
         override fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int) {
             savedPrayer = prayer
         }
