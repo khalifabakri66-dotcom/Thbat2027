@@ -13,8 +13,18 @@ data class AdhanPreviewState(
     val message: String = ""
 )
 
+interface AdhanPreviewDataSource {
+    override fun load(uri: String?, onCompletion: () -> Unit, onError: (String) -> Unit): AdhanPreviewState
+    override fun toggle(): AdhanPreviewState
+    override fun pause(): AdhanPreviewState
+    override fun stopAndReset(): AdhanPreviewState
+    override fun seekTo(positionMs: Int): AdhanPreviewState
+    override fun snapshot(): AdhanPreviewState
+    override fun release()
+}
+
 /** Owns the preview player lifecycle; UI only sends playback commands. */
-class AdhanPreviewController(context: Context) {
+class AdhanPreviewController(context: Context) : AdhanPreviewDataSource {
     private val appContext = context.applicationContext
     private var player: MediaPlayer? = null
     private var completion: (() -> Unit)? = null
