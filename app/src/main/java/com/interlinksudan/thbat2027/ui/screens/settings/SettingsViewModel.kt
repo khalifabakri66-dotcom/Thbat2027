@@ -113,6 +113,8 @@ class SettingsViewModel(
         loadAudioPreview(uri)
     }
 
+    fun persistDocumentPermission(uri: String): Boolean = repository.persistDocumentPermission(uri)
+
     fun setAdhanScreenMedia(uri: String?, type: String?) {
         repository.saveAdhanScreenMedia(uri, type)
         _state.update { it.copy(adhanScreenMediaUri = uri, adhanScreenMediaType = type) }
