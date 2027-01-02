@@ -316,9 +316,6 @@ private fun ThbatApp(adhanScreenRequest: Int) {
                     if (showSettings) SettingsScreen(
                         city = city,
                         onCity = settingsViewModel::selectCity,
-                        onDeviceLocation = { nearest, latitude, longitude ->
-                            settingsViewModel.setDeviceLocation(nearest, latitude, longitude)
-                        },
                         isLocationEnabled = settingsViewModel::isLocationEnabled,
                         resolveDeviceLocation = settingsViewModel::resolveDeviceLocation,
                         dark = dark,
