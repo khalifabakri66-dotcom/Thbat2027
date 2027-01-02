@@ -3,9 +3,20 @@ package com.interlinksudan.thbat2027.data.home
 import android.content.Context
 import com.batoulapps.adhan.Prayer
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
+import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
+import com.interlinksudan.thbat2027.prayer.PrayerMoment
 import java.time.LocalDate
 
 interface HomeDataSource {
+    fun calculateSchedule(city: com.interlinksudan.thbat2027.data.City): DailyPrayerTimes =
+        PrayerCalculator.calculate(city, context = appContext)
+
+    fun calculatePrayerMoments(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
+        PrayerCalculator.calculateForDate(city, date, appContext)
+
+    fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
+        PrayerCalculator.calculateForDate(city, date, appContext)
+
     fun loadBirthday(): LocalDate?
     fun saveBirthday(date: LocalDate)
     fun loadCardOrder(): List<String>
