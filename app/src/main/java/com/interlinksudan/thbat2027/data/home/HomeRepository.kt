@@ -9,22 +9,12 @@ import com.interlinksudan.thbat2027.prayer.PrayerMoment
 import java.time.LocalDate
 
 interface HomeDataSource {
-    fun calculateSchedule(city: com.interlinksudan.thbat2027.data.City): DailyPrayerTimes =
-        PrayerCalculator.calculate(city, context = appContext)
-
-    fun calculatePrayerMoments(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
-        PrayerCalculator.calculateForDate(city, date, appContext)
-
-    fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
-        PrayerCalculator.calculateForDate(city, date, appContext)
-
-    fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
-        PrayerCalculator.shariaDate(civilDate, nowMillis, maghribMillis)
-
-    fun formatPrayerTime(date: Date): String = PrayerCalculator.formatTime(date)
-
-    fun hasManualPrayerTime(prayer: Prayer): Boolean =
-        PrayerCalculator.hasActiveManualTime(appContext, prayer)
+    fun calculateSchedule(city: com.interlinksudan.thbat2027.data.City): DailyPrayerTimes
+    fun calculatePrayerMoments(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment>
+    fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment>
+    fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate
+    fun formatPrayerTime(date: Date): String
+    fun hasManualPrayerTime(prayer: Prayer): Boolean
 
     fun loadBirthday(): LocalDate?
     fun saveBirthday(date: LocalDate)
@@ -36,6 +26,23 @@ interface HomeDataSource {
 class HomeRepository(context: Context) : HomeDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
+
+    override fun calculateSchedule(city: com.interlinksudan.thbat2027.data.City): DailyPrayerTimes =
+        PrayerCalculator.calculate(city, context = appContext)
+
+    override fun calculatePrayerMoments(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
+        PrayerCalculator.calculateForDate(city, date, appContext)
+
+    override fun calculatePrayerMomentsForDate(city: com.interlinksudan.thbat2027.data.City, date: LocalDate): List<PrayerMoment> =
+        PrayerCalculator.calculateForDate(city, date, appContext)
+
+    override fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long): LocalDate =
+        PrayerCalculator.shariaDate(civilDate, nowMillis, maghribMillis)
+
+    override fun formatPrayerTime(date: Date): String = PrayerCalculator.formatTime(date)
+
+    override fun hasManualPrayerTime(prayer: Prayer): Boolean =
+        PrayerCalculator.hasActiveManualTime(appContext, prayer)
 
     override fun loadBirthday(): LocalDate? = preferences.getString("birthday_date", null)
         ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
