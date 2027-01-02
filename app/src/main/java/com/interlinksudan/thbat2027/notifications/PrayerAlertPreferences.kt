@@ -84,7 +84,7 @@ internal object PrayerAlertPreferences {
         }
     
         // Migrate the old combined switch once, preserving the user's previous behaviour.
-        private fun migrateLegacySettings(context: Context) {
+        internal fun migrateLegacySettings(context: Context) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (!prefs.contains(KEY_STATUS_ENABLED) || !prefs.contains(KEY_ADHAN_ENABLED)) {
                 val legacyValue = prefs.getBoolean(KEY_LEGACY_ENABLED, false)
