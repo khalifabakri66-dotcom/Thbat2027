@@ -13,6 +13,7 @@ internal object PrayerAlertPreferences {
     private const val KEY_LEGACY_ENABLED = "prayer_alerts_enabled"
     private const val KEY_STATUS_ENABLED = "status_notification_enabled"
     private const val KEY_ADHAN_ENABLED = "adhan_sound_enabled"
+    private const val KEY_ADHAN_SCREEN_MEDIA_TYPE = "adhan_screen_media_type"
     private const val KEY_PRAYER_SCREEN_PREFIX = "adhan_screen_enabled_"
     private const val KEY_PRAYER_ADHAN_PREFIX = "adhan_sound_enabled_"
     private const val KEY_PRAYER_ALERT_MODE_PREFIX = "prayer_alert_mode_"
