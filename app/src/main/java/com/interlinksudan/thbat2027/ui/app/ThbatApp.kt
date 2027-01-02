@@ -77,6 +77,10 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.ui.app.AppNavigationViewModel
+import com.interlinksudan.thbat2027.ui.navigation.RootNavigationViewModel
+import com.interlinksudan.thbat2027.ui.navigation.RootTab
+import com.interlinksudan.thbat2027.ui.navigation.ThbatBottomNavigationBar
+import com.interlinksudan.thbat2027.ui.features.quran.QuranTabScreen
 import com.interlinksudan.thbat2027.ui.app.AppStartupViewModel
 import com.interlinksudan.thbat2027.ui.app.AppStartupViewModelFactory
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
@@ -126,7 +130,9 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
     )
     val navigationViewModel: AppNavigationViewModel = viewModel()
     val navigationState by navigationViewModel.state.collectAsStateWithLifecycle()
-    val showSettings = navigationState.showSettings
+    val rootNavigationViewModel: RootNavigationViewModel = viewModel()
+    val rootNavigationState by rootNavigationViewModel.state.collectAsStateWithLifecycle()
+    val showSettings = rootNavigationState.selectedTab == RootTab.SETTINGS
     val showAdhanDetails = navigationState.showAdhanDetails
     val settingsViewModel: SettingsViewModel = viewModel(
         factory = remember(context) { SettingsViewModelFactory(context.applicationContext) }
@@ -148,7 +154,7 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
     val selectedFontName = settingsState.fontName
     val appFontScale = settingsState.fontScale
     val statusNotificationsEnabled = settingsState.statusNotificationsEnabled
-    BackHandler(enabled = showSettings && !showAdhanDetails) { navigationViewModel.closeSettings() }
+    BackHandler(enabled = showSettings && !showAdhanDetails) { rootNavigationViewModel.selectTab(RootTab.HOME) }
     LaunchedEffect(showAdhanDetails) {
         if (Build.VERSION.SDK_INT >= 27) {
             (context as? ComponentActivity)?.setShowWhenLocked(showAdhanDetails)
@@ -268,16 +274,15 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        if (showSettings) "الإعدادات" else "ثبات",
+                        when (rootNavigationState.selectedTab) {
+                            RootTab.SETTINGS -> "الإعدادات"
+                            RootTab.QURAN -> "القرآن الكريم"
+                            RootTab.HOME -> "ثبات"
+                        },
                         modifier = Modifier.weight(1f),
                         color = foreground, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
-                    if (showSettings) {
-                        TextButton(onClick = navigationViewModel::closeSettings) {
-                            Text("رجوع", color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                    }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (showSettings) SettingsScreen(
@@ -323,15 +328,23 @@ internal fun ThbatApp(adhanScreenRequest: Int) {
                         PrayerAlerts.stopAdhan(context)
                         navigationViewModel.closeAdhanDetails()
                     }
-                    else HomeScreen(
+                    else if (rootNavigationState.selectedTab == RootTab.QURAN) {
+                        QuranTabScreen(dark = dark, foreground = foreground)
+                    } else HomeScreen(
                         city = city,
                         dark = dark,
                         foreground = foreground,
                         onAdhanDetails = navigationViewModel::openAdhanDetails,
-                        onSettings = navigationViewModel::openSettings
+                        onSettings = { rootNavigationViewModel.selectTab(RootTab.SETTINGS) }
                     )
                 }
-                // الإعدادات جزء من بطاقات الرئيسية، ولا يوجد شريط تنقل سفلي أو زر إعدادات ثابت.
+                if (!showAdhanDetails) {
+                    ThbatBottomNavigationBar(
+                        selectedTab = rootNavigationState.selectedTab,
+                        dark = dark,
+                        onTabSelected = rootNavigationViewModel::selectTab
+                    )
+                }
             }
         }
         }
