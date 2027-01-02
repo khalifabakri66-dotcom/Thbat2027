@@ -59,7 +59,7 @@ class LocationRepository(context: Context) : LocationDataSource {
                 .setDurationMillis(20_000L)
                 .build()
             val token = CancellationTokenSource()
-            val location = suspendCancellableCoroutine { continuation ->
+            val location = suspendCancellableCoroutine<android.location.Location?> { continuation ->
                 fusedClient.getCurrentLocation(request, token.token)
                     .addOnSuccessListener { if (continuation.isActive) continuation.resume(it) }
                     .addOnFailureListener { if (continuation.isActive) continuation.resume(null) }
