@@ -1,12 +1,16 @@
 package com.interlinksudan.thbat2027.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -116,3 +120,34 @@ internal fun HomeSectionIcon(key: String, dark: Boolean) {
     }
 }
 
+
+
+/** Stable home entry point for the settings screen; kept separate for UI verification. */
+@Composable
+internal fun HomeSettingsEntry(
+    dark: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .height(86.dp)
+            .testTag("home_settings_entry")
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        HomeSectionIcon(key = "settings_entry", dark = dark)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = "الإعدادات",
+            color = if (dark) Color(0xFFE7D19A) else Color(0xFF263E34),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            lineHeight = 13.sp
+        )
+    }
+}
