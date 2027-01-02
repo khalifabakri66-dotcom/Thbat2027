@@ -729,24 +729,28 @@ internal fun HomeScreen(
                                 "zakat" -> "حاسبة الزكاة"
                                 else -> "الإعدادات"
                             }
-                            Column(
-                                Modifier.weight(1f).height(86.dp).clickable {
-                                    if (key == "settings_entry") onSettings() else selectedHomeCard = key
-                                }.padding(horizontal = 2.dp, vertical = 3.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                HomeSectionIcon(key = key, dark = dark)
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    title,
-                                    color = if (dark) Color(0xFFE7D19A) else Color(0xFF263E34),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 2,
-                                    textAlign = TextAlign.Center,
-                                    lineHeight = 13.sp
-                                )
+                            if (key == "settings_entry") {
+                                HomeSettingsEntry(dark = dark, onClick = onSettings)
+                            } else {
+                                Column(
+                                    Modifier.weight(1f).height(86.dp).clickable {
+                                        selectedHomeCard = key
+                                    }.padding(horizontal = 2.dp, vertical = 3.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    HomeSectionIcon(key = key, dark = dark)
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(
+                                        title,
+                                        color = if (dark) Color(0xFFE7D19A) else Color(0xFF263E34),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        lineHeight = 13.sp
+                                    )
+                                }
                             }
                         }
                         repeat(4 - rowKeys.size) { Spacer(Modifier.weight(1f)) }
