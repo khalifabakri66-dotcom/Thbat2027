@@ -1,6 +1,10 @@
 package com.interlinksudan.thbat2027
 
 import com.batoulapps.adhan.Prayer
+import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.prayer.DailyPrayerTimes
+import com.interlinksudan.thbat2027.prayer.PrayerMoment
+import java.util.Date
 import com.interlinksudan.thbat2027.data.home.HomeDataSource
 import com.interlinksudan.thbat2027.ui.home.HomeViewModel
 import org.junit.Assert.assertEquals
@@ -46,6 +50,15 @@ class HomeViewModelTest {
         var birthday: LocalDate? = null
         var order = listOf("a", "b", "c")
         var savedPrayer: Prayer? = null
+        private val city = City("الخرطوم", "الخرطوم", 15.5007, 32.5599)
+        override fun calculateSchedule(city: City) = DailyPrayerTimes(
+            emptyList(), PrayerMoment(Prayer.FAJR, "الفجر", Date())
+        )
+        override fun calculatePrayerMoments(city: City, date: LocalDate) = emptyList<PrayerMoment>()
+        override fun calculatePrayerMomentsForDate(city: City, date: LocalDate) = emptyList<PrayerMoment>()
+        override fun shariaDate(civilDate: LocalDate, nowMillis: Long, maghribMillis: Long) = civilDate
+        override fun formatPrayerTime(date: Date) = "5:00 AM"
+        override fun hasManualPrayerTime(prayer: Prayer) = false
         override fun loadBirthday() = birthday
         override fun saveBirthday(date: LocalDate) { birthday = date }
         override fun loadCardOrder() = order
