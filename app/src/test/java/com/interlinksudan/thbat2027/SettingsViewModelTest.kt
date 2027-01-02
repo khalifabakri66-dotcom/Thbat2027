@@ -4,6 +4,7 @@ import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.data.settings.SettingsDataSource
 import com.interlinksudan.thbat2027.data.settings.SettingsSnapshot
 import com.interlinksudan.thbat2027.ui.screens.settings.SettingsViewModel
+import com.interlinksudan.thbat2027.notifications.PrayerAlerts.PrayerAlertMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,7 +52,7 @@ class SettingsViewModelTest {
     }
 
     private class FakeSettingsSource(initialCity: City) : SettingsDataSource {
-        var snapshot = SettingsSnapshot(initialCity, true, "kufi", 1.0f, true)
+        var snapshot = SettingsSnapshot(initialCity, true, "kufi", 1.0f, true, emptyMap(), null, null, null)
         var citySaved = false
 
         override fun load() = snapshot
@@ -74,6 +75,15 @@ class SettingsViewModelTest {
         }
         override fun saveStatusNotifications(enabled: Boolean, city: City) {
             snapshot = snapshot.copy(statusNotificationsEnabled = enabled, city = city)
+        }
+        override fun savePrayerMode(prayerName: String, mode: PrayerAlertMode, city: City) {
+            snapshot = snapshot.copy(prayerModes = snapshot.prayerModes + (prayerName to mode))
+        }
+        override fun saveAdhanAudioUri(uri: String?) {
+            snapshot = snapshot.copy(adhanAudioUri = uri)
+        }
+        override fun saveAdhanScreenMedia(uri: String?, type: String?) {
+            snapshot = snapshot.copy(adhanScreenMediaUri = uri, adhanScreenMediaType = type)
         }
     }
 }
