@@ -108,9 +108,10 @@ internal fun HomeSectionIcon(key: String, dark: Boolean) {
                     drawLine(ink,Offset(cx+x1,cy+y1),Offset(cx+x2,cy+y2),3*unit,cap=androidx.compose.ui.graphics.StrokeCap.Round)
                 }
             }
-            "quran", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "occasion" -> {
+            "quran", "hadith", "duas", "adhkar", "asma_allah", "ruqyah", "prophets_stories", "seerah", "islamic_wallpapers", "occasion" -> {
                 when(key) {
                     "quran" -> { line(-12f,-8f,-1f,-5f); line(-1f,-5f,0f,12f); line(12f,-8f,1f,-5f); line(1f,-5f,0f,12f); line(0f,-5f,0f,12f) }
+                    "hadith" -> { line(-9f,-12f,9f,-12f); line(-9f,-12f,-9f,12f); line(9f,-12f,9f,12f); line(-9f,12f,9f,12f); line(-4f,-5f,5f,-5f); line(-4f,0f,5f,0f); line(-4f,5f,2f,5f) }
                     "duas" -> { line(-10f,7f,-3f,-2f); line(-3f,-2f,0f,4f); line(10f,7f,3f,-2f); line(3f,-2f,0f,4f); line(-10f,7f,10f,7f) }
                     "adhkar" -> { drawCircle(ink,9*unit,Offset(cx,cy),style=Stroke(2*unit)); for(a in 0..7){ val ang=a*Math.PI/4; drawCircle(Color(0xFFFFD36A),1.5f*unit,Offset(cx+kotlin.math.cos(ang).toFloat()*9*unit,cy+kotlin.math.sin(ang).toFloat()*9*unit)) } }
                     "asma_allah", "occasion" -> { val p=Path(); for(n in 0..9){val a=(-Math.PI/2)+n*Math.PI/5; val r=if(n%2==0)12*unit else 5*unit; val x=cx+kotlin.math.cos(a).toFloat()*r; val y=cy+kotlin.math.sin(a).toFloat()*r; if(n==0)p.moveTo(x,y) else p.lineTo(x,y)}; p.close(); drawPath(p,Color(0xFFFFD36A)) }
