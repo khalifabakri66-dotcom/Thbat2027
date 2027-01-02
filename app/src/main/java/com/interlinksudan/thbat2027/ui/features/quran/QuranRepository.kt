@@ -260,6 +260,92 @@ internal object QuranRepository {
         canonicalBase
     }
 
+    suspend fun loadOfflineSurah(context: Context, surah: Int): List<QuranAyahData> = withContext(Dispatchers.IO) {
+        val directory = File(context.filesDir, "quran/offline/hafs/$surah").canonicalFile
+        val root = File(context.filesDir, "quran/offline/hafs").canonicalFile
+        require(surah in 1..114 && directory.path.startsWith(root.path + File.separator))
+        val manifest = JSONObject(File(directory, "manifest.json").readText())
+        require(manifest.optInt("schema") == 1 && manifest.optString("riwayah") == RIWAYAH &&
+            manifest.optInt("surah") == surah) { "بيانات الحفظ لا تطابق الرواية أو السورة" }
+        val textFile = File(directory, "text.json")
+        val tafsirFile = File(directory, "tafsir.json")
+        require(sha256(textFile) == manifest.getString("textSha256") &&
+            sha256(tafsirFile) == manifest.getString("tafsirSha256")) { "فشل التحقق من سلامة البيانات المحفوظة" }
+        val textRows = JSONArray(textFile.readText())
+        val tafsirRows = JSONArray(tafsirFile.readText())
+        val tafsirByKey = buildMap {
+            for (i in 0 until tafsirRows.length()) {
+                val row = tafsirRows.getJSONObject(i)
+                put(row.getString("key"), row.getString("text"))
+            }
+        }
+        buildList {
+            for (i in 0 until textRows.length()) {
+                val row = textRows.getJSONObject(i)
+                val key = row.getString("key")
+                add(QuranAyahData(
+                    key = key,
+                    surah = row.getInt("surah"),
+                    number = row.getInt("ayah"),
+                    page = row.optInt("page"),
+                    juz = row.optInt("juz"),
+                    text = row.getString("text"),
+                    tafsir = tafsirByKey[key].orEmpty()
+                ))
+            }
+        }
+    }
+
+    suspend fun listOfflineSurahs(context: Context): List<Int> = withContext(Dispatchers.IO) {
+        (1..114).filter { surah ->
+            runCatching {
+                val directory = File(context.filesDir, "quran/offline/hafs/$surah").canonicalFile
+                val root = File(context.filesDir, "quran/offline/hafs").canonicalFile
+                if (!directory.path.startsWith(root.path + File.separator)) return@runCatching false
+                val manifestFile = File(directory, "manifest.json")
+                val manifest = JSONObject(manifestFile.readText())
+                val textFile = File(directory, "text.json")
+                val tafsirFile = File(directory, "tafsir.json")
+                manifest.optInt("schema") == 1 &&
+                    manifest.optString("riwayah") == RIWAYAH &&
+                    manifest.optInt("surah") == surah &&
+                    sha256(textFile) == manifest.optString("textSha256") &&
+                    sha256(tafsirFile) == manifest.optString("tafsirSha256")
+            }.getOrDefault(false)
+        }
+    }
+
+    suspend fun saveSurahAudioOffline(context: Context, audio: QuranAudioData): File = withContext(Dispatchers.IO) {
+        val directory = File(context.filesDir, "quran/offline/hafs/${audio.surah}")
+        val audioFile = File(directory, "audio.mp3")
+        val hash = downloadAudio(audio, audioFile)
+        val manifestFile = File(directory, "manifest.json")
+        val manifest = JSONObject(manifestFile.readText())
+        require(manifest.optString("riwayah") == RIWAYAH &&
+            manifest.optInt("surah") == audio.surah) { "بيانات السورة المحفوظة غير مطابقة" }
+        manifest.put("audioSha256", hash)
+        manifest.put("audioSource", audio.url)
+        manifest.put("recitationId", audio.recitationId)
+        manifest.put("reciter", audio.reciterName)
+        writeAtomically(manifestFile, manifest.toString())
+        audioFile
+    }
+
+    suspend fun offlineAudioFile(context: Context, surah: Int): File? = withContext(Dispatchers.IO) {
+        val directory = File(context.filesDir, "quran/offline/hafs/$surah").canonicalFile
+        val root = File(context.filesDir, "quran/offline/hafs").canonicalFile
+        if (surah !in 1..114 || !directory.path.startsWith(root.path + File.separator)) return@withContext null
+        runCatching {
+            val manifest = JSONObject(File(directory, "manifest.json").readText())
+            val audio = File(directory, "audio.mp3")
+            if (manifest.optString("riwayah") == RIWAYAH &&
+                manifest.optInt("surah") == surah &&
+                manifest.optString("audioSha256").isNotBlank() &&
+                sha256(audio) == manifest.getString("audioSha256") && isMp3(audio)
+            ) audio else null
+        }.getOrNull()
+    }
+
     suspend fun downloadAudio(audio: QuranAudioData, destination: File): String = withContext(Dispatchers.IO) {
         require(audio.url.startsWith("https://"))
         val parent = destination.parentFile ?: error("مسار حفظ الصوت غير صالح")
