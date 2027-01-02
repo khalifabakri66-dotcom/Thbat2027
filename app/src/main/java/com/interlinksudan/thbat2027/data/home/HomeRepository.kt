@@ -5,7 +5,15 @@ import com.batoulapps.adhan.Prayer
 import com.interlinksudan.thbat2027.prayer.PrayerCalculator
 import java.time.LocalDate
 
-class HomeRepository(context: Context) {
+interface HomeDataSource {
+    override fun loadBirthday(): LocalDate?
+    override fun saveBirthday(date: LocalDate)
+    override fun loadCardOrder(): List<String>
+    override fun saveCardOrder(order: List<String>)
+    override fun saveManualPrayerTime(prayer: Prayer, hour: Int, minute: Int)
+}
+
+class HomeRepository(context: Context) : HomeDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
 
