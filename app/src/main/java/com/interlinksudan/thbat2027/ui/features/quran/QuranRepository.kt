@@ -89,7 +89,7 @@ internal object QuranRepository {
     }
 
     suspend fun loadSurahs(): List<QuranSurahInfo> {
-        val root = getJson("/surahs?mushaf=hafs")
+        val root = getJson("/surahs")
         val data = root.getJSONArray("data")
         val result = buildList {
             for (i in 0 until data.length()) {
@@ -114,7 +114,7 @@ internal object QuranRepository {
 
     suspend fun loadSurah(surah: Int): List<QuranAyahData> {
         require(surah in 1..114) { "رقم السورة غير صحيح" }
-        val root = getJson("/surahs/$surah/ayahs?mushaf=hafs&tafsirs=$TAFSIR_ID")
+        val root = getJson("/surahs/$surah/ayahs?tafsirs=$TAFSIR_ID")
         val meta = root.optJSONObject("meta") ?: JSONObject()
         val tafsirMeta = meta.optJSONArray("tafsirs") ?: JSONArray()
         val approvedTafsir = (0 until tafsirMeta.length()).map { tafsirMeta.getJSONObject(it) }
