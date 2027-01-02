@@ -247,7 +247,8 @@ internal object QuranRepository {
 
         writeAtomically(File(canonicalBase, "text.json"), textRows.toString())
         writeAtomically(File(canonicalBase, "tafsir.json"), tafsirRows.toString())
-        val manifest = JSONObject()
+        val manifest = runCatching { JSONObject(File(canonicalBase, "manifest.json").readText()) }
+            .getOrDefault(JSONObject())
             .put("schema", 1)
             .put("riwayah", RIWAYAH)
             .put("surah", surah)
@@ -304,13 +305,22 @@ internal object QuranRepository {
                 if (!directory.path.startsWith(root.path + File.separator)) return@runCatching false
                 val manifestFile = File(directory, "manifest.json")
                 val manifest = JSONObject(manifestFile.readText())
+                if (manifest.optInt("schema") != 1 ||
+                    manifest.optString("riwayah") != RIWAYAH ||
+                    manifest.optInt("surah") != surah
+                ) return@runCatching false
                 val textFile = File(directory, "text.json")
                 val tafsirFile = File(directory, "tafsir.json")
-                manifest.optInt("schema") == 1 &&
-                    manifest.optString("riwayah") == RIWAYAH &&
-                    manifest.optInt("surah") == surah &&
+                val audioFile = File(directory, "audio.mp3")
+                val textAndTafsirValid = textFile.isFile && tafsirFile.isFile &&
+                    manifest.optString("textSha256").isNotBlank() &&
+                    manifest.optString("tafsirSha256").isNotBlank() &&
                     sha256(textFile) == manifest.optString("textSha256") &&
                     sha256(tafsirFile) == manifest.optString("tafsirSha256")
+                val audioValid = audioFile.isFile &&
+                    manifest.optString("audioSha256").isNotBlank() &&
+                    sha256(audioFile) == manifest.optString("audioSha256") && isMp3(audioFile)
+                textAndTafsirValid || audioValid
             }.getOrDefault(false)
         }
     }
@@ -320,7 +330,9 @@ internal object QuranRepository {
         val audioFile = File(directory, "audio.mp3")
         val hash = downloadAudio(audio, audioFile)
         val manifestFile = File(directory, "manifest.json")
-        val manifest = JSONObject(manifestFile.readText())
+        val manifest = runCatching { JSONObject(manifestFile.readText()) }.getOrDefault(
+            JSONObject().put("schema", 1).put("riwayah", RIWAYAH).put("surah", audio.surah)
+        )
         require(manifest.optString("riwayah") == RIWAYAH &&
             manifest.optInt("surah") == audio.surah) { "بيانات السورة المحفوظة غير مطابقة" }
         manifest.put("audioSha256", hash)
