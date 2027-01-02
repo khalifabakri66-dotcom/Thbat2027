@@ -3,6 +3,7 @@ package com.interlinksudan.thbat2027.data.settings
 import android.content.Context
 import com.interlinksudan.thbat2027.data.City
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
+import com.interlinksudan.thbat2027.notifications.PrayerAlerts.PrayerAlertMode
 
 /**
  * مصدر موحد للإعدادات الدائمة. لا تستدعيه الواجهات مباشرة.
@@ -16,6 +17,9 @@ interface SettingsDataSource {
     fun saveFont(name: String)
     fun saveFontScale(scale: Float)
     fun saveStatusNotifications(enabled: Boolean, city: City)
+    fun savePrayerMode(prayerName: String, mode: PrayerAlertMode, city: City)
+    fun saveAdhanAudioUri(uri: String?)
+    fun saveAdhanScreenMedia(uri: String?, type: String?)
 }
 
 class SettingsRepository(context: Context) : SettingsDataSource {
@@ -27,7 +31,12 @@ class SettingsRepository(context: Context) : SettingsDataSource {
         dark = preferences.getBoolean("dark_mode", true),
         fontName = preferences.getString("app_font", "kufi") ?: "kufi",
         fontScale = preferences.getFloat("app_font_scale", 1.0f).coerceIn(0.8f, 1.4f),
-        statusNotificationsEnabled = PrayerAlerts.isStatusEnabled(appContext)
+        statusNotificationsEnabled = PrayerAlerts.isStatusEnabled(appContext),
+        prayerModes = listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA")
+            .associateWith { PrayerAlerts.prayerAlertMode(appContext, it) },
+        adhanAudioUri = PrayerAlerts.adhanAudioUri(appContext),
+        adhanScreenMediaUri = PrayerAlerts.adhanScreenMediaUri(appContext),
+        adhanScreenMediaType = PrayerAlerts.adhanScreenMediaType(appContext)
     )
 
     override fun saveCity(city: City) {
