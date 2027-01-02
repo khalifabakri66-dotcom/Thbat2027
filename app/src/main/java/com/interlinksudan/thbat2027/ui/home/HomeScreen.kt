@@ -45,6 +45,7 @@ import com.interlinksudan.thbat2027.ui.home.HomeViewModelFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
@@ -124,7 +125,7 @@ internal fun HomeScreen(
     val homeViewModel: HomeViewModel = viewModel(
         factory = remember(context) { HomeViewModelFactory(context.applicationContext) }
     )
-    val homeState by homeViewModel.state.collectAsState()
+    val homeState by homeViewModel.state.collectAsStateWithLifecycle()
     val birthdayDate = homeState.birthdayDate
     val homeCardOrder = homeState.cardOrder
     val manualTimesRevision = homeState.manualTimesRevision
