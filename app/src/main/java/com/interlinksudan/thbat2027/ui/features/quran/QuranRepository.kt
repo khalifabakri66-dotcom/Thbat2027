@@ -120,8 +120,13 @@ internal object QuranRepository {
         val approvedTafsir = (0 until tafsirMeta.length()).map { tafsirMeta.getJSONObject(it) }
             .firstOrNull { it.optInt("id") == TAFSIR_ID }
             ?: throw IllegalStateException("مصدر التفسير الميسر غير مؤكد في استجابة الخدمة")
-        require(approvedTafsir.optString("name_ar") == "التفسير الميسر") {
-            "اسم التفسير الوارد من المصدر لا يطابق التفسير المعتمد"
+        require(
+            approvedTafsir.optString("name_ar") == "التفسير الميسر" &&
+                approvedTafsir.optString("author_ar") == "مجمع الملك فهد لطباعة المصحف الشريف" &&
+                approvedTafsir.optString("language") == "ar" &&
+                approvedTafsir.optInt("ayah_count") == 6236
+        ) {
+            "بيانات مصدر التفسير الميسر لا تطابق بيانات مجمع الملك فهد المعتمدة"
         }
         val data = root.getJSONArray("data")
         val result = buildList {
@@ -145,6 +150,9 @@ internal object QuranRepository {
         }
         require(result.isNotEmpty() && result.all { it.text.isNotBlank() }) {
             "لم تصل آيات صحيحة من مصدر القرآن"
+        }
+        require(result.all { it.tafsir.isNotBlank() }) {
+            "بيانات التفسير الميسر غير مكتملة لهذه السورة"
         }
         return result
     }
@@ -207,6 +215,15 @@ internal object QuranRepository {
     suspend fun saveSurahOffline(context: Context, surah: Int): File = withContext(Dispatchers.IO) {
         val raw = fetchRaw("$API/surahs/$surah/ayahs?mushaf=hafs&tafsirs=$TAFSIR_ID")
         val parsed = JSONObject(raw)
+        val tafsirMeta = parsed.optJSONObject("meta")?.optJSONArray("tafsirs") ?: JSONArray()
+        val verifiedTafsir = (0 until tafsirMeta.length()).map { tafsirMeta.getJSONObject(it) }
+            .firstOrNull { it.optInt("id") == TAFSIR_ID }
+            ?: throw IllegalStateException("مصدر التفسير الميسر غير موجود في بيانات التنزيل")
+        require(
+            verifiedTafsir.optString("name_ar") == "التفسير الميسر" &&
+                verifiedTafsir.optString("author_ar") == "مجمع الملك فهد لطباعة المصحف الشريف" &&
+                verifiedTafsir.optInt("ayah_count") == 6236
+        ) { "مصدر التفسير الميسر غير مطابق للجهة المعتمدة" }
         val ayahs = parsed.getJSONArray("data")
         require(ayahs.length() > 0)
         val textRows = JSONArray()
