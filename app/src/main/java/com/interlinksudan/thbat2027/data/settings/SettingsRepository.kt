@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.interlinksudan.thbat2027.data.City
+import com.interlinksudan.thbat2027.data.notifications.PrayerNotificationRepository
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts
 import com.interlinksudan.thbat2027.notifications.PrayerAlerts.PrayerAlertMode
 
@@ -28,29 +29,27 @@ interface SettingsDataSource {
 class SettingsRepository(context: Context) : SettingsDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
+    private val prayerNotifications = PrayerNotificationRepository(appContext)
 
     override fun load(): SettingsSnapshot = SettingsSnapshot(
-        city = PrayerAlerts.selectedCity(appContext),
+        city = prayerNotifications.selectedCity(),
         dark = preferences.getBoolean("dark_mode", true),
         fontName = preferences.getString("app_font", "kufi") ?: "kufi",
         fontScale = preferences.getFloat("app_font_scale", 1.0f).coerceIn(0.8f, 1.4f),
-        statusNotificationsEnabled = PrayerAlerts.isStatusEnabled(appContext),
+        statusNotificationsEnabled = prayerNotifications.isStatusEnabled(),
         prayerModes = listOf("FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA")
-            .associateWith { PrayerAlerts.prayerAlertMode(appContext, it) },
-        adhanAudioUri = PrayerAlerts.adhanAudioUri(appContext),
-        adhanScreenMediaUri = PrayerAlerts.adhanScreenMediaUri(appContext),
-        adhanScreenMediaType = PrayerAlerts.adhanScreenMediaType(appContext)
+            .associateWith { prayerNotifications.prayerAlertMode(it) },
+        adhanAudioUri = prayerNotifications.adhanAudioUri(),
+        adhanScreenMediaUri = prayerNotifications.adhanScreenMediaUri(),
+        adhanScreenMediaType = prayerNotifications.adhanScreenMediaType()
     )
 
     override fun saveCity(city: City) {
-        PrayerAlerts.saveCity(appContext, city)
-        PrayerAlerts.configure(appContext, city)
+        prayerNotifications.saveCity(city)
     }
 
     override fun saveDeviceLocation(city: City, latitude: Double, longitude: Double): City {
-        PrayerAlerts.saveDeviceLocation(appContext, city, latitude, longitude)
-        PrayerAlerts.configure(appContext, city)
-        return PrayerAlerts.selectedCity(appContext)
+        return prayerNotifications.saveDeviceLocation(city, latitude, longitude)
     }
 
     override fun saveDark(enabled: Boolean) {
@@ -66,23 +65,21 @@ class SettingsRepository(context: Context) : SettingsDataSource {
     }
 
     override fun saveStatusNotifications(enabled: Boolean, city: City) {
-        PrayerAlerts.setStatusEnabled(appContext, enabled)
-        PrayerAlerts.configure(appContext, city)
+        prayerNotifications.setStatusEnabled(enabled, city)
     }
 
     override fun savePrayerMode(prayerName: String, mode: PrayerAlertMode, city: City) {
-        PrayerAlerts.setPrayerAlertMode(appContext, prayerName, mode)
-        PrayerAlerts.configure(appContext, city)
+        prayerNotifications.setPrayerAlertMode(prayerName, mode, city)
     }
 
     override fun saveAdhanAudioUri(uri: String?) {
-        if (uri == null) PrayerAlerts.clearAdhanAudioUri(appContext)
-        else PrayerAlerts.setAdhanAudioUri(appContext, uri)
+        if (uri == null) prayerNotifications.clearAdhanAudioUri()
+        else prayerNotifications.setAdhanAudioUri(uri)
     }
 
     override fun saveAdhanScreenMedia(uri: String?, type: String?) {
-        if (uri == null || type == null) PrayerAlerts.clearAdhanScreenMedia(appContext)
-        else PrayerAlerts.setAdhanScreenMedia(appContext, uri, type)
+        if (uri == null || type == null) prayerNotifications.clearAdhanScreenMedia()
+        else prayerNotifications.setAdhanScreenMedia(uri, type)
     }
 
     override fun persistDocumentPermission(uri: String): Boolean = runCatching {
