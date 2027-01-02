@@ -29,7 +29,6 @@ interface HomeDataSource {
 class HomeRepository(context: Context, private val prayerRepository: PrayerDataSource = PrayerRepository(context), private val notificationRepository: PrayerNotificationRepository = PrayerNotificationRepository(context)) : HomeDataSource {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("thbat_preferences", Context.MODE_PRIVATE)
-    private val prayerTimesRepository = PrayerTimesRepository(appContext)
 
     override fun calculateSchedule(city: com.interlinksudan.thbat2027.data.City): DailyPrayerTimes =
         prayerRepository.calculateSchedule(city)
