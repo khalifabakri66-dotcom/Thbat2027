@@ -122,5 +122,6 @@ class SettingsViewModelTest {
         override fun saveAdhanScreenMedia(uri: String?, type: String?) {
             snapshot = snapshot.copy(adhanScreenMediaUri = uri, adhanScreenMediaType = type)
         }
+        override fun persistDocumentPermission(uri: String) = true
     }
 }
